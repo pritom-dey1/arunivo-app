@@ -4,12 +4,14 @@
 **Arunivo** is a healthcare platform connecting patients, verified doctors, and blood donors through an accessible, privacy-conscious digital experience.
 
 - **Country**: Bangladesh
-- **Initial Target Market**: Chattogram
-- **Current Phase**: Early MVP Development (Phase 0: Project Structure & Persistent Documentation)
+- **Target Market**: Nationwide Bangladesh (Owner-approved decision). Arunivo is strategically designed for patients, doctors, and voluntary blood donors across Bangladesh. Chattogram is one supported location used for initial prototype fixtures and sample data, not an exclusive market.
+- **Current Phase**: Early MVP Development (Phase 2: Core Patient Discovery UI & Design System)
 - **Product Type**: Cross-platform mobile application built with Flutter
 - **Planned Backend**: Supabase (Backend-as-a-Service), planned for integration in a later phase
 
-> **Important Boundary**: The application is not a hospital, pharmacy, emergency response service, or a replacement for professional medical judgment.
+> **Important Operational & Scope Boundaries**:
+> - The application is not a hospital, pharmacy, emergency response service, or a replacement for professional medical judgment.
+> - **Nationwide Scope Clarification**: A nationwide target is a product strategy, not a claim that Arunivo is currently operating in every district or has active nationwide doctor/donor networks, verified personnel, or partnerships. Prior statements restricting the target market exclusively to Chattogram are superseded.
 
 ---
 
@@ -35,8 +37,8 @@
 #### A. Patient Experience
 - Account registration and sign-in.
 - Profile management.
-- Search and browse verified doctors in Chattogram.
-- Filter doctors by specialty, area/location, consultation fee, and availability.
+- Search and browse verified doctors across Bangladesh (with location/district filtering; Chattogram serves as an initial sample data location).
+- Filter doctors by specialty, district/area, consultation fee, and availability.
 - View doctor profile credentials, experience, and schedules.
 - Request in-person appointments.
 - Track appointment status (Pending, Confirmed, Completed, Cancelled, No-Show).
@@ -48,20 +50,26 @@
 - Register and submit professional medical information.
 - Submit BMDC (Bangladesh Medical and Dental Council) registration number and verification documents.
 - Track profile verification status.
-- Manage professional profile, chamber/hospital locations, and consultation availability.
+- Manage professional profile, chamber/hospital locations across Bangladesh, and consultation availability.
 - Manage assigned appointment requests (Accept, Reschedule, Reject, Complete, Mark No-Show).
 - Create, save (as draft), finalize, and amend clinical prescriptions for assigned, completed appointments.
 
 #### C. Donor Experience
 - Register as a voluntary blood donor.
-- Manage blood group (A+, A-, B+, B-, AB+, AB-, O+, O-), city/area, active availability status, and last donation date.
-- Browse and receive relevant localized blood requests.
+- Manage blood group (A+, A-, B+, B-, AB+, AB-, O+, O-), district/area within Bangladesh, active availability status, and last donation date.
+- Browse and receive relevant localized blood requests based on patient/hospital district.
 - Manage phone number privacy and explicit contact-sharing consent.
 
 #### D. Account & Role Governance
 - **Dual Roles**: A person may be both a patient and a blood donor simultaneously. Roles are not mutually exclusive.
 - **Privilege Escalation Protection**: Users must never be permitted to self-assign doctor verification or administrative privileges.
 - **Administrative Capabilities**: Doctor credential verification, blood-request moderation, operational oversight, and audit logs. *Note: Admin mobile screens are not confirmed for the initial release; no admin UI is to be implemented on mobile now.*
+
+### 3.3 Nationwide Scope & Location Architecture Implications
+1. **Nationwide Product Strategy**: Arunivo targets all of Bangladesh, not only Chattogram. Chattogram is currently supported as a representative sample dataset for prototype validation and UI review. Any previous Chattogram-exclusive or Chattogram-only positioning is superseded.
+2. **Dynamic Location Architecture**: Future location selection must support districts and divisions across all of Bangladesh. Client code must not permanently hardcode Chattogram as every user's location.
+3. **Realistic Availability & Honest Empty States**: Nationwide targeting is a strategic architectural decision; it does not assume or require active doctors or donors in every district at launch. Location-specific empty states must honestly communicate when no verified doctors or active donors are currently registered in a selected area.
+4. **Implementation Boundaries**: Location hierarchy data models, administrative district boundaries, and multilingual (Bengali/English) location naming remain separate future implementation decisions. Do not invent a finalized rollout schedule or operational timeline.
 
 ---
 

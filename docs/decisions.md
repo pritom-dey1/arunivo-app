@@ -30,6 +30,19 @@ This document tracks approved architectural decisions (ADRs) alongside unresolve
 - **Rationale**: Built-in Row-Level Security (RLS), Postgres relational integrity, object storage, and Flutter client SDK (`supabase_flutter`).
 - **Status**: Approved Direction (Backend integration deferred to Phase 6 & 7).
 
+### ADR-05: Target Market Scope — Nationwide Bangladesh
+- **Context**: Earlier drafts and planning documents described Arunivo as targeting Chattogram initially or as an exclusive pilot market.
+- **Decision**: Arunivo targets all of Bangladesh nationwide as an overarching product strategy. The platform is designed to serve patients, verified doctors, and voluntary blood donors across Bangladesh. Chattogram is one supported location utilized for initial UI prototyping and sample data fixtures, not an exclusive market.
+- **Rationale**: The platform's long-term utility, doctor discovery, and voluntary blood donor network are inherently national in vision. Strategic positioning must not artificially constrain future scalability or architecture to a single municipality.
+- **Superseded Decisions**: Any prior statements or specifications restricting Arunivo's target market, pilot, or user base exclusively to Chattogram are formally superseded.
+- **Status**: Approved (Owner-Approved Decision).
+- **Architectural & Product Implications**:
+  1. **Dynamic Location Selection**: Location selection mechanisms must support divisions, districts, and municipalities across all of Bangladesh.
+  2. **No Hardcoded User Locations**: Future production client code and user state must not permanently hardcode Chattogram as every user's location.
+  3. **Sample Data Transparency**: Chattogram sample data in current UI screens remains valid as sample data, clearly differentiated from real operational records.
+  4. **Honest Empty States**: Nationwide targeting is a strategic product scope; it does not assert existing active coverage in all districts. Empty states must honestly inform users when no verified doctors or active donors are registered in a selected location.
+  5. **Separate Scope Decisions**: Administrative location schema design and bilingual (Bengali/English) localization remain separate future implementation tasks. Rollout phases or operational schedules must not be fabricated.
+
 ---
 
 ## 2. Unresolved Product Questions & Open Decisions

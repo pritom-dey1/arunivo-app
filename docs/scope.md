@@ -3,11 +3,14 @@
 ## 1. Executive Summary & Market Context
 - **Product Name**: Arunivo
 - **Geography**: Bangladesh
-- **Launch City / Initial Market**: Chattogram
-- **Current Task Phase**: Phase 0 — Project Structure & Persistent Documentation Preparation Only
+- **Target Market**: Nationwide Bangladesh (Owner-approved decision). Arunivo is strategically architected for patients, doctors, and voluntary blood donors across Bangladesh. Chattogram is one supported location utilized for initial prototype demonstration and sample fixtures, not an exclusive or restricted market.
+- **Current Development Phase**: Phase 2 — Core Patient Discovery UI & Animated Launch Experience
 - **Target Platform**: Flutter Mobile Application (Android / iOS)
 
-> **Current Task Boundary**: This phase strictly establishes the directory structure, quality gates, and persistent documentation. No UI screens, mock data, backend integration, or business rules are implemented in this task.
+> **Operational Scope & Nationwide Positioning**:
+> - A nationwide target is a core product strategy, not a claim that Arunivo is already operational in all 64 districts or currently maintains active nationwide doctor/donor networks.
+> - Prior statements restricting the target market or pilot strictly/exclusively to Chattogram are superseded.
+> - Chattogram remains a representative sample dataset for prototype validation and UI review.
 
 ---
 
@@ -17,19 +20,19 @@ The minimum viable product centers around three foundational user personas and o
 
 ### 2.1 Patient Scope
 - **Identity & Profile**: Email/phone registration, authentication, personal demographic profile.
-- **Doctor Discovery**: Search, browse, and filter verified doctors by medical specialty, Chattogram area, consultation fee, and consultation schedule.
+- **Doctor Discovery**: Search, browse, and filter verified doctors by medical specialty, district/area (with Chattogram sample areas in prototype), consultation fee, and consultation schedule.
 - **Appointment Scheduling**: Select available chamber slot, submit appointment request, and receive status updates.
 - **Prescription Access**: View verified, finalized digital prescriptions created by the attending doctor for completed appointments.
 - **Blood Request Creation**: Submit urgent localized requests for blood with specified hospital, unit requirement, and patient contact.
 
 ### 2.2 Doctor Scope
-- **Professional Registration**: Submission of medical degrees, specialty, chamber locations, fees, and Bangladesh Medical and Dental Council (BMDC) registration details.
+- **Professional Registration**: Submission of medical degrees, specialty, chamber locations across Bangladesh, fees, and Bangladesh Medical and Dental Council (BMDC) registration details.
 - **Credential Verification**: Secure upload of verification credentials; visibility into administrative approval status.
 - **Schedule & Appointment Management**: Set chamber availability, review incoming patient appointment requests, confirm appointments, mark completed or no-show.
 - **Clinical Prescriptions**: Author, save drafts, and finalize structured digital prescriptions for completed appointments assigned to the doctor.
 
 ### 2.3 Blood Donor Scope
-- **Donor Registration**: Opt-in voluntary registry specifying blood group, area/neighborhood within Chattogram, and last donation date.
+- **Donor Registration**: Opt-in voluntary registry specifying blood group, district/area within Bangladesh, and last donation date.
 - **Availability Management**: Toggle active/inactive donation availability.
 - **Blood Request Feed**: View verified active blood requests matching group and geographical vicinity.
 - **Privacy Consent**: Explicit control over whether phone contact is visible or shared.
@@ -38,6 +41,11 @@ The minimum viable product centers around three foundational user personas and o
 - **Doctor Verification**: Administrative review and approval/rejection of doctor BMDC credentials.
 - **Blood Request Moderation**: Review of submitted blood requests to prevent spam and duplicate postings before widespread distribution.
 - **Audit Logging**: Traceable event logs for all verification changes, prescription amendments, and account status transitions.
+
+### 2.5 Geographic Architecture & Location Scope Principles
+- **Dynamic Nationwide Selection**: Future location selection must support locations across Bangladesh (divisions, districts, and municipalities). Client code must not permanently hardcode Chattogram as every user's location.
+- **Honest Location Empty States**: Nationwide targeting does not assume or require active doctors or donors in every district at launch. When a user selects a district or area with no registered doctors or donors, the UI must honestly communicate that no verified providers are currently registered in that area.
+- **Data & Localization Boundaries**: The underlying administrative location hierarchy and Bengali/English localization remain separate future implementation decisions. Do not invent an artificial pilot schedule or rollout calendar.
 
 > **Important**: Admin mobile screens are **not** confirmed for initial delivery. Administrative workflows will initially be handled via backend console or internal tools.
 

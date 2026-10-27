@@ -2,15 +2,15 @@
 
 > **Note for AI Agents & Contributors**: Read [AGENTS.md](file:///home/pritom-dey/projects/arunivo_app/AGENTS.md) and [context.md](file:///home/pritom-dey/projects/arunivo_app/context.md) before making changes.
 
-Arunivo is a healthcare mobile platform connecting patients, verified doctors, and voluntary blood donors in Bangladesh (initial launch market: Chattogram). The platform facilitates doctor discovery, verified appointment scheduling, post-consultation digital prescriptions, and emergency blood-request coordination with privacy-first consent controls.
+Arunivo is a healthcare mobile platform connecting patients, verified doctors, and voluntary blood donors nationwide across Bangladesh. The platform facilitates doctor discovery, verified appointment scheduling, post-consultation digital prescriptions, and emergency blood-request coordination with privacy-first consent controls. (Chattogram is currently supported as a representative sample dataset for prototype validation).
 
 ---
 
 ## Current Status
-- **Current Phase**: Phase 0 — Project Structure & Persistent Documentation Preparation.
-- **Runtime Code**: Baseline Flutter demo preserved in [lib/main.dart](file:///home/pritom-dey/projects/arunivo_app/lib/main.dart).
+- **Current Phase**: Phase 2 — Core Patient Discovery UI & Animated Launch Experience.
+- **Runtime Code**: Animated splash screen, patient home dashboard, doctor listing with multi-criteria filters, and doctor profile.
 - **Quality Gates**: `flutter analyze` and `flutter test` passing with zero issues.
-- **Next Planned Phase**: Phase 1 — Theme and Reusable UI Foundations.
+- **Next Planned Phase**: Phase 3 — Appointment Booking Workflow & Schedule Persistence.
 
 ---
 

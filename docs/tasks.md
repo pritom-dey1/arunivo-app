@@ -21,7 +21,7 @@
 
 ### Phase 2: Core Patient Discovery Flow (Initial 3 Screens — Awaiting Visual Review)
 - [x] **Task 2.1**: Implement `PatientHomeScreen` with brand header, doctor search entry, blood support shortcut, specialties grid, and curated doctors preview.
-- [x] **Task 2.2**: Implement `DoctorListingScreen` with interactive search, multi-criteria filter bottom sheet (specialty, area in Chattogram, max fee, availability), and empty state.
+- [x] **Task 2.2**: Implement `DoctorListingScreen` with interactive search, multi-criteria filter bottom sheet (specialty, sample areas, max fee, availability), and empty state.
 - [x] **Task 2.3**: Implement `DoctorProfileScreen` with credentials, visiting hours, chamber location, fee breakdown, and appointment placeholder sheet.
 - [x] **Task 2.4**: Connect `MainShell` bottom navigation (Home, Doctors, Appointments, Profile).
 - [x] **Task 2.5**: Complete widget test coverage in `test/features/doctors_test.dart`.
@@ -30,10 +30,11 @@
 
 ## Remaining Roadmap
 
-### Phase 3: Appointment Booking Workflow & Persisted Schedules
+### Phase 3: Appointment Booking Workflow & Location Architecture
 - [ ] **Task 3.1**: Slot selection UI and calendar date picker.
 - [ ] **Task 3.2**: Patient reason-for-visit and appointment request confirmation.
 - [ ] **Task 3.3**: Patient appointment status tracking screen (pending, confirmed, completed).
+- [ ] **Task 3.4**: Dynamic Location Selection Architecture: Introduce multi-district/division data model and location selector to support nationwide search beyond initial sample fixtures.
 
 ### Phase 4: Doctor & Donor Workflows
 - [ ] **Task 4.1**: Build doctor profile management and BMDC registration submission UI.
@@ -59,8 +60,8 @@
 - [ ] **Task 7.3**: Implement feature repositories connecting mobile presentation layers to Supabase queries and realtime streams.
 - [ ] **Task 7.4**: Execute automated backend integration and authorization test cases.
 
-### Phase 8: End-to-End Testing & Pilot Readiness
+### Phase 8: End-to-End Testing & Rollout Readiness
 - [ ] **Task 8.1**: Comprehensive end-to-end user journey tests across all three personas (patient, doctor, donor).
 - [ ] **Task 8.2**: App performance profiling (startup time, frame rendering, network latency).
 - [ ] **Task 8.3**: App packaging, icons, splash screens, and release configuration for Android and iOS.
-- [ ] **Task 8.4**: Pilot release in Chattogram with early verified doctor cohort.
+- [ ] **Task 8.4**: Early release testing and initial cohort rollout (incorporating supported locations such as Chattogram).

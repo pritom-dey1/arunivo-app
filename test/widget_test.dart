@@ -13,7 +13,7 @@ void main() {
       expect(find.text('Chattogram, Bangladesh'), findsOneWidget);
 
       // Advance through the splash animation and initialization duration.
-      await tester.pump(const Duration(milliseconds: 2500));
+      await tester.pump(const Duration(milliseconds: 3500));
       await tester.pumpAndSettle();
 
       // Verify transition to MainShell completes successfully.
