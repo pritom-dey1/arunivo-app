@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../shared/widgets/app_card.dart';
 
 /// Concise, supportive blood-support highlight section on the Home screen.
 ///
@@ -203,8 +202,9 @@ class HomeBloodSection extends StatelessWidget {
                       color: AppColors.bloodRed.withValues(alpha: 0.35),
                       width: 1.2,
                     ),
-                    backgroundColor:
-                        AppColors.bloodRedContainer.withValues(alpha: 0.45),
+                    backgroundColor: AppColors.bloodRedContainer.withValues(
+                      alpha: 0.45,
+                    ),
                     padding: const EdgeInsets.symmetric(vertical: 11),
                     shape: RoundedRectangleBorder(
                       borderRadius: AppSpacing.roundedMd,

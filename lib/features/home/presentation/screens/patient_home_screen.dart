@@ -262,22 +262,46 @@ class _PatientHomeScreenState extends State<PatientHomeScreen>
                             const SizedBox(height: AppSpacing.xxl),
 
                             // Responsible Platform Notice Footer
-                            Center(
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: AppSpacing.md,
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.md,
+                                vertical: AppSpacing.sm,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.surfaceVariant.withValues(
+                                  alpha: 0.5,
                                 ),
-                                child: Text(
-                                  'Arunivo connects patients, verified doctors, and voluntary blood donors across Bangladesh. It is an independent healthcare directory and appointment facilitator, not an emergency medical responder or pharmacy.',
-                                  style: AppTypography.labelSmall.copyWith(
-                                    color: AppColors.textMuted,
-                                    fontSize: 11,
-                                    height: 1.45,
+                                borderRadius: AppSpacing.roundedMd,
+                                border: Border.all(
+                                  color: AppColors.border.withValues(
+                                    alpha: 0.6,
                                   ),
-                                  textAlign: TextAlign.center,
+                                  width: 1,
                                 ),
                               ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Icon(
+                                    Icons.info_outline_rounded,
+                                    size: 14,
+                                    color: AppColors.textMuted,
+                                  ),
+                                  const SizedBox(width: AppSpacing.sm),
+                                  Expanded(
+                                    child: Text(
+                                      'Arunivo connects patients, verified doctors, and voluntary blood donors across Bangladesh. It is an independent healthcare directory and appointment facilitator, not an emergency medical responder or pharmacy.',
+                                      style: AppTypography.labelSmall.copyWith(
+                                        color: AppColors.textMuted,
+                                        fontSize: 10.5,
+                                        height: 1.45,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
+                            const SizedBox(height: AppSpacing.md),
                           ]),
                         ),
                       ),
