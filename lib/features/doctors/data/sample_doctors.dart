@@ -25,6 +25,7 @@ final List<DoctorModel> kSampleDoctors = [
     initials: 'TH',
     avatarBgColor: Color(0xFF2668E0),
     aboutBio: 'Consultant Cardiologist with over 14 years of clinical experience in adult cardiac care, hypertension management, and non-invasive diagnostic evaluations.',
+    imageAsset: 'assets/images/doctor_tanvir.jpg',
   ),
   const DoctorModel(
     id: 'doc-002',
@@ -44,6 +45,7 @@ final List<DoctorModel> kSampleDoctors = [
     initials: 'NJ',
     avatarBgColor: Color(0xFF1AAB9C),
     aboutBio: 'Specialist Pediatrician focusing on neonatology, childhood vaccination schedules, and common pediatric acute illnesses in outpatient clinical care.',
+    imageAsset: 'assets/images/doctor_nusrat.jpg',
   ),
   const DoctorModel(
     id: 'doc-003',
@@ -63,6 +65,7 @@ final List<DoctorModel> kSampleDoctors = [
     initials: 'RI',
     avatarBgColor: Color(0xFF111E2F),
     aboutBio: 'Senior Medicine Consultant experienced in infectious diseases, metabolic disorders, diabetes management, and chronic outpatient care.',
+    imageAsset: 'assets/images/doctor_rafiqul.jpg',
   ),
   const DoctorModel(
     id: 'doc-004',
@@ -83,6 +86,7 @@ final List<DoctorModel> kSampleDoctors = [
     initials: 'MN',
     avatarBgColor: Color(0xFF0F3277),
     aboutBio: 'Associate Consultant in Obstetrics & Gynecology with expertise in maternal healthcare, prenatal counseling, and high-risk pregnancy evaluations.',
+    imageAsset: 'assets/images/doctor_meherun.jpg',
   ),
   const DoctorModel(
     id: 'doc-005',
@@ -103,6 +107,7 @@ final List<DoctorModel> kSampleDoctors = [
     initials: 'KA',
     avatarBgColor: Color(0xFF138579),
     aboutBio: 'Consultant Dermatologist specializing in clinical dermatology, skin allergy evaluations, acne therapies, and general laser skincare management.',
+    imageAsset: 'assets/images/doctor_kamrul.jpg',
   ),
   const DoctorModel(
     id: 'doc-006',
@@ -123,6 +128,7 @@ final List<DoctorModel> kSampleDoctors = [
     initials: 'ZH',
     avatarBgColor: Color(0xFF1B4FB3),
     aboutBio: 'Senior Orthopedic Specialist experienced in joint pain management, sports injuries, trauma recovery, and non-surgical orthopedic care.',
+    imageAsset: 'assets/images/doctor_ziaul.jpg',
   ),
 ];
 

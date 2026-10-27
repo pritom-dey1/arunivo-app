@@ -22,6 +22,7 @@ class DoctorModel {
   final String initials;
   final Color avatarBgColor;
   final String aboutBio;
+  final String? imageAsset;
 
   const DoctorModel({
     required this.id,
@@ -41,5 +42,6 @@ class DoctorModel {
     required this.initials,
     required this.avatarBgColor,
     required this.aboutBio,
+    this.imageAsset,
   });
 }

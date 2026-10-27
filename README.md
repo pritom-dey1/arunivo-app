@@ -7,10 +7,11 @@ Arunivo is a healthcare mobile platform connecting patients, verified doctors, a
 ---
 
 ## Current Status
-- **Current Phase**: Phase 2 — Core Patient Discovery UI & Animated Launch Experience.
-- **Runtime Code**: Animated splash screen, patient home dashboard, doctor listing with multi-criteria filters, and doctor profile.
+- **Current Phase**: Phase 2 — Core Patient Discovery UI & Redesigned Home Experience.
+- **Runtime Code**: Animated splash screen, redesigned patient home with coordinated animations and custom vector artwork, patient dashboard, doctor listing with multi-criteria filters, blood support directory, and community coming-soon placeholder.
+- **Navigation Structure**: 4 approved bottom navigation tabs (`Home`, `Doctors`, `Blood`, `Community`). Profile & Appointments accessible via the Patient Dashboard.
 - **Quality Gates**: `flutter analyze` and `flutter test` passing with zero issues.
-- **Next Planned Phase**: Phase 3 — Appointment Booking Workflow & Schedule Persistence.
+- **Next Planned Phase**: Phase 3 — Appointment Booking Workflow & Location Architecture.
 
 ---
 

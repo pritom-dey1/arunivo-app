@@ -47,6 +47,17 @@ The minimum viable product centers around three foundational user personas and o
 - **Honest Location Empty States**: Nationwide targeting does not assume or require active doctors or donors in every district at launch. When a user selects a district or area with no registered doctors or donors, the UI must honestly communicate that no verified providers are currently registered in that area.
 - **Data & Localization Boundaries**: The underlying administrative location hierarchy and Bengali/English localization remain separate future implementation decisions. Do not invent an artificial pilot schedule or rollout calendar.
 
+### 2.6 Mobile Navigation & Patient Dashboard Architecture (Approved ADR-06)
+- **Four-Destination Bottom Navigation**: Exactly four persistent destinations in order:
+  1. `Home`: Redesigned mobile home screen with official logo header, accessible avatar, animated hero vector, search entry, specialty shortcuts, doctor preview, and voluntary blood-support highlight.
+  2. `Doctors`: Verified doctor discovery with multi-criteria filtering and BMDC credentials.
+  3. `Blood`: Voluntary blood donor directory and hospital blood-request coordination across Bangladesh.
+  4. `Community`: Intentional, polished "Coming soon" placeholder. UI-only navigation placeholder; strictly no posts, comments, chat, feeds, moderation, or backend implementation.
+- **Patient Dashboard**:
+  - Accessible via the tappable circular profile avatar in the Home top header.
+  - Hosts Profile summary placeholder, My appointments entry, My prescriptions entry, Voluntary donor profile entry, and Settings/Privacy entry.
+  - Appointments and Profile are removed from the bottom navigation bar but remain accessible via the Dashboard.
+
 > **Important**: Admin mobile screens are **not** confirmed for initial delivery. Administrative workflows will initially be handled via backend console or internal tools.
 
 ---

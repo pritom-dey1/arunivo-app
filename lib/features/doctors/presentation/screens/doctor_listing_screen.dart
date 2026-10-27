@@ -14,8 +14,13 @@ import 'doctor_profile_screen.dart';
 /// Screen listing verified doctors with search, multi-criteria filtering, and profile navigation.
 class DoctorListingScreen extends StatefulWidget {
   final String? initialSpecialty;
+  final String? initialQuery;
 
-  const DoctorListingScreen({super.key, this.initialSpecialty});
+  const DoctorListingScreen({
+    super.key,
+    this.initialSpecialty,
+    this.initialQuery,
+  });
 
   @override
   State<DoctorListingScreen> createState() => _DoctorListingScreenState();
@@ -30,6 +35,10 @@ class _DoctorListingScreenState extends State<DoctorListingScreen> {
   void initState() {
     super.initState();
     _filters = DoctorFilterCriteria(specialty: widget.initialSpecialty);
+    if (widget.initialQuery != null && widget.initialQuery!.isNotEmpty) {
+      _searchQuery = widget.initialQuery!;
+      _searchController.text = widget.initialQuery!;
+    }
   }
 
   @override

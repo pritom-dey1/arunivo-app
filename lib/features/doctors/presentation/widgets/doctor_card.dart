@@ -25,25 +25,29 @@ class DoctorCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Avatar with initials
+              // Avatar with real photo and initials fallback
               Container(
                 width: 52,
                 height: 52,
                 decoration: BoxDecoration(
-                  color: doctor.avatarBgColor.withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                   border: Border.all(
                     color: doctor.avatarBgColor.withValues(alpha: 0.3),
                     width: 1.5,
                   ),
                 ),
-                alignment: Alignment.center,
-                child: Text(
-                  doctor.initials,
-                  style: AppTypography.titleMedium.copyWith(
-                    color: doctor.avatarBgColor,
-                    fontWeight: FontWeight.w700,
-                  ),
+                child: ClipOval(
+                  child: doctor.imageAsset != null
+                      ? Image.asset(
+                          doctor.imageAsset!,
+                          width: 52,
+                          height: 52,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return _buildInitialsAvatar();
+                          },
+                        )
+                      : _buildInitialsAvatar(),
                 ),
               ),
               const SizedBox(width: AppSpacing.md),
@@ -174,6 +178,20 @@ class DoctorCard extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildInitialsAvatar() {
+    return Container(
+      color: doctor.avatarBgColor.withValues(alpha: 0.12),
+      alignment: Alignment.center,
+      child: Text(
+        doctor.initials,
+        style: AppTypography.titleMedium.copyWith(
+          color: doctor.avatarBgColor,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }

@@ -3,7 +3,7 @@ import 'package:arunivo_app/main.dart';
 
 void main() {
   testWidgets(
-    'Arunivo app smoke test - launches splash and transitions to home',
+    'Arunivo app smoke test - launches splash and transitions to redesigned home',
     (WidgetTester tester) async {
       // Build our app and trigger an initial frame.
       await tester.pumpWidget(const ArunivoApp());
@@ -16,11 +16,12 @@ void main() {
       await tester.pump(const Duration(milliseconds: 3500));
       await tester.pumpAndSettle();
 
-      // Verify transition to MainShell completes successfully.
-      expect(find.text('Find verified doctors in Bangladesh'), findsOneWidget);
+      // Verify transition to MainShell completes successfully with 4 approved destinations
+      expect(find.text('Care starts with a connection.'), findsOneWidget);
+      expect(find.text('Home'), findsOneWidget);
       expect(find.text('Doctors'), findsOneWidget);
-      expect(find.text('Appointments'), findsOneWidget);
-      expect(find.text('Emergency Blood Support'), findsOneWidget);
+      expect(find.text('Blood'), findsOneWidget);
+      expect(find.text('Community'), findsOneWidget);
     },
   );
 }

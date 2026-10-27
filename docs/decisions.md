@@ -43,6 +43,17 @@ This document tracks approved architectural decisions (ADRs) alongside unresolve
   4. **Honest Empty States**: Nationwide targeting is a strategic product scope; it does not assert existing active coverage in all districts. Empty states must honestly inform users when no verified doctors or active donors are registered in a selected location.
   5. **Separate Scope Decisions**: Administrative location schema design and bilingual (Bengali/English) localization remain separate future implementation tasks. Rollout phases or operational schedules must not be fabricated.
 
+### ADR-06: Four-Destination Bottom Navigation, Home Redesign, and Patient Dashboard
+- **Context**: The bottom navigation previously featured destinations including Appointments and Profile. The Home screen required a redesigned, premium, interactive, and mobile-native visual presentation from scratch connecting patients to doctors and blood support without overwhelming clutter.
+- **Decision**:
+  1. Bottom navigation is streamlined to exactly four persistent destinations in order: `Home`, `Doctors`, `Blood`, `Community`.
+  2. `Community` is added as an intentional, polished "Coming soon" placeholder; UI-only navigation placeholder with strictly no posts, feeds, chat, or backend.
+  3. `Appointments` and `Profile` are removed from the bottom navigation bar. Their screens are preserved and accessible via the Patient Dashboard.
+  4. Top header features the official Arunivo logo on the left and an accessible circular profile avatar on the right that navigates to `PatientDashboardScreen`.
+  5. The Home screen is redesigned from scratch into modular sub-widgets (`HomeHeader`, `HomeHeroSection`, `HeroVectorIllustration`, `HomeSearchBar`, `HomeSpecialtiesSection`, `HomeDoctorsSection`, `HomeBloodSection`) with coordinated entrance transitions and ambient motion.
+- **Rationale**: Keeps primary mobile navigation focused on core discovery and urgent healthcare needs (finding specialists and blood support) while housing account management in a standard patient dashboard.
+- **Status**: Approved (Owner-Approved Decision).
+
 ---
 
 ## 2. Unresolved Product Questions & Open Decisions

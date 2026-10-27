@@ -19,12 +19,13 @@
 - [x] **Task 1.3**: Implement reusable primitives in `lib/shared/widgets/` (`AppButton`, `AppCard`, `AppVerificationBadge`, `AppStatusBadge`, `AppEmptyState`, `AppSearchField`).
 - [x] **Task 1.4**: Unit/widget smoke tests for design system and navigation shell.
 
-### Phase 2: Core Patient Discovery Flow (Initial 3 Screens — Awaiting Visual Review)
-- [x] **Task 2.1**: Implement `PatientHomeScreen` with brand header, doctor search entry, blood support shortcut, specialties grid, and curated doctors preview.
-- [x] **Task 2.2**: Implement `DoctorListingScreen` with interactive search, multi-criteria filter bottom sheet (specialty, sample areas, max fee, availability), and empty state.
+### Phase 2: Core Patient Discovery Flow & Redesigned Home Experience
+- [x] **Task 2.1**: Implement redesigned `PatientHomeScreen` from scratch with logo header, profile avatar, mobile-native hero with custom animated vector composition, search entry, specialty shortcuts, doctor preview, and voluntary blood-support highlight.
+- [x] **Task 2.2**: Implement `DoctorListingScreen` with interactive search, query passing, multi-criteria filter bottom sheet (specialty, sample areas, max fee, availability), and empty state.
 - [x] **Task 2.3**: Implement `DoctorProfileScreen` with credentials, visiting hours, chamber location, fee breakdown, and appointment placeholder sheet.
-- [x] **Task 2.4**: Connect `MainShell` bottom navigation (Home, Doctors, Appointments, Profile).
-- [x] **Task 2.5**: Complete widget test coverage in `test/features/doctors_test.dart`.
+- [x] **Task 2.4**: Connect `MainShell` to four approved bottom navigation destinations (`Home`, `Doctors`, `Blood`, `Community` placeholder) as per ADR-06.
+- [x] **Task 2.5**: Implement `PatientDashboardScreen` accessible via top header profile avatar, hosting Appointments, Prescriptions, Donor profile, and Settings.
+- [x] **Task 2.6**: Complete widget test coverage in `test/features/doctors_test.dart` and `test/features/home_test.dart`.
 
 ---
 

@@ -25,7 +25,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
 
-    // Verify it transitioned to the home screen
-    expect(find.text('Find verified doctors in Bangladesh'), findsOneWidget);
+    // Verify it transitioned to the redesigned home screen
+    expect(find.text('Care starts with a connection.'), findsOneWidget);
   });
 }

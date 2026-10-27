@@ -69,7 +69,17 @@
 1. **Nationwide Product Strategy**: Arunivo targets all of Bangladesh, not only Chattogram. Chattogram is currently supported as a representative sample dataset for prototype validation and UI review. Any previous Chattogram-exclusive or Chattogram-only positioning is superseded.
 2. **Dynamic Location Architecture**: Future location selection must support districts and divisions across all of Bangladesh. Client code must not permanently hardcode Chattogram as every user's location.
 3. **Realistic Availability & Honest Empty States**: Nationwide targeting is a strategic architectural decision; it does not assume or require active doctors or donors in every district at launch. Location-specific empty states must honestly communicate when no verified doctors or active donors are currently registered in a selected area.
-4. **Implementation Boundaries**: Location hierarchy data models, administrative district boundaries, and multilingual (Bengali/English) location naming remain separate future implementation decisions. Do not invent a finalized rollout schedule or operational timeline.
+### 3.4 Approved Mobile Navigation & Home Architecture (Owner-Approved ADR-06)
+1. **Four-Destination Bottom Navigation**: Exactly four persistent bottom destinations in order:
+   - **Home**: Redesigned mobile home screen featuring official logo header, accessible avatar, mobile-native hero with custom vector composition, search entry, specialty shortcuts, doctor preview, and voluntary blood-support highlight.
+   - **Doctors**: Verified doctor discovery with multi-criteria filtering and BMDC credentials.
+   - **Blood**: Voluntary blood donor directory and hospital blood-request coordination across Bangladesh.
+   - **Community**: Intentional, polished "Coming soon" placeholder. UI-only navigation placeholder; strictly no posts, comments, chat, feeds, moderation, or backend implementation.
+2. **Patient Dashboard & Top Header Profile Avatar**:
+   - The top header houses the official Arunivo logo (left) and an accessible circular profile avatar (right).
+   - Tapping the profile avatar navigates to the Patient Dashboard with predictable back navigation.
+   - Dashboard provides entry points to My Appointments, My Prescriptions, Voluntary Donor Profile, and Settings/Privacy.
+   - Appointments and Profile are removed from the bottom navigation bar but remain accessible via the Dashboard.
 
 ---
 

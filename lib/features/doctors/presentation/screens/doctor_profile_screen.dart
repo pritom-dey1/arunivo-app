@@ -142,25 +142,29 @@ class DoctorProfileScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(AppSpacing.xl),
                 child: Column(
                   children: [
-                    // Large Avatar with initials
+                    // Large Avatar with real photo and fallback to initials
                     Container(
                       width: 76,
                       height: 76,
                       decoration: BoxDecoration(
-                        color: doctor.avatarBgColor.withValues(alpha: 0.12),
                         shape: BoxShape.circle,
                         border: Border.all(
                           color: doctor.avatarBgColor.withValues(alpha: 0.35),
                           width: 2,
                         ),
                       ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        doctor.initials,
-                        style: AppTypography.displayMedium.copyWith(
-                          color: doctor.avatarBgColor,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      child: ClipOval(
+                        child: doctor.imageAsset != null
+                            ? Image.asset(
+                                doctor.imageAsset!,
+                                width: 76,
+                                height: 76,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return _buildInitialsAvatar();
+                                },
+                              )
+                            : _buildInitialsAvatar(),
                       ),
                     ),
                     const SizedBox(height: AppSpacing.md),
@@ -457,6 +461,20 @@ class DoctorProfileScreen extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInitialsAvatar() {
+    return Container(
+      color: doctor.avatarBgColor.withValues(alpha: 0.12),
+      alignment: Alignment.center,
+      child: Text(
+        doctor.initials,
+        style: AppTypography.displayMedium.copyWith(
+          color: doctor.avatarBgColor,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );
