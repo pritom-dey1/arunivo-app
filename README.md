@@ -1,17 +1,57 @@
-# arunivo_app
+# Arunivo Mobile App
 
-A new Flutter project.
+> **Note for AI Agents & Contributors**: Read [AGENTS.md](file:///home/pritom-dey/projects/arunivo_app/AGENTS.md) and [context.md](file:///home/pritom-dey/projects/arunivo_app/context.md) before making changes.
+
+Arunivo is a healthcare mobile platform connecting patients, verified doctors, and voluntary blood donors in Bangladesh (initial launch market: Chattogram). The platform facilitates doctor discovery, verified appointment scheduling, post-consultation digital prescriptions, and emergency blood-request coordination with privacy-first consent controls.
+
+---
+
+## Current Status
+- **Current Phase**: Phase 0 — Project Structure & Persistent Documentation Preparation.
+- **Runtime Code**: Baseline Flutter demo preserved in [lib/main.dart](file:///home/pritom-dey/projects/arunivo_app/lib/main.dart).
+- **Quality Gates**: `flutter analyze` and `flutter test` passing with zero issues.
+- **Next Planned Phase**: Phase 1 — Theme and Reusable UI Foundations.
+
+---
+
+## Documentation Index
+Comprehensive project documentation is maintained in the repository:
+
+- [context.md](file:///home/pritom-dey/projects/arunivo_app/context.md) — Product background, target audience, boundaries, and current constraints.
+- [AGENTS.md](file:///home/pritom-dey/projects/arunivo_app/AGENTS.md) — Working guidelines for autonomous and assisted development agents.
+- [docs/architecture.md](file:///home/pritom-dey/projects/arunivo_app/docs/architecture.md) — Pragmatic feature-first architectural patterns, layer responsibilities, and directory conventions.
+- [docs/scope.md](file:///home/pritom-dey/projects/arunivo_app/docs/scope.md) — Confirmed MVP capabilities, planned features, and explicit exclusions.
+- [docs/security.md](file:///home/pritom-dey/projects/arunivo_app/docs/security.md) — Supabase RLS security model, private document storage, and threat mitigations.
+- [docs/development-workflow.md](file:///home/pritom-dey/projects/arunivo_app/docs/development-workflow.md) — Local run instructions, device management, static analysis, and testing workflows.
+- [docs/decisions.md](file:///home/pritom-dey/projects/arunivo_app/docs/decisions.md) — Architectural decision records (ADRs) and unresolved product questions.
+- [docs/tasks.md](file:///home/pritom-dey/projects/arunivo_app/docs/tasks.md) — Development phases and task tracking roadmap.
+
+---
 
 ## Getting Started
 
-This project is a starting point for a Flutter application.
+### Prerequisites
+- Flutter SDK (stable channel, matching Dart SDK `^3.13.7`)
+- Android Studio / Xcode / VS Code configured with Flutter extensions
+- Android Emulator or physical device connected
 
-A few resources to get you started if this is your first Flutter project:
+### Running Locally
+```bash
+# Verify attached devices or emulators
+flutter devices
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+# Run the app on an active device
+flutter run
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+# Run static analysis
+flutter analyze
+
+# Run unit and widget tests
+flutter test
+```
+
+### Hot Reload / Hot Restart
+When running via terminal `flutter run`:
+- Press `r` to trigger Hot Reload.
+- Press `R` to trigger Hot Restart.
+- Press `q` to quit the session.

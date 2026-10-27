@@ -1,0 +1,69 @@
+# Arunivo Technical Decisions & Open Questions
+
+This document tracks approved architectural decisions (ADRs) alongside unresolved product and technical questions.
+
+---
+
+## 1. Approved Technical Decisions
+
+### ADR-01: Pragmatic Feature-First Directory Structure
+- **Context**: The application will grow to support multiple personas (patients, doctors, donors) with overlapping domain concerns.
+- **Decision**: Adopt a feature-first folder organization (`lib/features/<feature>/`) combined with lightweight core (`lib/core/`) and app composition (`lib/app/`) roots.
+- **Rationale**: Isolates features, prevents giant monolithic service files, makes feature deletion or refactoring straightforward, and minimizes merge conflicts.
+- **Status**: Approved.
+
+### ADR-02: Preserving Flutter Baseline in Initial Phase
+- **Context**: Establishing initial repository structure without breaking running builds or tests.
+- **Decision**: Keep the default Flutter counter implementation in [lib/main.dart](file:///home/pritom-dey/projects/arunivo_app/lib/main.dart) and [test/widget_test.dart](file:///home/pritom-dey/projects/arunivo_app/test/widget_test.dart) intact during Phase 0.
+- **Rationale**: Confirms that CI, analysis, and test runners operate cleanly against a verified baseline before any application logic is written.
+- **Status**: Approved.
+
+### ADR-03: Planned State Management & Navigation Stack
+- **Context**: The app will require scalable, testable state management and deep-linkable declarative routing.
+- **Decision**: Plan to adopt `flutter_riverpod` for state management and `go_router` for navigation in future phases. Packages are planned but not installed until required by implementation.
+- **Rationale**: Riverpod offers compile-safe, decoupled state providers without BuildContext dependency. GoRouter supports declarative routing, redirection guards, and path parameter extraction.
+- **Status**: Approved Direction (Installation deferred to Phase 1 & 2).
+
+### ADR-04: Backend Platform Selection (Supabase)
+- **Context**: The product requires authentication, relational data models (PostgreSQL), real-time streams (for blood requests and appointment status), and secure file storage (BMDC docs).
+- **Decision**: Adopt Supabase as the backend platform.
+- **Rationale**: Built-in Row-Level Security (RLS), Postgres relational integrity, object storage, and Flutter client SDK (`supabase_flutter`).
+- **Status**: Approved Direction (Backend integration deferred to Phase 6 & 7).
+
+---
+
+## 2. Unresolved Product Questions & Open Decisions
+
+The following items remain open for product owner decision and specification:
+
+### OD-01: Online Payment Scope & Payment Gateway Provider
+- **Open Questions**:
+  - Should the initial MVP support online advance consultation fee payment, or should payment be settled in person at the chamber/hospital?
+  - If online payment is included, which local gateway aggregator or direct MFS provider in Bangladesh (e.g., bKash Merchant API, Nagad, SSLCommerz, Shurjopay) will be used?
+  - What is the refund policy for canceled appointments or doctor no-shows?
+- **Status**: Open.
+
+### OD-02: Video Consultation Inclusion in Initial MVP
+- **Open Questions**:
+  - Will video consultation be part of the initial MVP release, or will the pilot focus strictly on in-person chamber visits?
+  - If video consultation is approved, which WebRTC/communications provider (e.g., Agora, LiveKit, Daily.co) will be selected?
+- **Status**: Open.
+
+### OD-03: Appointment Slot Locking and Expiration Policy
+- **Open Questions**:
+  - How long should a patient hold a slot while completing a booking request before it is released to other users?
+  - What is the maximum time a doctor has to accept/reject a pending appointment before automatic expiration?
+  - What are the cutoff windows for patient-initiated appointment cancellations?
+- **Status**: Open.
+
+### OD-04: Prescription Amendment & Versioning Mechanism
+- **Open Questions**:
+  - Once a prescription is finalized, should amendments create an immutable append-only version record (e.g., v1, v2) with change logs, or can the doctor add an addendum note?
+  - How should patient notifications behave when a prescription is amended?
+- **Status**: Open.
+
+### OD-05: Blood Request Moderation SLA & Donor Contact Privacy Flow
+- **Open Questions**:
+  - What is the workflow for emergency blood request moderation (e.g., admin manual approval vs automated keyword filter with post-moderation)?
+  - How are donor phone numbers disclosed to requesters (e.g., one-click consent notification, in-app chat, or masked forwarding)?
+- **Status**: Open.

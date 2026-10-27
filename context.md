@@ -1,0 +1,168 @@
+# Arunivo Mobile App — Project Context
+
+## 1. Product Overview
+**Arunivo** is a healthcare platform connecting patients, verified doctors, and blood donors through an accessible, privacy-conscious digital experience.
+
+- **Country**: Bangladesh
+- **Initial Target Market**: Chattogram
+- **Current Phase**: Early MVP Development (Phase 0: Project Structure & Persistent Documentation)
+- **Product Type**: Cross-platform mobile application built with Flutter
+- **Planned Backend**: Supabase (Backend-as-a-Service), planned for integration in a later phase
+
+> **Important Boundary**: The application is not a hospital, pharmacy, emergency response service, or a replacement for professional medical judgment.
+
+---
+
+## 2. Current Development State
+- **Project Baseline**: Default Flutter counter demo preserved in [lib/main.dart](file:///home/pritom-dey/projects/arunivo_app/lib/main.dart).
+- **Tooling Verification**: `flutter analyze` and `flutter test` executed with zero errors.
+- **Repository Organization**: Pragmatic feature-first directory skeleton initialized with `.gitkeep` markers.
+- **Runtime Code & UI**: No business UI, state management, or network clients implemented in this phase.
+
+---
+
+## 3. Scope Status & Product Capabilities
+
+### 3.1 Confirmed MVP Requirements
+- Patient authentication, profile management, and doctor discovery.
+- In-person doctor appointment scheduling and status tracking.
+- Doctor verification document submission (BMDC registration).
+- Doctor appointment management and post-appointment prescription generation.
+- Voluntary blood donor directory with privacy controls and blood-request coordination.
+- Zero pharmacy, medicine ordering, or medicine delivery features in the initial release.
+
+### 3.2 Planned Capabilities by Persona
+#### A. Patient Experience
+- Account registration and sign-in.
+- Profile management.
+- Search and browse verified doctors in Chattogram.
+- Filter doctors by specialty, area/location, consultation fee, and availability.
+- View doctor profile credentials, experience, and schedules.
+- Request in-person appointments.
+- Track appointment status (Pending, Confirmed, Completed, Cancelled, No-Show).
+- View finalized prescriptions linked to completed appointments.
+- Download prescriptions (when download/PDF export capability is implemented).
+- Create and track urgent blood donation requests.
+
+#### B. Doctor Experience
+- Register and submit professional medical information.
+- Submit BMDC (Bangladesh Medical and Dental Council) registration number and verification documents.
+- Track profile verification status.
+- Manage professional profile, chamber/hospital locations, and consultation availability.
+- Manage assigned appointment requests (Accept, Reschedule, Reject, Complete, Mark No-Show).
+- Create, save (as draft), finalize, and amend clinical prescriptions for assigned, completed appointments.
+
+#### C. Donor Experience
+- Register as a voluntary blood donor.
+- Manage blood group (A+, A-, B+, B-, AB+, AB-, O+, O-), city/area, active availability status, and last donation date.
+- Browse and receive relevant localized blood requests.
+- Manage phone number privacy and explicit contact-sharing consent.
+
+#### D. Account & Role Governance
+- **Dual Roles**: A person may be both a patient and a blood donor simultaneously. Roles are not mutually exclusive.
+- **Privilege Escalation Protection**: Users must never be permitted to self-assign doctor verification or administrative privileges.
+- **Administrative Capabilities**: Doctor credential verification, blood-request moderation, operational oversight, and audit logs. *Note: Admin mobile screens are not confirmed for the initial release; no admin UI is to be implemented on mobile now.*
+
+---
+
+## 4. Business Rules to Preserve as Planning Context
+*(These are working requirements for upcoming phases, not completed backend enforcement.)*
+
+1. **Doctor Verification**:
+   - Only approved, active doctors appear in public search and doctor discovery.
+   - Doctors cannot approve their own verification or change verification status.
+   - Verification documents (BMDC certificates, national identity) are strictly confidential and stored in private storage.
+   - All verification status changes require authorized administrative review.
+
+2. **Appointments**:
+   - Patients can only access their own authorized appointment records.
+   - Doctors can only view appointments assigned to them.
+   - Double-booking prevention must be enforced at the database level in Supabase.
+   - Slot reservation timeouts, pending-request expiration, rejection rules, cancellation windows, and rescheduling rules require final specification.
+
+3. **Prescriptions**:
+   - Only a verified, authorized doctor can issue a prescription.
+   - A prescription can only be issued for a completed appointment assigned to that specific doctor.
+   - Prescription issuance is optional when clinically appropriate.
+   - Draft prescriptions are private to the doctor and must never be exposed to patients.
+   - Patients can only access their own finalized prescriptions.
+   - Finalized prescriptions cannot be silently overwritten; corrections require an auditable versioned amendment record.
+   - Administrative access to clinical prescription contents must be restricted and audited.
+   - No automated medication advice, clinical validation rules, or AI diagnosis.
+
+4. **Blood Support**:
+   - Blood requests require a moderation/review workflow before broad broadcast.
+   - Donor phone numbers are kept private by default. Contact disclosure requires explicit donor consent or mediated communication.
+   - Arunivo does not guarantee donor response or blood availability.
+   - Medical donation eligibility must not be inferred solely from the last donation date.
+   - Request expiration, cancellation, and moderation policies remain open decisions.
+
+---
+
+## 5. Excluded Features (Strict Out of Scope)
+The following features are **strictly excluded** from the current scope and must not be added without explicit written authorization:
+- Pharmacy or commercial medicine ordering
+- Medicine delivery logistics
+- AI medical diagnosis, AI symptom checking, or AI-generated prescriptions
+- Diagnostic test / lab test booking
+- Health insurance integration or claims
+- Public doctor ratings, open reviews, or public commentary
+- Community chat forums or public social feeds
+
+---
+
+## 6. Unresolved Scope Decisions
+The following items are tracked as open questions, not permanently excluded and not confirmed for the initial release:
+- **Online Payment**: Scope, payment gateway provider (e.g., bKash, Nagad, SSLCommerz), workflow, and timing remain unresolved.
+- **Video Consultation**: Inclusion in initial MVP and third-party WebRTC/video provider remain unresolved.
+- **Appointment Lifecycle Timing**: Timeouts for pending requests, late cancellation fees, and auto-expiry windows.
+- **Prescription Amendment Audit**: Database schema for versioning amended prescriptions.
+- **Blood Request Moderation Pipeline**: SLA and automated vs manual moderation thresholds.
+
+---
+
+## 7. Technology Direction
+
+### Current Foundation:
+- **Language**: Dart (SDK constraint matching Flutter installation)
+- **Framework**: Flutter (cross-platform mobile)
+- **Tooling**: Standard `flutter_lints` and `flutter_test`
+
+### Planned Future Stack (Not installed yet):
+- **Backend / Database / Auth**: `supabase_flutter`
+- **State Management**: `flutter_riverpod`
+- **Navigation / Routing**: `go_router`
+- **Localization & Formatting**: `intl`
+
+> **Note**: No third-party packages, code generators, or dependency injection frameworks are installed during this phase.
+
+---
+
+## 8. Architecture Conventions
+The repository follows a **Pragmatic Feature-First Architecture**:
+- App composition and top-level routing in `lib/app/`.
+- Cross-cutting utilities, theme, constants, network base, and error types in `lib/core/`.
+- Domain/business capabilities partitioned by feature in `lib/features/`.
+- Reusable UI elements in `lib/shared/widgets/` only when genuinely shared across multiple features.
+- Avoid large monolithic services; avoid putting business logic inside UI widgets.
+- Backend security must be independent of frontend architecture.
+
+---
+
+## 9. Security Requirements Summary
+- Supabase Row-Level Security (RLS) is mandatory for every table.
+- Private Storage buckets with signed URL access for sensitive documents (BMDC verification, prescriptions).
+- Zero secret keys (service-role keys) in the mobile client.
+- Client-side configuration (URL, anon key) is not secret and must never be treated as an authorization mechanism.
+- No sensitive personal data (PII) or credentials in logs, test mocks, or Git history.
+- Legal, clinical, and data-protection compliance remains pending formal review.
+
+---
+
+## 10. Documentation Index
+- [Architecture Guide](file:///home/pritom-dey/projects/arunivo_app/docs/architecture.md)
+- [Scope & Requirements Baseline](file:///home/pritom-dey/projects/arunivo_app/docs/scope.md)
+- [Security Guidelines & Threat Model](file:///home/pritom-dey/projects/arunivo_app/docs/security.md)
+- [Development Workflow](file:///home/pritom-dey/projects/arunivo_app/docs/development-workflow.md)
+- [Technical Decisions & Open Questions](file:///home/pritom-dey/projects/arunivo_app/docs/decisions.md)
+- [Tasks & Implementation Roadmap](file:///home/pritom-dey/projects/arunivo_app/docs/tasks.md)
