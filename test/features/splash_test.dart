@@ -18,7 +18,7 @@ void main() {
 
     // Initial render
     expect(find.text('Healthcare Connected'), findsOneWidget);
-    expect(find.text('Chattogram, Bangladesh'), findsOneWidget);
+    expect(find.text('Bangladesh'), findsOneWidget);
     expect(find.text('Version 1.0.0 (Early MVP)'), findsOneWidget);
 
     // Advance time beyond the test duration (300ms + buffer)
@@ -26,6 +26,6 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify it transitioned to the home screen
-    expect(find.text('Find verified doctors in Chattogram'), findsOneWidget);
+    expect(find.text('Find verified doctors in Bangladesh'), findsOneWidget);
   });
 }

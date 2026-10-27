@@ -46,10 +46,7 @@ class ProfilePlaceholderScreen extends StatelessWidget {
                             style: AppTypography.titleLarge,
                           ),
                           const SizedBox(height: AppSpacing.xxs),
-                          Text(
-                            'Chattogram, Bangladesh',
-                            style: AppTypography.bodySmall,
-                          ),
+                          Text('Bangladesh', style: AppTypography.bodySmall),
                           const SizedBox(height: AppSpacing.xs),
                           Container(
                             padding: const EdgeInsets.symmetric(
@@ -121,8 +118,7 @@ class ProfilePlaceholderScreen extends StatelessWidget {
                   _MenuItem(
                     icon: Icons.info_outline_rounded,
                     title: 'About Arunivo',
-                    subtitle:
-                        'Version 1.0.0 (Prototype) • Chattogram, Bangladesh',
+                    subtitle: 'Version 1.0.0 (Prototype) • Bangladesh',
                     onTap: () => _showNotice(
                       context,
                       'Arunivo connects patients, verified doctors, and voluntary blood donors. The platform is not an emergency response service or replacement for professional medical judgment.',

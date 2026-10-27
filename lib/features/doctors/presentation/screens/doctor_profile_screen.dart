@@ -286,7 +286,7 @@ class DoctorProfileScreen extends StatelessWidget {
                               ),
                               const SizedBox(height: AppSpacing.xxs),
                               Text(
-                                '${doctor.chamberArea}, Chattogram',
+                                '${doctor.chamberArea}, Bangladesh',
                                 style: AppTypography.bodySmall,
                               ),
                             ],

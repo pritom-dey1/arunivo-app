@@ -78,7 +78,7 @@ class PatientHomeScreen extends StatelessWidget {
                   ),
                   const SizedBox(width: AppSpacing.xs),
                   Text(
-                    'Chattogram',
+                    'Bangladesh',
                     style: AppTypography.labelSmall.copyWith(
                       color: AppColors.textPrimary,
                     ),
@@ -149,7 +149,7 @@ class PatientHomeScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: AppSpacing.md),
                     Text(
-                      'Find verified doctors in Chattogram',
+                      'Find verified doctors in Bangladesh',
                       style: AppTypography.displayMedium.copyWith(
                         color: Colors.white,
                         fontWeight: FontWeight.w700,
@@ -229,7 +229,7 @@ class PatientHomeScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: AppSpacing.xxs),
                           Text(
-                            'Voluntary donor directory and hospital requests in Chattogram',
+                            'Voluntary donor directory and hospital requests in Bangladesh',
                             style: AppTypography.bodySmall.copyWith(
                               color: AppColors.onBloodRedContainer.withValues(
                                 alpha: 0.85,

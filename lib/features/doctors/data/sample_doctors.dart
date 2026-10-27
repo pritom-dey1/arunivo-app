@@ -5,7 +5,7 @@ import 'models/doctor_model.dart';
 /// Sample doctor profiles strictly curated for prototype UI/UX demonstration.
 ///
 /// DISCLAIMER: All doctor names, credentials, and contact details below are
-/// simulated placeholders for UI review in the Chattogram initial target market.
+/// simulated placeholders for UI review across Bangladesh.
 final List<DoctorModel> kSampleDoctors = [
   const DoctorModel(
     id: 'doc-001',
@@ -15,7 +15,7 @@ final List<DoctorModel> kSampleDoctors = [
     degrees: 'MBBS, FCPS (Medicine), MD (Cardiology)',
     experienceYears: 14,
     chamberArea: 'Panchlaish',
-    chamberAddress: 'Epic Health Centre, Road 2, Panchlaish, Chattogram',
+    chamberAddress: 'Epic Health Centre, Road 2, Panchlaish, Bangladesh',
     consultationFee: 1000,
     followUpFee: 600,
     nextAvailable: 'Today, 6:30 PM',
@@ -34,7 +34,7 @@ final List<DoctorModel> kSampleDoctors = [
     degrees: 'MBBS, DCH, FCPS (Pediatrics)',
     experienceYears: 10,
     chamberArea: 'GEC Circle',
-    chamberAddress: 'Chevron Clinical Lab & Diagnostic, GEC Circle, Chattogram',
+    chamberAddress: 'Chevron Clinical Lab & Diagnostic, GEC Circle, Bangladesh',
     consultationFee: 800,
     followUpFee: 500,
     nextAvailable: 'Tomorrow, 5:00 PM',
@@ -53,7 +53,7 @@ final List<DoctorModel> kSampleDoctors = [
     degrees: 'MBBS, BCS (Health), FCPS (Medicine)',
     experienceYears: 16,
     chamberArea: 'Agrabad',
-    chamberAddress: 'CSCR Hospital & Diagnostic Complex, O.R. Nizam Rd / Agrabad, Chattogram',
+    chamberAddress: 'CSCR Hospital & Diagnostic Complex, O.R. Nizam Rd / Agrabad, Bangladesh',
     consultationFee: 900,
     followUpFee: 500,
     nextAvailable: 'Today, 7:00 PM',
@@ -73,7 +73,7 @@ final List<DoctorModel> kSampleDoctors = [
     experienceYears: 11,
     chamberArea: 'Panchlaish',
     chamberAddress:
-        'Parkview Hospital, 94/103 Katalgonj Rd, Panchlaish, Chattogram',
+        'Parkview Hospital, 94/103 Katalgonj Rd, Panchlaish, Bangladesh',
     consultationFee: 1000,
     followUpFee: 600,
     nextAvailable: 'Tomorrow, 6:00 PM',
@@ -93,7 +93,7 @@ final List<DoctorModel> kSampleDoctors = [
     experienceYears: 9,
     chamberArea: 'Nasirabad',
     chamberAddress:
-        'National Hospital Chattogram, 14/15 Mehedibag Rd, Nasirabad',
+        'National Hospital, 14/15 Mehedibag Rd, Nasirabad, Bangladesh',
     consultationFee: 700,
     followUpFee: 400,
     nextAvailable: 'Wednesday, 5:30 PM',

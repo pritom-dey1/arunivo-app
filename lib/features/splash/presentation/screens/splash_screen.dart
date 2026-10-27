@@ -291,7 +291,7 @@ class _SplashScreenState extends State<SplashScreen>
                                   ),
                                   const SizedBox(width: AppSpacing.xs),
                                   Text(
-                                    'Chattogram, Bangladesh',
+                                    'Bangladesh',
                                     style: AppTypography.labelSmall.copyWith(
                                       color: AppColors.onSecondaryContainer,
                                       fontWeight: FontWeight.w600,

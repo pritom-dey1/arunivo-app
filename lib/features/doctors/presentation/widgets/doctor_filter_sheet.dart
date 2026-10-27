@@ -210,9 +210,9 @@ class _DoctorFilterSheetState extends State<DoctorFilterSheet> {
 
                     const SizedBox(height: AppSpacing.xl),
 
-                    // Area Section (Chattogram)
+                    // Area Section (Bangladesh)
                     const Text(
-                      'Chamber Area (Chattogram)',
+                      'Chamber Area (Bangladesh)',
                       style: AppTypography.titleMedium,
                     ),
                     const SizedBox(height: AppSpacing.sm),

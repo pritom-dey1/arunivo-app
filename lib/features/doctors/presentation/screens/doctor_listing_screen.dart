@@ -230,7 +230,7 @@ class _DoctorListingScreenState extends State<DoctorListingScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    '${doctors.length} verified ${doctors.length == 1 ? 'doctor' : 'doctors'} in Chattogram',
+                    '${doctors.length} verified ${doctors.length == 1 ? 'doctor' : 'doctors'} in Bangladesh',
                     style: AppTypography.bodySmall.copyWith(
                       color: AppColors.textSecondary,
                       fontWeight: FontWeight.w500,

@@ -10,14 +10,14 @@ void main() {
 
       // Verify splash screen displays brand tagline and location.
       expect(find.text('Healthcare Connected'), findsOneWidget);
-      expect(find.text('Chattogram, Bangladesh'), findsOneWidget);
+      expect(find.text('Bangladesh'), findsOneWidget);
 
       // Advance through the splash animation and initialization duration.
       await tester.pump(const Duration(milliseconds: 3500));
       await tester.pumpAndSettle();
 
       // Verify transition to MainShell completes successfully.
-      expect(find.text('Find verified doctors in Chattogram'), findsOneWidget);
+      expect(find.text('Find verified doctors in Bangladesh'), findsOneWidget);
       expect(find.text('Doctors'), findsOneWidget);
       expect(find.text('Appointments'), findsOneWidget);
       expect(find.text('Emergency Blood Support'), findsOneWidget);

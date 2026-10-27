@@ -101,7 +101,7 @@ class DoctorCard extends StatelessWidget {
               const SizedBox(width: AppSpacing.xs),
               Expanded(
                 child: Text(
-                  '${doctor.chamberArea}, Chattogram',
+                  '${doctor.chamberArea}, Bangladesh',
                   style: AppTypography.bodySmall.copyWith(
                     color: AppColors.textSecondary,
                   ),

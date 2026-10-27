@@ -54,7 +54,7 @@ class BloodSupportScreen extends StatelessWidget {
                                 ),
                               ),
                               Text(
-                                'Chattogram Voluntary Directory',
+                                'Bangladesh Voluntary Directory',
                                 style: AppTypography.bodySmall.copyWith(
                                   color: AppColors.onBloodRedContainer
                                       .withValues(alpha: 0.8),
@@ -108,7 +108,7 @@ class BloodSupportScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const Text(
-                            'Request Blood in Chattogram',
+                            'Request Blood in Bangladesh',
                             style: AppTypography.titleMedium,
                           ),
                           const SizedBox(height: AppSpacing.xxs),

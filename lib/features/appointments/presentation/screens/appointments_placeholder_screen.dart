@@ -35,7 +35,7 @@ class AppointmentsPlaceholderScreen extends StatelessWidget {
             AppEmptyState(
               icon: Icons.calendar_today_rounded,
               title: 'No Upcoming Appointments',
-              description: 'You don\'t have any active appointments scheduled. Search verified doctors in Chattogram to request your next consultation.',
+              description: 'You don\'t have any active appointments scheduled. Search verified doctors in Bangladesh to request your next consultation.',
               actionLabel: 'Find a Doctor',
               onAction: onFindDoctor,
             ),
