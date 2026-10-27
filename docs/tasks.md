@@ -4,34 +4,36 @@
 
 ---
 
-## Current Status: Phase 0 (Completed)
+## Completed Phases
+
+### Phase 0: Project Structure & Persistent Documentation
 - [x] **Task 0.1**: Inspect existing Flutter project, tooling, analyzer, and test setup.
 - [x] **Task 0.2**: Establish pragmatic feature-first directory skeleton with `.gitkeep` markers.
 - [x] **Task 0.3**: Create persistent documentation ([context.md](file:///home/pritom-dey/projects/arunivo_app/context.md), [AGENTS.md](file:///home/pritom-dey/projects/arunivo_app/AGENTS.md), [README.md](file:///home/pritom-dey/projects/arunivo_app/README.md)).
 - [x] **Task 0.4**: Establish comprehensive architecture, scope, security, workflow, and decision logs in `docs/`.
 - [x] **Task 0.5**: Verify zero regressions against Flutter analyzer and test suite.
 
+### Phase 1: Theme and Reusable UI Foundations
+- [x] **Task 1.1**: Define design system tokens derived from the official brand logo (Royal Blue `#2668E0`, Medical Teal `#1AAB9C`, Midnight Navy `#111E2F`) in `lib/core/theme/`.
+- [x] **Task 1.2**: Create Material 3 light theme with accessible typography and clean elevation/card borders.
+- [x] **Task 1.3**: Implement reusable primitives in `lib/shared/widgets/` (`AppButton`, `AppCard`, `AppVerificationBadge`, `AppStatusBadge`, `AppEmptyState`, `AppSearchField`).
+- [x] **Task 1.4**: Unit/widget smoke tests for design system and navigation shell.
+
+### Phase 2: Core Patient Discovery Flow (Initial 3 Screens — Awaiting Visual Review)
+- [x] **Task 2.1**: Implement `PatientHomeScreen` with brand header, doctor search entry, blood support shortcut, specialties grid, and curated doctors preview.
+- [x] **Task 2.2**: Implement `DoctorListingScreen` with interactive search, multi-criteria filter bottom sheet (specialty, area in Chattogram, max fee, availability), and empty state.
+- [x] **Task 2.3**: Implement `DoctorProfileScreen` with credentials, visiting hours, chamber location, fee breakdown, and appointment placeholder sheet.
+- [x] **Task 2.4**: Connect `MainShell` bottom navigation (Home, Doctors, Appointments, Profile).
+- [x] **Task 2.5**: Complete widget test coverage in `test/features/doctors_test.dart`.
+
 ---
 
-## Proposed Future Phases
+## Remaining Roadmap
 
-### Phase 1: Theme and Reusable UI Foundations
-- [ ] **Task 1.1**: Define design system tokens (colors, typography, spacing, elevations) in `lib/core/theme/`.
-- [ ] **Task 1.2**: Create light and dark themes using modern, accessible typography.
-- [ ] **Task 1.3**: Implement reusable primitives in `lib/shared/widgets/` (primary buttons, outline buttons, text inputs, status badges, avatar chips).
-- [ ] **Task 1.4**: Unit/widget test design system components.
-
-### Phase 2: Navigation & Patient Mock-Data Shell
-- [ ] **Task 2.1**: Integrate `go_router` for declarative navigation in `lib/app/router/`.
-- [ ] **Task 2.2**: Build top-level scaffold (bottom navigation bar / app drawer) for the patient experience.
-- [ ] **Task 2.3**: Implement mock data fixtures for initial patient home dashboard, quick action cards, and blood emergency banner.
-- [ ] **Task 2.4**: Create widget tests for patient navigation flow.
-
-### Phase 3: Doctor Discovery & Appointment UI
-- [ ] **Task 3.1**: Build doctor list and search interface in `lib/features/doctors/presentation/` (search bar, filter bottom sheet for specialties, areas in Chattogram, fees).
-- [ ] **Task 3.2**: Build doctor public profile screen (degrees, chamber addresses, consultation hours, fees).
-- [ ] **Task 3.3**: Build appointment booking screen in `lib/features/appointments/presentation/` (date picker, slot selector, reason for visit).
-- [ ] **Task 3.4**: Build patient appointment status tracking screen (pending, confirmed, completed).
+### Phase 3: Appointment Booking Workflow & Persisted Schedules
+- [ ] **Task 3.1**: Slot selection UI and calendar date picker.
+- [ ] **Task 3.2**: Patient reason-for-visit and appointment request confirmation.
+- [ ] **Task 3.3**: Patient appointment status tracking screen (pending, confirmed, completed).
 
 ### Phase 4: Doctor & Donor Workflows
 - [ ] **Task 4.1**: Build doctor profile management and BMDC registration submission UI.
