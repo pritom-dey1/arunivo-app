@@ -51,18 +51,16 @@ class _MainShellState extends State<MainShell> {
     return Scaffold(
       extendBody: true,
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 300),
+        duration: const Duration(milliseconds: 320),
         switchInCurve: Curves.easeOutCubic,
         switchOutCurve: Curves.easeInCubic,
         transitionBuilder: (child, animation) {
+          final isOutgoing = (child.key as ValueKey<int>?)?.value != _currentIndex;
           return FadeTransition(
-            opacity: CurvedAnimation(
-              parent: animation,
-              curve: Curves.easeInOut,
-            ),
+            opacity: animation,
             child: SlideTransition(
               position: Tween<Offset>(
-                begin: const Offset(0.0, 0.02),
+                begin: isOutgoing ? const Offset(-0.03, 0.0) : const Offset(0.03, 0.0),
                 end: Offset.zero,
               ).animate(animation),
               child: child,

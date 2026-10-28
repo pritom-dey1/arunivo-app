@@ -58,6 +58,11 @@ class DoctorFilterSheet extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      transitionAnimationController: AnimationController(
+        vsync: Navigator.of(context),
+        duration: const Duration(milliseconds: 380),
+        reverseDuration: const Duration(milliseconds: 280),
+      ),
       builder: (context) => DoctorFilterSheet(
         initialFilters: initialFilters,
         onApply: (filters) => Navigator.pop(context, filters),

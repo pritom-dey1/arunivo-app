@@ -555,7 +555,7 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
                 child: AppSearchField(
                   controller: _searchController,
                   hintText: 'Search doctors or specialties',
-                  borderRadius: BorderRadius.circular(28),
+                  borderRadius: BorderRadius.circular(30),
                   onChanged: (val) => setState(() => _searchQuery = val),
                   onClear: () => setState(() => _searchQuery = ''),
                 ),
@@ -568,7 +568,7 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
                 child: Material(
                   color: Colors.transparent,
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: BorderRadius.circular(16),
                     onTap: _openFilterSheet,
                     child: Container(
                       width: 48,
@@ -577,7 +577,7 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
                         color: _filters.hasActiveFilters
                             ? AppColors.primaryContainer
                             : Colors.white,
-                        borderRadius: BorderRadius.circular(24),
+                        borderRadius: BorderRadius.circular(16),
                         border: _filters.hasActiveFilters
                             ? Border.all(
                                 color: AppColors.primary,

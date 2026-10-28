@@ -21,6 +21,11 @@ class DoctorBookingSheet extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      transitionAnimationController: AnimationController(
+        vsync: Navigator.of(context),
+        duration: const Duration(milliseconds: 380),
+        reverseDuration: const Duration(milliseconds: 280),
+      ),
       builder: (context) => DoctorBookingSheet(doctor: doctor),
     );
   }
@@ -498,33 +503,7 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
           ),
         ),
 
-        const SizedBox(height: AppSpacing.xs),
-
-        // Selected Date Confirmation Pill
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: BoxDecoration(
-            color: AppColors.primaryContainer.withValues(alpha: 0.6),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.check_circle_outline_rounded, size: 13, color: AppColors.primary),
-              const SizedBox(width: 5),
-              Text(
-                'Selected Date: ${_formatFullDate(_selectedDateTime)}',
-                style: AppTypography.labelSmall.copyWith(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 11,
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: AppSpacing.sm),
 
         // 2. Time slot selection
         Row(
@@ -537,36 +516,71 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.xs),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: _availableTimes.map((time) {
+        const SizedBox(height: AppSpacing.xs + 2),
+
+        // Balanced 3-column Grid for Time Slots
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: _availableTimes.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 2.6,
+          ),
+          itemBuilder: (context, index) {
+            final time = _availableTimes[index];
             final isSelected = time == _selectedTime;
-            return ChoiceChip(
-              label: Text(
-                time,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  color: isSelected ? Colors.white : AppColors.textSecondary,
+
+            return InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => setState(() => _selectedTime = time),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: isSelected ? AppColors.primary : Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: isSelected ? AppColors.primary : AppColors.borderLight,
+                    width: 1.2,
+                  ),
+                  boxShadow: isSelected
+                      ? [
+                          BoxShadow(
+                            color: AppColors.primary.withValues(alpha: 0.25),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (isSelected) ...[
+                      const Icon(
+                        Icons.check_rounded,
+                        size: 15,
+                        color: Colors.white,
+                      ),
+                      const SizedBox(width: 4),
+                    ],
+                    Text(
+                      time,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                        color: isSelected ? Colors.white : AppColors.navy,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              selected: isSelected,
-              selectedColor: AppColors.primary,
-              backgroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: BorderSide(
-                  color: isSelected ? AppColors.primary : AppColors.borderLight,
-                  width: 1.2,
-                ),
-              ),
-              onSelected: (selected) {
-                if (selected) setState(() => _selectedTime = time);
-              },
             );
-          }).toList(),
+          },
         ),
 
         const SizedBox(height: AppSpacing.md),
