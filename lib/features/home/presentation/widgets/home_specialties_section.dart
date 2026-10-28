@@ -57,6 +57,9 @@ class HomeSpecialtiesSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+    final tileHeight = (92.0 * textScale).clamp(92.0, 124.0);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -89,11 +92,11 @@ class HomeSpecialtiesSection extends StatelessWidget {
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           itemCount: _kHomeSpecialties.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 4,
             mainAxisSpacing: AppSpacing.sm,
             crossAxisSpacing: AppSpacing.sm,
-            childAspectRatio: 0.82,
+            mainAxisExtent: tileHeight,
           ),
           itemBuilder: (context, index) {
             final item = _kHomeSpecialties[index];
@@ -136,7 +139,7 @@ class _SpecialtyTile extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.xs,
-              vertical: AppSpacing.sm,
+              vertical: 6.0,
             ),
             decoration: BoxDecoration(
               color: AppColors.surface,
@@ -147,26 +150,28 @@ class _SpecialtyTile extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Container(
-                  width: 44,
-                  height: 44,
+                  width: 40,
+                  height: 40,
                   decoration: BoxDecoration(
                     color: item.bgColor,
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
-                  child: Icon(item.icon, size: 22, color: item.iconColor),
+                  child: Icon(item.icon, size: 20, color: item.iconColor),
                 ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  item.name,
-                  style: AppTypography.labelSmall.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
-                    fontSize: 11,
+                const SizedBox(height: 4),
+                Flexible(
+                  child: Text(
+                    item.name,
+                    style: AppTypography.labelSmall.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
+                      fontSize: 11,
+                    ),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),

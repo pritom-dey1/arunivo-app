@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../core/theme/app_colors.dart';
 import '../features/blood_requests/presentation/screens/blood_support_placeholder_screen.dart';
 import '../features/community/presentation/screens/community_coming_soon_screen.dart';
 import '../features/doctors/presentation/screens/doctor_listing_screen.dart';
@@ -50,7 +49,8 @@ class _MainShellState extends State<MainShell> {
     ];
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      extendBody: true,
+      backgroundColor: Colors.transparent,
       body: IndexedStack(index: _currentIndex, children: screens),
       bottomNavigationBar: ArunivoBottomNavBar(
         currentIndex: _currentIndex,

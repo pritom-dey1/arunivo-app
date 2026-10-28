@@ -161,6 +161,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen>
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
+        bottom: false,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 600),
@@ -181,7 +182,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen>
                           AppSpacing.lg,
                           AppSpacing.md,
                           AppSpacing.lg,
-                          AppSpacing.xxxl,
+                          100.0,
                         ),
                         sliver: SliverList(
                           delegate: SliverChildListDelegate([
@@ -205,7 +206,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen>
                               },
                             ),
 
-                            const SizedBox(height: AppSpacing.xl),
+                            const SizedBox(height: AppSpacing.md),
 
                             // Specialty Shortcuts
                             FadeTransition(
@@ -218,7 +219,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen>
                               ),
                             ),
 
-                            const SizedBox(height: AppSpacing.xl),
+                            const SizedBox(height: AppSpacing.md),
 
                             // Doctor Discovery Preview
                             FadeTransition(
@@ -231,7 +232,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen>
                               ),
                             ),
 
-                            const SizedBox(height: AppSpacing.xl),
+                            const SizedBox(height: AppSpacing.md),
 
                             // Voluntary Blood-Support Highlight
                             FadeTransition(
@@ -244,7 +245,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen>
                               ),
                             ),
 
-                            const SizedBox(height: AppSpacing.xl),
+                            const SizedBox(height: AppSpacing.md),
 
                             // Community Health Posts Preview Section
                             FadeTransition(

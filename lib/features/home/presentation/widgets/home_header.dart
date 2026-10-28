@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -5,126 +6,203 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../dashboard/presentation/screens/patient_dashboard_screen.dart';
 
-/// Clean, compact top header displaying the official Arunivo logo on the left
-/// and a tappable, accessible patient avatar navigating to the Patient Dashboard on the right.
-///
-/// Features a solid, hard white background with a subtle bottom divider border.
+/// Floating pill header with frosted glassmorphism displaying the official Arunivo logo on the left,
+/// a notification bell button, and the tappable profile avatar on the right.
 class HomeHeader extends StatelessWidget {
   const HomeHeader({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: const Border(
-          bottom: BorderSide(color: AppColors.border, width: 1),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            offset: const Offset(0, 2),
-            blurRadius: 6,
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.sm,
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          // Official Arunivo Logo
-          // Preserves original aspect ratio and clear space without duplicating the wordmark
-          Semantics(
-            label: 'Arunivo Healthcare Logo',
-            image: true,
-            child: Image.asset(
-              'assets/images/arunivo_logo.png',
-              height: 48,
-              fit: BoxFit.contain,
-              errorBuilder: (context, error, stackTrace) {
-                return Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.sm,
-                    vertical: AppSpacing.xs,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryContainer,
-                    borderRadius: AppSpacing.roundedSm,
-                  ),
-                  child: Text(
-                    'ARUNIVO',
-                    style: AppTypography.titleMedium.copyWith(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.0,
-                    ),
-                  ),
-                );
-              },
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(30),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF0F172A).withValues(alpha: 0.05),
+              blurRadius: 14,
+              offset: const Offset(0, 4),
+              spreadRadius: -2,
             ),
-          ),
-
-          // Tappable Circular Profile Avatar with accessible semantics
-          Semantics(
-            label: 'Open patient dashboard',
-            button: true,
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                key: const Key('home_profile_avatar'),
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => const PatientDashboardScreen(),
-                    ),
-                  );
-                },
-                borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
-                child: Container(
-                  width: 44,
-                  height: 44,
-                  padding: const EdgeInsets.all(2),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: AppColors.primary.withValues(alpha: 0.25),
-                      width: 1.5,
-                    ),
-                  ),
-                  child: ClipOval(
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(30),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.70),
+                borderRadius: BorderRadius.circular(30),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.85),
+                  width: 1.2,
+                ),
+              ),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 7,
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  // Official Arunivo Logo
+                  Semantics(
+                    label: 'Arunivo Healthcare Logo',
+                    image: true,
                     child: Image.asset(
-                      'assets/images/patient_avatar.jpg',
-                      width: 40,
-                      height: 40,
-                      fit: BoxFit.cover,
+                      'assets/images/arunivo_logo.png',
+                      height: 38,
+                      fit: BoxFit.contain,
                       errorBuilder: (context, error, stackTrace) {
                         return Container(
-                          decoration: const BoxDecoration(
-                            color: AppColors.primaryContainer,
-                            shape: BoxShape.circle,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.sm,
+                            vertical: AppSpacing.xs,
                           ),
-                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryContainer,
+                            borderRadius: AppSpacing.roundedSm,
+                          ),
                           child: Text(
-                            'JD',
-                            style: AppTypography.labelLarge.copyWith(
+                            'ARUNIVO',
+                            style: AppTypography.titleMedium.copyWith(
                               color: AppColors.primary,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.0,
                             ),
                           ),
                         );
                       },
                     ),
                   ),
-                ),
+
+                  // Actions: Notification Button + Profile Avatar
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Notification Bell Button with badge dot
+                      Semantics(
+                        label: 'Notifications',
+                        button: true,
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: () {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('No new notifications right now.'),
+                                  duration: Duration(seconds: 2),
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
+                            },
+                            child: Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.75),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: AppColors.borderLight,
+                                  width: 1,
+                                ),
+                              ),
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  const Icon(
+                                    Icons.notifications_outlined,
+                                    size: 20,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                  // Unread notification badge dot
+                                  Positioned(
+                                    top: 8,
+                                    right: 8,
+                                    child: Container(
+                                      width: 7,
+                                      height: 7,
+                                      decoration: const BoxDecoration(
+                                        color: AppColors.primary,
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(width: 8),
+
+                      // Tappable Circular Profile Avatar with accessible semantics
+                      Semantics(
+                        label: 'Open patient dashboard',
+                        button: true,
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            key: const Key('home_profile_avatar'),
+                            onTap: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (context) => const PatientDashboardScreen(),
+                                ),
+                              );
+                            },
+                            borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
+                            child: Container(
+                              width: 38,
+                              height: 38,
+                              padding: const EdgeInsets.all(2),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: AppColors.primary.withValues(alpha: 0.25),
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: ClipOval(
+                                child: Image.asset(
+                                  'assets/images/patient_avatar.jpg',
+                                  width: 34,
+                                  height: 34,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) {
+                                    return Container(
+                                      decoration: const BoxDecoration(
+                                        color: AppColors.primaryContainer,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                        'JD',
+                                        style: AppTypography.labelMedium.copyWith(
+                                          color: AppColors.primary,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }

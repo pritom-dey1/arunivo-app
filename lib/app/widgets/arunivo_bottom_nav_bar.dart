@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -67,121 +68,44 @@ class ArunivoBottomNavBar extends StatelessWidget {
                 clipBehavior: Clip.none,
                 alignment: Alignment.bottomCenter,
                 children: [
-                  // 1. Floating Pill Body
-                  Container(
+                  // 1. Floating Pill Body (Translucent Frosted Glassmorphism)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
                     height: 58,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.white,
-                          Color(0xFFFAFBFE),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(30),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF0F172A).withValues(alpha: 0.06),
+                            blurRadius: 16,
+                            offset: const Offset(0, 4),
+                            spreadRadius: -2,
+                          ),
                         ],
                       ),
-                      borderRadius: BorderRadius.circular(30),
-                      border: Border.all(
-                        color: const Color(0xFFDEDCF7),
-                        width: 1.2,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF0F172A).withValues(alpha: 0.07),
-                          blurRadius: 22,
-                          offset: const Offset(0, 8),
-                          spreadRadius: -2,
-                        ),
-                        BoxShadow(
-                          color: AppColors.primary.withValues(alpha: 0.05),
-                          blurRadius: 10,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // 2. Animated Contoured Collar & Elevated Active Circular Button
-                  Positioned.fill(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      child: Align(
-                        alignment: Alignment(
-                          -1.0 + currentIndex * (2.0 / (items.length - 1)),
-                          -1.15,
-                        ),
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          alignment: Alignment.center,
-                          children: [
-                            // Contoured collar that blends the capsule top with the circle
-                            Container(
-                              width: 54,
-                              height: 54,
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: const Color(0xFFDEDCF7),
-                                  width: 1.2,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: const Color(0xFF0F172A).withValues(alpha: 0.05),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(30),
+                        child: BackdropFilter(
+                          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.65),
+                              borderRadius: BorderRadius.circular(30),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.85),
+                                width: 1.2,
                               ),
                             ),
-
-                            // Floating glowing circular button with brand gradient
-                            Container(
-                              width: 46,
-                              height: 46,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: const LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    Color(0xFF5389F5),
-                                    AppColors.primary,
-                                    AppColors.primaryDark,
-                                  ],
-                                  stops: [0.0, 0.52, 1.0],
-                                ),
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.4),
-                                  width: 1.5,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: AppColors.primary.withValues(alpha: 0.38),
-                                    blurRadius: 14,
-                                    offset: const Offset(0, 5),
-                                  ),
-                                  BoxShadow(
-                                    color: AppColors.primaryLight.withValues(alpha: 0.22),
-                                    blurRadius: 6,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ],
-                              ),
-                              child: Center(
-                                child: Icon(
-                                  items[currentIndex].activeIcon,
-                                  size: 23,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
                   ),
 
-                  // 3. Persistent 4-Destination Items Row
+                  // 2. Persistent 4-Destination Items Row with Centered Indicators
                   Positioned.fill(
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -197,39 +121,94 @@ class ArunivoBottomNavBar extends StatelessWidget {
                             child: GestureDetector(
                               behavior: HitTestBehavior.opaque,
                               onTap: () => _handleTap(i),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.end,
+                              child: Stack(
+                                clipBehavior: Clip.none,
+                                alignment: Alignment.bottomCenter,
                                 children: [
-                                  // Inactive Icon slot (visually hidden when active circle floats above)
-                                  Opacity(
-                                    opacity: isSelected ? 0.0 : 1.0,
-                                    child: Icon(
-                                      item.icon,
-                                      size: 22,
-                                      color: AppColors.textSecondary,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 5),
+                                  // Tab content: icon + label perfectly centered together
+                                  Column(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    crossAxisAlignment: CrossAxisAlignment.center,
+                                    children: [
+                                      // Inactive Icon slot (hidden when active button floats above)
+                                      if (!isSelected)
+                                        Icon(
+                                          item.icon,
+                                          size: 22,
+                                          color: AppColors.textSecondary,
+                                        )
+                                      else
+                                        const SizedBox(height: 22),
+                                      const SizedBox(height: 5),
 
-                                  // Persistent Destination Label
-                                  Padding(
-                                    padding: const EdgeInsets.only(bottom: 7.0),
-                                    child: Text(
-                                      item.label,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 10.5,
-                                        fontWeight: isSelected
-                                            ? FontWeight.w700
-                                            : FontWeight.w500,
-                                        color: isSelected
-                                            ? AppColors.primary
-                                            : AppColors.textSecondary,
-                                        letterSpacing: -0.15,
+                                      // Persistent Destination Label
+                                      Padding(
+                                        padding: const EdgeInsets.only(bottom: 7.0),
+                                        child: Text(
+                                          item.label,
+                                          maxLines: 1,
+                                          textAlign: TextAlign.center,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 10.5,
+                                            fontWeight: isSelected
+                                                ? FontWeight.w700
+                                                : FontWeight.w500,
+                                            color: isSelected
+                                                ? AppColors.primary
+                                                : AppColors.textSecondary,
+                                            letterSpacing: -0.15,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+
+                                  // Elevated Active Circular Indicator directly centered over this tab
+                                  if (isSelected)
+                                    Positioned(
+                                      top: 0,
+                                      child: Container(
+                                        width: 46,
+                                        height: 46,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          gradient: const LinearGradient(
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
+                                            colors: [
+                                              Color(0xFF5389F5),
+                                              AppColors.primary,
+                                              AppColors.primaryDark,
+                                            ],
+                                            stops: [0.0, 0.52, 1.0],
+                                          ),
+                                          border: Border.all(
+                                            color: Colors.white.withValues(alpha: 0.4),
+                                            width: 1.5,
+                                          ),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: AppColors.primary.withValues(alpha: 0.28),
+                                              blurRadius: 10,
+                                              offset: const Offset(0, 4),
+                                            ),
+                                            BoxShadow(
+                                              color: AppColors.primaryLight.withValues(alpha: 0.18),
+                                              blurRadius: 6,
+                                              offset: const Offset(0, 2),
+                                            ),
+                                          ],
+                                        ),
+                                        child: Center(
+                                          child: Icon(
+                                            item.activeIcon,
+                                            size: 23,
+                                            color: Colors.white,
+                                          ),
+                                        ),
                                       ),
                                     ),
-                                  ),
                                 ],
                               ),
                             ),
