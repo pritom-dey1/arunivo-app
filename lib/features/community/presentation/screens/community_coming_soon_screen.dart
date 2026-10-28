@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/app_card.dart';
+import '../../../home/presentation/widgets/home_header.dart';
 
 /// Intentional, polished "Coming soon" placeholder for the Arunivo Community destination.
 ///
@@ -15,26 +16,49 @@ class CommunityComingSoonScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Community'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.info_outline_rounded),
-            tooltip: 'About Community',
-            onPressed: () => _showAboutModal(context),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(AppSpacing.xl),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  const SizedBox(height: AppSpacing.lg),
+      backgroundColor: Colors.transparent,
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: Stack(
+            children: [
+              SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.xl,
+                  0,
+                  AppSpacing.xl,
+                  100.0,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Builder(
+                      builder: (context) {
+                        final topPadding = MediaQuery.paddingOf(context).top;
+                        return SizedBox(height: topPadding + 74.0);
+                      },
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Community',
+                          style: AppTypography.headlineSmall.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.navy,
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(
+                            Icons.info_outline_rounded,
+                            color: AppColors.navy,
+                          ),
+                          tooltip: 'About Community',
+                          onPressed: () => _showAboutModal(context),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.md),
 
                   // Hero Icon Container
                   Container(
@@ -184,10 +208,22 @@ class CommunityComingSoonScreen extends StatelessWidget {
                 ],
               ),
             ),
+
+        // Floating Frosted Pill Header pinned at the top
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: SafeArea(
+            bottom: false,
+            child: const HomeHeader(),
           ),
         ),
-      ),
-    );
+      ],
+    ),
+  ),
+),
+);
   }
 
   void _showAboutModal(BuildContext context) {

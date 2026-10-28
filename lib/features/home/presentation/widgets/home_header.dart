@@ -18,6 +18,14 @@ class HomeHeader extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(30),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF0F172A).withValues(alpha: 0.06),
+              blurRadius: 16,
+              offset: const Offset(0, 4),
+              spreadRadius: -2,
+            ),
+          ],
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(30),
@@ -25,10 +33,10 @@ class HomeHeader extends StatelessWidget {
             filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
             child: Container(
               decoration: BoxDecoration(
-                color: Colors.transparent,
+                color: Colors.white.withValues(alpha: 0.82),
                 borderRadius: BorderRadius.circular(30),
                 border: Border.all(
-                  color: const Color(0xFFDEDCF7).withValues(alpha: 0.6),
+                  color: Colors.white.withValues(alpha: 0.90),
                   width: 1.2,
                 ),
               ),
@@ -96,10 +104,10 @@ class HomeHeader extends StatelessWidget {
                               width: 38,
                               height: 38,
                               decoration: BoxDecoration(
-                                color: Colors.transparent,
+                                color: Colors.white.withValues(alpha: 0.82),
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                  color: const Color(0xFFDEDCF7).withValues(alpha: 0.5),
+                                  color: const Color(0xFFDEDCF7).withValues(alpha: 0.7),
                                   width: 1,
                                 ),
                               ),

@@ -27,41 +27,41 @@ class AppEmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.xxl,
-          vertical: AppSpacing.xxxl,
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.xs,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              padding: const EdgeInsets.all(AppSpacing.xl),
+              padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
                 color: (iconColor ?? AppColors.primary).withValues(alpha: 0.08),
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 icon,
-                size: 44,
+                size: 34,
                 color: iconColor ?? AppColors.primary,
               ),
             ),
-            const SizedBox(height: AppSpacing.lg),
-            Text(
-              title,
-              style: AppTypography.titleLarge,
-              textAlign: TextAlign.center,
-            ),
             const SizedBox(height: AppSpacing.sm),
             Text(
+              title,
+              style: AppTypography.titleMedium.copyWith(fontWeight: FontWeight.w700),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppSpacing.xxs),
+            Text(
               description,
-              style: AppTypography.bodyMedium,
+              style: AppTypography.bodySmall,
               textAlign: TextAlign.center,
             ),
             if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: AppSpacing.xl),
+              const SizedBox(height: AppSpacing.md),
               AppButton.primary(
                 label: actionLabel!,
                 onPressed: onAction!,

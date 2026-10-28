@@ -3,7 +3,6 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../widgets/home_blood_section.dart';
 import '../widgets/home_community_section.dart';
@@ -159,32 +158,35 @@ class _PatientHomeScreenState extends State<PatientHomeScreen>
     }
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        bottom: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
-            child: Column(
-              children: [
-                // Top Header: Official Logo + Profile Avatar with solid white background
-                const HomeHeader(),
-
-                // Main Home Content
-                Expanded(
-                  child: CustomScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(
-                      parent: BouncingScrollPhysics(),
+      backgroundColor: Colors.transparent,
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: Stack(
+            children: [
+              // Main Home Scrollable Content
+              CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
+                ),
+                slivers: [
+                  // Top spacing to allow the hero section to begin cleanly below the floating header
+                  SliverToBoxAdapter(
+                    child: Builder(
+                      builder: (context) {
+                        final topPadding = MediaQuery.paddingOf(context).top;
+                        return SizedBox(height: topPadding + 80.0);
+                      },
                     ),
-                    slivers: [
-                      SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.lg,
-                          AppSpacing.md,
-                          AppSpacing.lg,
-                          100.0,
-                        ),
-                        sliver: SliverList(
+                  ),
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      0,
+                      AppSpacing.lg,
+                      100.0,
+                    ),
+                    sliver: SliverList(
                           delegate: SliverChildListDelegate([
                             // Hero Feature Section with ambient floating animation
                             AnimatedBuilder(
@@ -265,12 +267,21 @@ class _PatientHomeScreenState extends State<PatientHomeScreen>
                       ),
                     ],
                   ),
-                ),
-              ],
+
+                  // Floating Frosted Pill Header pinned at the top
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: SafeArea(
+                      bottom: false,
+                      child: const HomeHeader(),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-      ),
-    );
+        );
   }
 }
