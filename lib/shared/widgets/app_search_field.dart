@@ -35,10 +35,11 @@ class AppSearchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final effectiveRadius = borderRadius ?? BorderRadius.circular(28);
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: borderRadius ?? BorderRadius.circular(16),
+        borderRadius: effectiveRadius,
         border: border,
         boxShadow: boxShadow ?? [
           BoxShadow(
