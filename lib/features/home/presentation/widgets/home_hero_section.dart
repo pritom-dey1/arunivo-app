@@ -45,9 +45,9 @@ class HomeHeroSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Platform Badge & Illustration Row
+          // Platform Badge & 3D Artwork Row
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
                 child: Column(
@@ -103,9 +103,9 @@ class HomeHeroSection extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: AppSpacing.sm),
+              const SizedBox(width: AppSpacing.md),
 
-              // Decorative Vector Composition (Doctor care & Blood support)
+              // 3D Healthcare Artwork (Doctor care cross & Blood heart pulse)
               HeroVectorIllustration(animationProgress: animationProgress),
             ],
           ),

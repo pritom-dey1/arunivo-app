@@ -5,6 +5,7 @@ import '../features/blood_requests/presentation/screens/blood_support_placeholde
 import '../features/community/presentation/screens/community_coming_soon_screen.dart';
 import '../features/doctors/presentation/screens/doctor_listing_screen.dart';
 import '../features/home/presentation/screens/patient_home_screen.dart';
+import 'widgets/arunivo_bottom_nav_bar.dart';
 
 /// Main scaffold hosting the bottom navigation bar with exactly four approved destinations:
 /// 1. Home
@@ -49,60 +50,33 @@ class _MainShellState extends State<MainShell> {
     ];
 
     return Scaffold(
+      backgroundColor: AppColors.background,
       body: IndexedStack(index: _currentIndex, children: screens),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          border: const Border(
-            top: BorderSide(color: AppColors.border, width: 1),
+      bottomNavigationBar: ArunivoBottomNavBar(
+        currentIndex: _currentIndex,
+        onTap: _onTabSelected,
+        items: const [
+          ArunivoNavItem(
+            icon: Icons.home_outlined,
+            activeIcon: Icons.home_rounded,
+            label: 'Home',
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              offset: const Offset(0, -2),
-              blurRadius: 8,
-            ),
-          ],
-        ),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.only(top: 2, bottom: 4),
-            child: BottomNavigationBar(
-              currentIndex: _currentIndex,
-              onTap: _onTabSelected,
-              type: BottomNavigationBarType.fixed,
-              backgroundColor: Colors.white,
-              elevation: 0,
-              selectedItemColor: AppColors.primary,
-              unselectedItemColor: AppColors.textSecondary,
-              selectedFontSize: 12,
-              unselectedFontSize: 12,
-              items: const [
-                BottomNavigationBarItem(
-                  icon: Icon(Icons.home_outlined),
-                  activeIcon: Icon(Icons.home_rounded),
-                  label: 'Home',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(Icons.medical_services_outlined),
-                  activeIcon: Icon(Icons.medical_services_rounded),
-                  label: 'Doctors',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(Icons.water_drop_outlined),
-                  activeIcon: Icon(Icons.water_drop_rounded),
-                  label: 'Blood',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(Icons.groups_outlined),
-                  activeIcon: Icon(Icons.groups_rounded),
-                  label: 'Community',
-                ),
-              ],
-            ),
+          ArunivoNavItem(
+            icon: Icons.medical_services_outlined,
+            activeIcon: Icons.medical_services_rounded,
+            label: 'Doctors',
           ),
-        ),
+          ArunivoNavItem(
+            icon: Icons.water_drop_outlined,
+            activeIcon: Icons.water_drop_rounded,
+            label: 'Blood',
+          ),
+          ArunivoNavItem(
+            icon: Icons.groups_outlined,
+            activeIcon: Icons.groups_rounded,
+            label: 'Community',
+          ),
+        ],
       ),
     );
   }
