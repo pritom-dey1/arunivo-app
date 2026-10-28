@@ -136,16 +136,17 @@ class DoctorCard extends StatelessWidget {
                 Row(
                   children: [
                     const Icon(
-                      Icons.location_on_outlined,
+                      Icons.videocam_rounded,
                       size: 15,
-                      color: AppColors.textMuted,
+                      color: AppColors.primary,
                     ),
                     const SizedBox(width: AppSpacing.xs),
                     Expanded(
                       child: Text(
-                        '${doctor.chamberArea}, Bangladesh',
+                        'Online Video Consultation',
                         style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w600,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

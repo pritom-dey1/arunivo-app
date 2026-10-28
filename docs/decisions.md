@@ -52,6 +52,19 @@ This document tracks approved architectural decisions (ADRs) alongside unresolve
   4. Top header features the official Arunivo logo on the left and an accessible circular profile avatar on the right that navigates to `PatientDashboardScreen`.
   5. The Home screen is redesigned from scratch into modular sub-widgets (`HomeHeader`, `HomeHeroSection`, `HeroVectorIllustration`, `HomeSearchBar`, `HomeSpecialtiesSection`, `HomeDoctorsSection`, `HomeBloodSection`) with coordinated entrance transitions and ambient motion.
 - **Rationale**: Keeps primary mobile navigation focused on core discovery and urgent healthcare needs (finding specialists and blood support) while housing account management in a standard patient dashboard.
+### ADR-07: Transition to Online Video Teleconsultation & Interactive Booking-to-Payment UI Flow
+- **Context**: The product owner requested eliminating all physical "in-chamber" concepts and pivoting doctor consultations to strictly online teleconsultation across Bangladesh, paired with an interactive appointment booking and payment flow.
+- **Decision**:
+  1. Eliminate all physical "in-chamber" concepts, physical chamber addresses, and physical area constraints from doctor discovery cards, profile screens, and filter sheets.
+  2. Highlight "Online Video Consultation" across Bangladesh on all doctor cards and profiles.
+  3. Implement an interactive appointment booking sheet (`DoctorBookingSheet`):
+     - Date selection (interactive choice chips for upcoming dates)
+     - Time slot selection (interactive choice chips for online slots)
+     - Multi-line symptoms description input field with quick symptom suggestion tags
+  4. Implement an interactive Payment UI (`BookingStep.payment`):
+     - Displays consultation summary (Doctor, specialty, schedule, symptoms, total fee)
+     - Payment method selector supporting popular Bangladesh MFS (bKash, Nagad) and Debit/Credit Cards
+     - Demo payment processing transition leading to an appointment confirmation state with video consultation link details.
 - **Status**: Approved (Owner-Approved Decision).
 
 ---

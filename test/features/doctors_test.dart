@@ -60,15 +60,78 @@ void main() {
       await tester.tap(find.text('Request Appointment'));
       await tester.pumpAndSettle();
 
-      // Verify placeholder bottom sheet appears
+      // Verify bottom sheet appears
       expect(find.text('Appointment Booking'), findsOneWidget);
-      expect(find.text('Understood'), findsOneWidget);
+      expect(find.text('Select Date'), findsOneWidget);
 
-      // Dismiss bottom sheet
-      await tester.tap(find.text('Understood'));
+      // Dismiss bottom sheet via close button
+      await tester.tap(find.byIcon(Icons.close_rounded));
       await tester.pumpAndSettle();
 
       expect(find.text('Appointment Booking'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'DoctorBookingSheet allows selecting slot, typing symptoms, and completing payment',
+    (WidgetTester tester) async {
+      final sampleDoctor = kSampleDoctors.first;
+      await tester.pumpWidget(
+        buildTestableWidget(DoctorProfileScreen(doctor: sampleDoctor)),
+      );
+
+      // Open booking sheet
+      await tester.tap(find.text('Request Appointment'));
+      await tester.pumpAndSettle();
+
+      // Verify date and time slot options exist
+      expect(find.text('Select Date'), findsOneWidget);
+      expect(find.text('Available Online Slots'), findsOneWidget);
+
+      // Select a time slot
+      await tester.tap(find.text('08:00 PM'));
+      await tester.pumpAndSettle();
+
+      // Type symptoms in the symptoms text field
+      final symptomsField = find.byType(TextField);
+      expect(symptomsField, findsOneWidget);
+      await tester.enterText(symptomsField, 'Mild chest discomfort after walking');
+      await tester.pumpAndSettle();
+
+      // Tap Book Appointment button to proceed to payment UI
+      final bookButton = find.text('Book Appointment • ৳${sampleDoctor.consultationFee}');
+      expect(bookButton, findsOneWidget);
+      await tester.tap(bookButton);
+      await tester.pumpAndSettle();
+
+      // Verify Payment UI appears
+      expect(find.text('Payment & Confirmation'), findsOneWidget);
+      expect(find.text('Consultation Summary'), findsOneWidget);
+      expect(find.text('bKash'), findsOneWidget);
+      expect(find.text('Nagad'), findsOneWidget);
+      expect(find.text('Debit / Credit Card'), findsOneWidget);
+
+      // Select Nagad payment option
+      await tester.tap(find.text('Nagad'));
+      await tester.pumpAndSettle();
+
+      // Pay with Nagad
+      final payButton = find.text('Pay ৳${sampleDoctor.consultationFee} with Nagad');
+      expect(payButton, findsOneWidget);
+      await tester.tap(payButton);
+      await tester.pump(const Duration(milliseconds: 1000));
+      await tester.pumpAndSettle();
+
+      // Verify Success confirmation step
+      expect(find.text('Appointment Confirmed! 🎉'), findsOneWidget);
+      expect(find.text('Encrypted HD Video Room'), findsOneWidget);
+      expect(find.text('Done'), findsOneWidget);
+
+      // Dismiss confirmation
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Appointment Confirmed! 🎉'), findsNothing);
     },
   );
 }

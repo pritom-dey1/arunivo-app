@@ -64,15 +64,6 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
   late final Animation<double> _listFade;
   late final Animation<Offset> _listSlide;
 
-  final List<String> _specialtyChips = const [
-    'All',
-    'General Medicine',
-    'Cardiology',
-    'Pediatrics',
-    'Dermatology',
-    'Gynecology & Obstetrics',
-    'Orthopedics',
-  ];
 
   @override
   void initState() {
@@ -239,15 +230,6 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
     });
   }
 
-  void _onSpecialtyChipSelected(String specialty) {
-    setState(() {
-      if (specialty == 'All') {
-        _filters = _filters.copyWith(specialty: () => null);
-      } else {
-        _filters = _filters.copyWith(specialty: () => specialty);
-      }
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -491,7 +473,7 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  'Explore doctors by specialty, location, and availability.',
+                  'Consult verified doctors online via secure video call from anywhere in Bangladesh.',
                   style: AppTypography.bodySmall.copyWith(
                     color: AppColors.textSecondary,
                     height: 1.35,
@@ -559,10 +541,8 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
     );
   }
 
-  /// Search input, nearby filter badge button, and horizontal specialty chips.
+  /// Search input, nearby filter badge button, and active removable filter tags.
   Widget _buildSearchAndFilters(bool hasFilters) {
-    final currentSpecialty = _filters.specialty ?? 'All';
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -575,6 +555,7 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
                 child: AppSearchField(
                   controller: _searchController,
                   hintText: 'Search doctors or specialties',
+                  borderRadius: BorderRadius.circular(28),
                   onChanged: (val) => setState(() => _searchQuery = val),
                   onClear: () => setState(() => _searchQuery = ''),
                 ),
@@ -587,7 +568,7 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
                 child: Material(
                   color: Colors.transparent,
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(24),
                     onTap: _openFilterSheet,
                     child: Container(
                       width: 48,
@@ -596,13 +577,13 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
                         color: _filters.hasActiveFilters
                             ? AppColors.primaryContainer
                             : Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: _filters.hasActiveFilters
-                              ? AppColors.primary
-                              : AppColors.borderLight,
-                          width: 1.2,
-                        ),
+                        borderRadius: BorderRadius.circular(24),
+                        border: _filters.hasActiveFilters
+                            ? Border.all(
+                                color: AppColors.primary,
+                                width: 1.2,
+                              )
+                            : null,
                         boxShadow: [
                           BoxShadow(
                             color: const Color(0xFF0F172A).withValues(alpha: 0.03),
@@ -644,53 +625,8 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
           ),
         ),
 
-        const SizedBox(height: AppSpacing.md),
-
-        // 2. Specialty Quick Filter Chips (Horizontal Scrolling)
-        SizedBox(
-          height: 38,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            itemCount: _specialtyChips.length,
-            separatorBuilder: (context, index) =>
-                const SizedBox(width: AppSpacing.xs),
-            itemBuilder: (context, index) {
-              final specialty = _specialtyChips[index];
-              final isSelected = specialty == currentSpecialty;
-
-              return ChoiceChip(
-                label: Text(
-                  specialty,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                    color: isSelected ? Colors.white : AppColors.textSecondary,
-                  ),
-                ),
-                selected: isSelected,
-                onSelected: (selected) => _onSpecialtyChipSelected(specialty),
-                selectedColor: AppColors.primary,
-                backgroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
-                  side: BorderSide(
-                    color: isSelected ? AppColors.primary : AppColors.borderLight,
-                    width: 1.2,
-                  ),
-                ),
-                elevation: 0,
-                pressElevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              );
-            },
-          ),
-        ),
-
-        // 3. Active Removable Filter Tags (when criteria is applied)
-        if (_filters.area != null ||
-            _filters.maxFee != null ||
-            _filters.availability != null) ...[
+        // 2. Active Removable Filter Tags (when criteria is applied)
+        if (_filters.hasActiveFilters) ...[
           const SizedBox(height: AppSpacing.sm),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
@@ -699,6 +635,13 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
               runSpacing: 6,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
+                if (_filters.specialty != null)
+                  _buildRemovableTag(
+                    label: _filters.specialty!,
+                    onRemove: () => setState(
+                      () => _filters = _filters.copyWith(specialty: () => null),
+                    ),
+                  ),
                 if (_filters.area != null)
                   _buildRemovableTag(
                     label: _filters.area!,

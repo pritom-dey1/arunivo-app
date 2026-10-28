@@ -84,14 +84,6 @@ class _DoctorFilterSheetState extends State<DoctorFilterSheet> {
     'Orthopedics',
   ];
 
-  final List<String> _areas = [
-    'Panchlaish',
-    'GEC Circle',
-    'Agrabad',
-    'Nasirabad',
-    'Halishahar',
-  ];
-
   @override
   void initState() {
     super.initState();
@@ -208,30 +200,6 @@ class _DoctorFilterSheetState extends State<DoctorFilterSheet> {
                       }).toList(),
                     ),
 
-                    const SizedBox(height: AppSpacing.xl),
-
-                    // Area Section (Bangladesh)
-                    const Text(
-                      'Chamber Area (Bangladesh)',
-                      style: AppTypography.titleMedium,
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Wrap(
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.sm,
-                      children: _areas.map((area) {
-                        final isSelected = _selectedArea == area;
-                        return FilterChip(
-                          label: Text(area),
-                          selected: isSelected,
-                          onSelected: (selected) {
-                            setState(() {
-                              _selectedArea = selected ? area : null;
-                            });
-                          },
-                        );
-                      }).toList(),
-                    ),
 
                     const SizedBox(height: AppSpacing.xl),
 

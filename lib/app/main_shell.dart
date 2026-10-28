@@ -50,8 +50,30 @@ class _MainShellState extends State<MainShell> {
 
     return Scaffold(
       extendBody: true,
-      backgroundColor: Colors.transparent,
-      body: IndexedStack(index: _currentIndex, children: screens),
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 300),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        transitionBuilder: (child, animation) {
+          return FadeTransition(
+            opacity: CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeInOut,
+            ),
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0.0, 0.02),
+                end: Offset.zero,
+              ).animate(animation),
+              child: child,
+            ),
+          );
+        },
+        child: KeyedSubtree(
+          key: ValueKey<int>(_currentIndex),
+          child: screens[_currentIndex],
+        ),
+      ),
       bottomNavigationBar: ArunivoBottomNavBar(
         currentIndex: _currentIndex,
         onTap: _onTabSelected,

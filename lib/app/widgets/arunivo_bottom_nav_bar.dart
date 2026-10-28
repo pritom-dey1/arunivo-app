@@ -105,116 +105,143 @@ class ArunivoBottomNavBar extends StatelessWidget {
                     ),
                   ),
 
-                  // 2. Persistent 4-Destination Items Row with Centered Indicators
+                  // 2. Layout & Animated Glide Active Pill Indicator
                   Positioned.fill(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: List.generate(items.length, (i) {
-                        final item = items[i];
-                        final isSelected = i == currentIndex;
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final tabWidth = constraints.maxWidth / items.length;
+                        const buttonSize = 46.0;
+                        final indicatorLeft =
+                            (currentIndex * tabWidth) + (tabWidth - buttonSize) / 2;
 
-                        return Expanded(
-                          child: Semantics(
-                            button: true,
-                            selected: isSelected,
-                            label: item.tooltip ?? item.label,
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () => _handleTap(i),
-                              child: Stack(
-                                clipBehavior: Clip.none,
-                                alignment: Alignment.bottomCenter,
-                                children: [
-                                  // Tab content: icon + label perfectly centered together
-                                  Column(
-                                    mainAxisAlignment: MainAxisAlignment.end,
-                                    crossAxisAlignment: CrossAxisAlignment.center,
-                                    children: [
-                                      // Inactive Icon slot (hidden when active button floats above)
-                                      if (!isSelected)
-                                        Icon(
-                                          item.icon,
-                                          size: 22,
-                                          color: AppColors.textSecondary,
-                                        )
-                                      else
-                                        const SizedBox(height: 22),
-                                      const SizedBox(height: 5),
-
-                                      // Persistent Destination Label
-                                      Padding(
-                                        padding: const EdgeInsets.only(bottom: 7.0),
-                                        child: Text(
-                                          item.label,
-                                          maxLines: 1,
-                                          textAlign: TextAlign.center,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 10.5,
-                                            fontWeight: isSelected
-                                                ? FontWeight.w700
-                                                : FontWeight.w500,
-                                            color: isSelected
-                                                ? AppColors.primary
-                                                : AppColors.textSecondary,
-                                            letterSpacing: -0.15,
-                                          ),
-                                        ),
-                                      ),
+                        return Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            // Animated gliding elevated circular indicator
+                            AnimatedPositioned(
+                              duration: const Duration(milliseconds: 320),
+                              curve: Curves.fastOutSlowIn,
+                              left: indicatorLeft,
+                              top: 0,
+                              child: Container(
+                                width: buttonSize,
+                                height: buttonSize,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: const LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: [
+                                      Color(0xFF5389F5),
+                                      AppColors.primary,
+                                      AppColors.primaryDark,
                                     ],
+                                    stops: [0.0, 0.52, 1.0],
                                   ),
-
-                                  // Elevated Active Circular Indicator directly centered over this tab
-                                  if (isSelected)
-                                    Positioned(
-                                      top: 0,
-                                      child: Container(
-                                        width: 46,
-                                        height: 46,
-                                        decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          gradient: const LinearGradient(
-                                            begin: Alignment.topLeft,
-                                            end: Alignment.bottomRight,
-                                            colors: [
-                                              Color(0xFF5389F5),
-                                              AppColors.primary,
-                                              AppColors.primaryDark,
-                                            ],
-                                            stops: [0.0, 0.52, 1.0],
-                                          ),
-                                          border: Border.all(
-                                            color: Colors.white.withValues(alpha: 0.4),
-                                            width: 1.5,
-                                          ),
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: AppColors.primary.withValues(alpha: 0.28),
-                                              blurRadius: 10,
-                                              offset: const Offset(0, 4),
-                                            ),
-                                            BoxShadow(
-                                              color: AppColors.primaryLight.withValues(alpha: 0.18),
-                                              blurRadius: 6,
-                                              offset: const Offset(0, 2),
-                                            ),
-                                          ],
-                                        ),
-                                        child: Center(
-                                          child: Icon(
-                                            item.activeIcon,
-                                            size: 23,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                      ),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.4),
+                                    width: 1.5,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: AppColors.primary.withValues(alpha: 0.32),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 4),
                                     ),
-                                ],
+                                    BoxShadow(
+                                      color: AppColors.primaryLight.withValues(alpha: 0.18),
+                                      blurRadius: 6,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                child: Center(
+                                  child: AnimatedSwitcher(
+                                    duration: const Duration(milliseconds: 220),
+                                    transitionBuilder: (child, animation) =>
+                                        ScaleTransition(scale: animation, child: child),
+                                    child: Icon(
+                                      items[currentIndex].activeIcon,
+                                      key: ValueKey<int>(currentIndex),
+                                      size: 23,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
+
+                            // Persistent Destination Items Row (interactive hit targets & labels)
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: List.generate(items.length, (i) {
+                                final item = items[i];
+                                final isSelected = i == currentIndex;
+
+                                return Expanded(
+                                  child: Semantics(
+                                    button: true,
+                                    selected: isSelected,
+                                    label: item.tooltip ?? item.label,
+                                    child: GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: () => _handleTap(i),
+                                      child: Stack(
+                                        clipBehavior: Clip.none,
+                                        alignment: Alignment.bottomCenter,
+                                        children: [
+                                          Column(
+                                            mainAxisAlignment: MainAxisAlignment.end,
+                                            crossAxisAlignment: CrossAxisAlignment.center,
+                                            children: [
+                                              // Inactive Icon slot (smoothly cross-fades)
+                                              AnimatedOpacity(
+                                                duration: const Duration(milliseconds: 200),
+                                                opacity: isSelected ? 0.0 : 1.0,
+                                                child: Icon(
+                                                  item.icon,
+                                                  size: 22,
+                                                  color: AppColors.textSecondary,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 5),
+
+                                              // Destination Label
+                                              Padding(
+                                                padding: const EdgeInsets.only(bottom: 7.0),
+                                                child: AnimatedDefaultTextStyle(
+                                                  duration: const Duration(milliseconds: 200),
+                                                  style: TextStyle(
+                                                    fontFamily: 'Inter',
+                                                    fontSize: 10.5,
+                                                    fontWeight: isSelected
+                                                        ? FontWeight.w700
+                                                        : FontWeight.w500,
+                                                    color: isSelected
+                                                        ? AppColors.primary
+                                                        : AppColors.textSecondary,
+                                                    letterSpacing: -0.15,
+                                                  ),
+                                                  child: Text(
+                                                    item.label,
+                                                    maxLines: 1,
+                                                    textAlign: TextAlign.center,
+                                                    overflow: TextOverflow.ellipsis,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }),
+                            ),
+                          ],
                         );
-                      }),
+                      },
                     ),
                   ),
                 ],

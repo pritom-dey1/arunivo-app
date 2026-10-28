@@ -184,7 +184,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen>
                       AppSpacing.lg,
                       0,
                       AppSpacing.lg,
-                      100.0,
+                      24.0,
                     ),
                     sliver: SliverList(
                           delegate: SliverChildListDelegate([
@@ -260,8 +260,6 @@ class _PatientHomeScreenState extends State<PatientHomeScreen>
                                 ),
                               ),
                             ),
-
-                            const SizedBox(height: AppSpacing.lg),
                           ]),
                         ),
                       ),

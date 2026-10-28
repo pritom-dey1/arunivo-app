@@ -14,6 +14,9 @@ class AppSearchField extends StatelessWidget {
   final bool readOnly;
   final bool autofocus;
   final Widget? trailing;
+  final BoxBorder? border;
+  final BorderRadius? borderRadius;
+  final List<BoxShadow>? boxShadow;
 
   const AppSearchField({
     super.key,
@@ -25,6 +28,9 @@ class AppSearchField extends StatelessWidget {
     this.readOnly = false,
     this.autofocus = false,
     this.trailing,
+    this.border,
+    this.borderRadius,
+    this.boxShadow,
   });
 
   @override
@@ -32,9 +38,15 @@ class AppSearchField extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: AppSpacing.roundedMd,
-        border: Border.all(color: AppColors.border, width: 1),
-        boxShadow: AppSpacing.subtleShadow,
+        borderRadius: borderRadius ?? BorderRadius.circular(16),
+        border: border,
+        boxShadow: boxShadow ?? [
+          BoxShadow(
+            color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: TextField(
         controller: controller,

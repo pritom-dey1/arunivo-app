@@ -7,101 +7,16 @@ import '../../../../shared/widgets/app_badge.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../data/models/doctor_model.dart';
+import '../widgets/doctor_booking_sheet.dart';
 
-/// Screen presenting doctor credentials, chamber details, fees, and appointment CTA.
+/// Screen presenting doctor credentials, fees, and online appointment booking.
 class DoctorProfileScreen extends StatelessWidget {
   final DoctorModel doctor;
 
   const DoctorProfileScreen({super.key, required this.doctor});
 
   void _showBookingPlaceholder(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => Container(
-        padding: const EdgeInsets.all(AppSpacing.xxl),
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(AppSpacing.radiusXl),
-          ),
-        ),
-        child: SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.border,
-                  borderRadius: AppSpacing.roundedFull,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              Container(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryContainer,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.calendar_month_rounded,
-                  size: 38,
-                  color: AppColors.primary,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              const Text(
-                'Appointment Booking',
-                style: AppTypography.headlineSmall,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                'Requesting an appointment with ${doctor.name} will be connected to verified chamber slots in Phase 3.',
-                style: AppTypography.bodyMedium,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Container(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceVariant,
-                  borderRadius: AppSpacing.roundedMd,
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.info_outline_rounded,
-                      size: 18,
-                      color: AppColors.textSecondary,
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Text(
-                        'Demo Prototype Notice: No appointment request was submitted or persisted.',
-                        style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              AppButton.primary(
-                label: 'Understood',
-                onPressed: () => Navigator.pop(context),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    DoctorBookingSheet.show(context, doctor: doctor);
   }
 
   @override
@@ -243,9 +158,9 @@ class DoctorProfileScreen extends StatelessWidget {
                   Expanded(
                     child: _StatCard(
                       label: 'Consultation',
-                      value: 'In-Chamber',
-                      icon: Icons.meeting_room_rounded,
-                      color: AppColors.navy,
+                      value: 'Online Video',
+                      icon: Icons.videocam_rounded,
+                      color: AppColors.primary,
                     ),
                   ),
                 ],
@@ -263,8 +178,8 @@ class DoctorProfileScreen extends StatelessWidget {
 
               const SizedBox(height: AppSpacing.xl),
 
-              // Chamber & Schedule Card
-              const Text('Chamber & Schedule', style: AppTypography.titleLarge),
+              // Online Consultation Schedule Card
+              const Text('Online Consultation Schedule', style: AppTypography.titleLarge),
               const SizedBox(height: AppSpacing.sm),
               AppCard(
                 padding: const EdgeInsets.all(AppSpacing.lg),
@@ -275,8 +190,8 @@ class DoctorProfileScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Icon(
-                          Icons.location_on_rounded,
-                          size: 20,
+                          Icons.videocam_rounded,
+                          size: 22,
                           color: AppColors.primary,
                         ),
                         const SizedBox(width: AppSpacing.sm),
@@ -285,13 +200,17 @@ class DoctorProfileScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                doctor.chamberAddress,
-                                style: AppTypography.titleSmall,
+                                'Encrypted Video Consultation (HD)',
+                                style: AppTypography.titleSmall.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                               const SizedBox(height: AppSpacing.xxs),
                               Text(
-                                '${doctor.chamberArea}, Bangladesh',
-                                style: AppTypography.bodySmall,
+                                'Connect with the doctor from anywhere across Bangladesh via secure video call. Digital prescription delivered instantly.',
+                                style: AppTypography.bodySmall.copyWith(
+                                  color: AppColors.textSecondary,
+                                ),
                               ),
                             ],
                           ),
@@ -302,7 +221,7 @@ class DoctorProfileScreen extends StatelessWidget {
                     const Divider(),
                     const SizedBox(height: AppSpacing.md),
 
-                    // Visiting Hours
+                    // Visiting Hours -> Online Hours
                     Row(
                       children: [
                         const Icon(
@@ -334,9 +253,9 @@ class DoctorProfileScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: AppSpacing.md),
 
-                    // Visiting Days Pills
+                    // Available Days Pills
                     Text(
-                      'Visiting Days',
+                      'Available Online Days',
                       style: AppTypography.labelSmall.copyWith(fontSize: 11),
                     ),
                     const SizedBox(height: AppSpacing.xs),
@@ -413,7 +332,7 @@ class DoctorProfileScreen extends StatelessWidget {
                 ),
               ),
 
-              const SizedBox(height: AppSpacing.xxxl),
+              const SizedBox(height: AppSpacing.sm),
             ],
           ),
         ),
@@ -422,7 +341,7 @@ class DoctorProfileScreen extends StatelessWidget {
       bottomNavigationBar: Container(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,
-          vertical: AppSpacing.md,
+          vertical: AppSpacing.sm + 2,
         ),
         decoration: BoxDecoration(
           color: AppColors.surface,
@@ -432,34 +351,13 @@ class DoctorProfileScreen extends StatelessWidget {
           ),
         ),
         child: SafeArea(
-          child: Row(
-            children: [
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Consultation Fee',
-                    style: AppTypography.labelSmall.copyWith(fontSize: 10),
-                  ),
-                  Text(
-                    '৳${doctor.consultationFee}',
-                    style: AppTypography.headlineSmall.copyWith(
-                      color: AppColors.navy,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(width: AppSpacing.lg),
-              Expanded(
-                child: AppButton.primary(
-                  label: 'Request Appointment',
-                  icon: Icons.calendar_today_rounded,
-                  onPressed: () => _showBookingPlaceholder(context),
-                ),
-              ),
-            ],
+          child: SizedBox(
+            width: double.infinity,
+            child: AppButton.primary(
+              label: 'Request Appointment',
+              icon: Icons.calendar_today_rounded,
+              onPressed: () => _showBookingPlaceholder(context),
+            ),
           ),
         ),
       ),

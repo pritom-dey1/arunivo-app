@@ -139,7 +139,7 @@ class PatientDashboardScreen extends StatelessWidget {
                     iconBg: AppColors.primaryContainer,
                     title: 'My Appointments',
                     subtitle:
-                        'View booking history and upcoming chamber visits',
+                        'View booking history and upcoming online consultations',
                     onTap: () {
                       Navigator.push(
                         context,
