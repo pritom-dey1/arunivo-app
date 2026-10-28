@@ -58,26 +58,24 @@ class HomeDoctorsSection extends StatelessWidget {
         const SizedBox(height: AppSpacing.sm),
 
         // Doctor Cards
-        ListView.separated(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: previewDoctors.length,
-          separatorBuilder: (context, index) =>
-              const SizedBox(height: AppSpacing.sm),
-          itemBuilder: (context, index) {
-            final doctor = previewDoctors[index];
-            return DoctorCard(
-              doctor: doctor,
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => DoctorProfileScreen(doctor: doctor),
-                  ),
-                );
-              },
-            );
-          },
+        Column(
+          children: [
+            for (int i = 0; i < previewDoctors.length; i++) ...[
+              if (i > 0) const SizedBox(height: AppSpacing.sm),
+              DoctorCard(
+                doctor: previewDoctors[i],
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) =>
+                          DoctorProfileScreen(doctor: previewDoctors[i]),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ],
         ),
       ],
     );

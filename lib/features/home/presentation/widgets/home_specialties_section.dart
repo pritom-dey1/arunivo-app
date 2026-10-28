@@ -57,9 +57,6 @@ class HomeSpecialtiesSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
-    final tileHeight = (92.0 * textScale).clamp(92.0, 124.0);
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -87,32 +84,29 @@ class HomeSpecialtiesSection extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.xs),
 
-        // 4 Specialty Shortcut Items Grid
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: _kHomeSpecialties.length,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 4,
-            mainAxisSpacing: AppSpacing.sm,
-            crossAxisSpacing: AppSpacing.sm,
-            mainAxisExtent: tileHeight,
-          ),
-          itemBuilder: (context, index) {
-            final item = _kHomeSpecialties[index];
-            return _SpecialtyTile(
-              item: item,
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) =>
-                        DoctorListingScreen(initialSpecialty: item.name),
-                  ),
-                );
-              },
-            );
-          },
+        // 4 Specialty Shortcut Items Row
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (int i = 0; i < _kHomeSpecialties.length; i++) ...[
+              if (i > 0) const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: _SpecialtyTile(
+                  item: _kHomeSpecialties[i],
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => DoctorListingScreen(
+                          initialSpecialty: _kHomeSpecialties[i].name,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ],
         ),
       ],
     );
@@ -139,7 +133,7 @@ class _SpecialtyTile extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.xs,
-              vertical: 6.0,
+              vertical: AppSpacing.sm,
             ),
             decoration: BoxDecoration(
               color: AppColors.surface,
@@ -150,28 +144,26 @@ class _SpecialtyTile extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Container(
-                  width: 40,
-                  height: 40,
+                  width: 44,
+                  height: 44,
                   decoration: BoxDecoration(
                     color: item.bgColor,
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
-                  child: Icon(item.icon, size: 20, color: item.iconColor),
+                  child: Icon(item.icon, size: 22, color: item.iconColor),
                 ),
-                const SizedBox(height: 4),
-                Flexible(
-                  child: Text(
-                    item.name,
-                    style: AppTypography.labelSmall.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
-                      fontSize: 11,
-                    ),
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  item.name,
+                  style: AppTypography.labelSmall.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary,
+                    fontSize: 11,
                   ),
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
