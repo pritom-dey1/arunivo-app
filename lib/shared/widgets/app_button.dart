@@ -15,6 +15,7 @@ class AppButton extends StatelessWidget {
   final bool isLoading;
   final bool fullWidth;
   final double? height;
+  final EdgeInsetsGeometry? padding;
 
   const AppButton({
     super.key,
@@ -25,6 +26,7 @@ class AppButton extends StatelessWidget {
     this.isLoading = false,
     this.fullWidth = true,
     this.height = 48,
+    this.padding,
   });
 
   const AppButton.primary({
@@ -35,6 +37,7 @@ class AppButton extends StatelessWidget {
     this.isLoading = false,
     this.fullWidth = true,
     this.height = 48,
+    this.padding,
   }) : variant = AppButtonVariant.primary;
 
   const AppButton.outline({
@@ -45,6 +48,7 @@ class AppButton extends StatelessWidget {
     this.isLoading = false,
     this.fullWidth = true,
     this.height = 48,
+    this.padding,
   }) : variant = AppButtonVariant.outline;
 
   const AppButton.secondary({
@@ -55,6 +59,7 @@ class AppButton extends StatelessWidget {
     this.isLoading = false,
     this.fullWidth = true,
     this.height = 48,
+    this.padding,
   }) : variant = AppButtonVariant.secondary;
 
   const AppButton.text({
@@ -65,6 +70,7 @@ class AppButton extends StatelessWidget {
     this.isLoading = false,
     this.fullWidth = false,
     this.height = 40,
+    this.padding,
   }) : variant = AppButtonVariant.text;
 
   @override
@@ -92,11 +98,13 @@ class AppButton extends StatelessWidget {
         children: [
           Icon(icon, size: 18),
           const SizedBox(width: AppSpacing.sm),
-          Text(label),
+          Flexible(
+            child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
         ],
       );
     } else {
-      content = Text(label);
+      content = Text(label, maxLines: 1, overflow: TextOverflow.ellipsis);
     }
 
     Widget buttonWidget;
@@ -108,6 +116,7 @@ class AppButton extends StatelessWidget {
             backgroundColor: AppColors.primary,
             foregroundColor: AppColors.textOnPrimary,
             elevation: 0,
+            padding: padding,
             minimumSize: Size(fullWidth ? double.infinity : 0, effectiveHeight),
             shape: const RoundedRectangleBorder(
               borderRadius: AppSpacing.roundedMd,
@@ -125,6 +134,7 @@ class AppButton extends StatelessWidget {
             backgroundColor: AppColors.secondary,
             foregroundColor: AppColors.textOnPrimary,
             elevation: 0,
+            padding: padding,
             minimumSize: Size(fullWidth ? double.infinity : 0, effectiveHeight),
             shape: const RoundedRectangleBorder(
               borderRadius: AppSpacing.roundedMd,
@@ -141,6 +151,7 @@ class AppButton extends StatelessWidget {
           style: OutlinedButton.styleFrom(
             foregroundColor: AppColors.primary,
             elevation: 0,
+            padding: padding,
             minimumSize: Size(fullWidth ? double.infinity : 0, effectiveHeight),
             side: const BorderSide(color: AppColors.border, width: 1.5),
             shape: const RoundedRectangleBorder(
@@ -159,6 +170,7 @@ class AppButton extends StatelessWidget {
           onPressed: isLoading ? null : onPressed,
           style: TextButton.styleFrom(
             foregroundColor: AppColors.primary,
+            padding: padding,
             minimumSize: Size(fullWidth ? double.infinity : 0, effectiveHeight),
             shape: const RoundedRectangleBorder(
               borderRadius: AppSpacing.roundedSm,

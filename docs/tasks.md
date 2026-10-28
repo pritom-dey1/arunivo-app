@@ -40,8 +40,8 @@
 ### Phase 4: Doctor & Donor Workflows
 - [ ] **Task 4.1**: Build doctor profile management and BMDC registration submission UI.
 - [ ] **Task 4.2**: Build doctor schedule management and incoming appointment request review screens.
-- [ ] **Task 4.3**: Build voluntary donor registration and availability toggle UI in `lib/features/donors/presentation/`.
-- [ ] **Task 4.4**: Build emergency blood request feed and request creation form in `lib/features/blood_requests/presentation/`.
+- [x] **Task 4.3**: Build voluntary donor registration and availability toggle UI in `lib/features/donors/presentation/` (`DonorOnboardingBottomSheet`, `DonorProfileSheet`, profile reuse).
+- [x] **Task 4.4**: Build blood request feed, request creation form, request-specific donation offers, and vertical tracking timeline in `lib/features/blood_requests/presentation/` (`BloodSupportScreen`, `BloodRequestBottomSheet`, `DonationOfferBottomSheet`, `RequestDetailsScreen`, `DonationTrackingScreen`).
 
 ### Phase 5: Prescription UI
 - [ ] **Task 5.1**: Build doctor digital prescription authoring screen in `lib/features/prescriptions/presentation/` (symptoms, clinical findings, medicine items with dosage/duration, instructions, follow-up date).

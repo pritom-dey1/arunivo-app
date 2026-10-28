@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:arunivo_app/app/main_shell.dart';
 import 'package:arunivo_app/core/theme/app_theme.dart';
 import 'package:arunivo_app/features/dashboard/presentation/screens/patient_dashboard_screen.dart';
+import 'package:arunivo_app/features/blood_requests/presentation/screens/blood_support_placeholder_screen.dart';
 import 'package:arunivo_app/features/doctors/presentation/screens/doctor_listing_screen.dart';
 
 void main() {
@@ -103,7 +104,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Verify switched to Blood Support tab
-        expect(find.text('Emergency Blood Support'), findsOneWidget);
+        expect(find.byType(BloodSupportScreen), findsOneWidget);
       },
     );
 

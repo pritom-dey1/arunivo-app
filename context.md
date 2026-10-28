@@ -16,10 +16,11 @@
 ---
 
 ## 2. Current Development State
-- **Project Baseline**: Default Flutter counter demo preserved in [lib/main.dart](file:///home/pritom-dey/projects/arunivo_app/lib/main.dart).
-- **Tooling Verification**: `flutter analyze` and `flutter test` executed with zero errors.
-- **Repository Organization**: Pragmatic feature-first directory skeleton initialized with `.gitkeep` markers.
-- **Runtime Code & UI**: No business UI, state management, or network clients implemented in this phase.
+- **Product Foundation**: Core app shell with approved persistent navigation (`Home`, `Doctors`, `Blood`, `Community` placeholder) and top frosted header with `PatientDashboardScreen` access.
+- **Doctor Discovery UI**: Specialty shortcuts, query passing, multi-criteria filter sheet, and doctor profile view.
+- **Interactive Blood Support UI**: Full, in-memory interactive prototype (`BloodSupportScreen`, `BloodRequestBottomSheet`, `DonorOnboardingBottomSheet`, `DonorProfileSheet`, `DonationOfferBottomSheet`, `RequestDetailsScreen`, `DonationTrackingScreen`).
+- **Tooling Verification**: `flutter analyze` and all 21 `flutter test` cases pass with zero errors.
+- **Backend Isolation**: Zero Supabase or external network calls; in-memory demonstration state managed via ChangeNotifier singleton.
 
 ---
 
@@ -184,3 +185,4 @@ The repository follows a **Pragmatic Feature-First Architecture**:
 - [Development Workflow](file:///home/pritom-dey/projects/arunivo_app/docs/development-workflow.md)
 - [Technical Decisions & Open Questions](file:///home/pritom-dey/projects/arunivo_app/docs/decisions.md)
 - [Tasks & Implementation Roadmap](file:///home/pritom-dey/projects/arunivo_app/docs/tasks.md)
+- [Blood Support Flow & Tracking Specification](file:///home/pritom-dey/projects/arunivo_app/docs/blood-support-flow.md)
