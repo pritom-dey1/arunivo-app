@@ -209,7 +209,7 @@ void main() {
     });
 
     testWidgets(
-      '6. Overview donor shortcut reflects State A (Unregistered) and State B (Registered)',
+      '6. Overview donor reflects State A (Unregistered) and State B (Registered)',
       (WidgetTester tester) async {
         configureTestSize(tester);
         await tester.pumpWidget(buildTestApp());
@@ -219,8 +219,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Initially State A: Not registered
-        expect(find.text('Donor Profile'), findsOneWidget);
-        expect(find.text('Join as donor'), findsOneWidget);
+        expect(find.text('Available'), findsOneWidget);
 
         // Simulate saving a donor profile
         BloodStateController().saveDonorProfile(
@@ -235,7 +234,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Now State B: Registered profile indicated on overview shortcut
+        // Now State B: Registered profile indicated on overview cards
         expect(find.text('Registered'), findsWidgets);
       },
     );

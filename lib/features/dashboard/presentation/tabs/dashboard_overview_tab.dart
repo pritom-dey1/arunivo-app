@@ -91,7 +91,16 @@ class DashboardOverviewTab extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // 1. Signature Frosted Glass Summary Card
+                  // 1. Health Activity & Trend Graph Card (at the very top)
+                  HealthActivityGraphCard(
+                    totalAppointments: appointments.length,
+                    totalPrescriptions:
+                        appointmentsController.prescriptions.length,
+                  ),
+
+                  const SizedBox(height: AppSpacing.lg),
+
+                  // 2. Signature Frosted Glass Summary Card
                   GlassSummaryCard(
                     upcomingCount: upcomingAppointments.length,
                     prescriptionsCount:
@@ -103,30 +112,11 @@ class DashboardOverviewTab extends StatelessWidget {
 
                   const SizedBox(height: AppSpacing.lg),
 
-                  // 2. Interactive Appointment Calendar Strip
+                  // 3. Interactive Appointment Calendar Strip
                   AppointmentCalendarStrip(
                     appointments: appointments,
                     onAppointmentTap: (apt) => onSwitchTab(1),
                     onFindDoctorTap: onFindDoctor,
-                  ),
-
-                  const SizedBox(height: AppSpacing.lg),
-
-                  // 3. Health Activity & Trend Graph Card
-                  HealthActivityGraphCard(
-                    totalAppointments: appointments.length,
-                    totalPrescriptions:
-                        appointmentsController.prescriptions.length,
-                  ),
-
-                  const SizedBox(height: AppSpacing.xl),
-
-                  // 4. Quick Workspace Care Shortcuts
-                  _buildCareShortcuts(
-                    context,
-                    upcomingCount: upcomingAppointments.length,
-                    activeRequestsCount: activeRequests.length,
-                    isDonor: hasDonor,
                   ),
 
                   const SizedBox(height: AppSpacing.xl),
@@ -212,120 +202,6 @@ class DashboardOverviewTab extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-
-  Widget _buildCareShortcuts(
-    BuildContext context, {
-    required int upcomingCount,
-    required int activeRequestsCount,
-    required bool isDonor,
-  }) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final cardWidth = (constraints.maxWidth - AppSpacing.sm) / 2;
-
-        return Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          children: [
-            _buildShortcutTile(
-              width: cardWidth,
-              title: 'Appointment',
-              value: '$upcomingCount Upcoming',
-              icon: Icons.calendar_today_rounded,
-              color: AppColors.primary,
-              onTap: () => onSwitchTab(1),
-            ),
-            _buildShortcutTile(
-              width: cardWidth,
-              title: 'Blood Support',
-              value: activeRequestsCount > 0
-                  ? '$activeRequestsCount Active'
-                  : (isDonor ? 'Donor Active' : 'Get Help'),
-              icon: Icons.water_drop_rounded,
-              color: AppColors.bloodRed,
-              onTap: () => onSwitchTab(2),
-            ),
-            _buildShortcutTile(
-              width: cardWidth,
-              title: 'Donor Profile',
-              value: isDonor ? 'Registered' : 'Join as donor',
-              icon: Icons.volunteer_activism_rounded,
-              color: AppColors.secondary,
-              onTap: () {
-                if (isDonor) {
-                  DonorProfileSheet.show(context);
-                } else {
-                  DonorOnboardingBottomSheet.show(context);
-                }
-              },
-            ),
-            _buildShortcutTile(
-              width: cardWidth,
-              title: 'Setting',
-              value: 'Preferences & info',
-              icon: Icons.settings_outlined,
-              color: AppColors.navy,
-              onTap: () => onSwitchTab(3),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildShortcutTile({
-    required double width,
-    required String title,
-    required String value,
-    required IconData icon,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return SizedBox(
-      width: width,
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: AppSpacing.roundedMd,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: AppSpacing.roundedMd,
-          child: Container(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            decoration: BoxDecoration(
-              border: Border.all(color: AppColors.borderSubtle),
-              borderRadius: AppSpacing.roundedMd,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, color: color, size: 22),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.labelMedium.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 1),
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
-                    fontSize: 11,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 
