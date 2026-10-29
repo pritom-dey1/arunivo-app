@@ -116,18 +116,30 @@ void main() {
 
       expect(find.text('My appointments'), findsOneWidget);
 
-      // Switch filter to 'Past (1)'
+      // Switch to History sub-tab
+      await tester.tap(find.text('History (2)'));
+      await tester.pumpAndSettle();
+
+      // Filter by 'Past (1)'
       await tester.tap(find.text('Past (1)'));
       await tester.pumpAndSettle();
 
       expect(find.text('Dr. Nusrat Jahan'), findsOneWidget);
       expect(find.text('Completed'), findsOneWidget);
+      expect(find.text('Review'), findsOneWidget);
 
-      // Switch filter to 'Cancelled (1)'
+      // Filter by 'Cancelled (1)'
       await tester.tap(find.text('Cancelled (1)'));
       await tester.pumpAndSettle();
 
       expect(find.text('Cancelled'), findsWidgets);
+
+      // Switch to Prescription sub-tab
+      await tester.tap(find.text('Prescription (2)'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Dr. Nusrat Jahan'), findsOneWidget);
+      expect(find.text('3 Medications prescribed'), findsOneWidget);
 
       // Switch back to 'Upcoming (1)'
       await tester.tap(find.text('Upcoming (1)'));
@@ -348,5 +360,46 @@ void main() {
       expect(find.byType(DashboardBottomNavBar), findsOneWidget);
       expect(find.text('Reze'), findsOneWidget);
     });
+
+    testWidgets(
+      '11. Doctor review flow allows submitting rating and feedback for completed visits',
+      (WidgetTester tester) async {
+        configureTestSize(tester);
+        await tester.pumpWidget(buildTestApp());
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('home_profile_avatar')));
+        await tester.pumpAndSettle();
+
+        // Switch to Appointment tab -> History sub-tab
+        await tester.tap(findNavTab('Appointment'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('History (2)'));
+        await tester.pumpAndSettle();
+
+        // Tap on 'Review' button for Dr. Nusrat Jahan
+        expect(find.text('Review'), findsOneWidget);
+        await tester.tap(find.text('Review'));
+        await tester.pumpAndSettle();
+
+        // Verify DoctorReviewSheet opened
+        expect(find.text('Rate & Review Doctor'), findsOneWidget);
+        expect(find.text('Listened attentively'), findsOneWidget);
+
+        // Select a quick tag
+        await tester.tap(find.text('Listened attentively'));
+        await tester.pumpAndSettle();
+
+        // Submit review
+        await tester.tap(find.text('Submit Review'));
+        await tester.pumpAndSettle();
+
+        // Verify review recorded and rating badge is displayed on card
+        expect(find.text('Rate & Review Doctor'), findsNothing);
+        expect(find.textContaining('5.0'), findsOneWidget);
+        expect(find.text('Edit'), findsOneWidget);
+      },
+    );
   });
 }
