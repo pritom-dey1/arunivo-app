@@ -172,15 +172,9 @@ class _BloodSupportScreenState extends State<BloodSupportScreen>
 
   void _handleBecomeDonor() {
     if (_controller.hasDonorProfile) {
-      setState(() => _activeMainSectionTab = 1);
       DonorProfileSheet.show(context);
     } else {
-      DonorOnboardingBottomSheet.show(
-        context,
-        onCompleted: () {
-          setState(() => _activeMainSectionTab = 1);
-        },
-      );
+      DonorOnboardingBottomSheet.show(context);
     }
   }
 
