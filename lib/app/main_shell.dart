@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../features/blood_requests/presentation/screens/blood_support_placeholder_screen.dart';
-import '../features/community/presentation/screens/community_coming_soon_screen.dart';
+import '../features/community/presentation/screens/community_feed_screen.dart';
 import '../features/doctors/presentation/screens/doctor_listing_screen.dart';
 import '../features/home/presentation/screens/patient_home_screen.dart';
 import 'widgets/arunivo_bottom_nav_bar.dart';
@@ -45,7 +45,7 @@ class _MainShellState extends State<MainShell> {
       ),
       const DoctorListingScreen(),
       const BloodSupportScreen(),
-      const CommunityComingSoonScreen(),
+      const CommunityFeedScreen(),
     ];
 
     return Scaffold(

@@ -67,6 +67,20 @@ This document tracks approved architectural decisions (ADRs) alongside unresolve
      - Demo payment processing transition leading to an appointment confirmation state with video consultation link details.
 - **Status**: Approved (Owner-Approved Decision).
 
+### ADR-08: Community Health Editorial Publication Experience
+- **Context**: The Community tab previously displayed an intentional "Coming Soon" placeholder under ADR-06. The product owner approved replacing this placeholder with a clean, editorial health-content reading experience published by verified doctors and authorized Arunivo staff.
+- **Decision**:
+  1. Replace the Coming Soon screen in `MainShell` with `CommunityFeedScreen`.
+  2. Implement an editorial healthcare journal with:
+     - Compact introduction ("Health knowledge, thoughtfully shared."), search bar, and topic filter chips (All, Everyday wellness, Nutrition, Mental wellbeing, Family health, Blood donation).
+     - Thoughtfully spaced vertical feed of rich editorial cards with cover photography, reading-time estimates, topic badges, and independent tap actions for reading and engagement.
+     - Dedicated single article detail screen (`ArticleDetailScreen`) with structured sections, bulleted guidance, key takeaway box, and educational medical disclaimer ("For general health education only. This content is not a substitute for advice from a qualified medical professional.").
+     - Synchronized in-memory like/unlike state and counts between feed and detail views (`CommunityStateController`).
+     - Reader reflection comments section with validation, character limits, demo identity, and demo comment reporting (`ReportCommentSheet`).
+     - Cross-platform share sheet (`CommunityShareSheet`) with clipboard copy fallbacks for article summary and simulated links.
+  3. Boundaries: General readers do not have public post authoring or open social feed capabilities. Zero Supabase or external network calls; in-memory state only.
+- **Status**: Approved (Owner-Approved Decision).
+
 ---
 
 ## 2. Unresolved Product Questions & Open Decisions

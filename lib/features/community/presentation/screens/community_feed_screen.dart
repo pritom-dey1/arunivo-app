@@ -1,0 +1,375 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_typography.dart';
+import '../../../../shared/widgets/app_empty_state.dart';
+import '../../../../shared/widgets/app_search_field.dart';
+import '../../../home/presentation/widgets/home_header.dart';
+import '../../data/community_state_controller.dart';
+import '../../data/models/community_article_model.dart';
+import '../widgets/article_card.dart';
+import 'article_detail_screen.dart';
+
+/// Arunivo Community Feed Screen.
+///
+/// An editorial healthcare publication experience connecting patients and readers
+/// with verified health guidance, doctor-authored articles, and donor solidarity stories.
+class CommunityFeedScreen extends StatefulWidget {
+  const CommunityFeedScreen({super.key});
+
+  @override
+  State<CommunityFeedScreen> createState() => _CommunityFeedScreenState();
+}
+
+class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
+  late final CommunityStateController _controller;
+  final TextEditingController _searchController = TextEditingController();
+  CommunityTopic _selectedTopic = CommunityTopic.all;
+  String _searchQuery = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = CommunityStateController();
+    _controller.addListener(_onStateChange);
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_onStateChange);
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _onStateChange() {
+    if (mounted) setState(() {});
+  }
+
+  void _onSearchChanged(String value) {
+    setState(() {
+      _searchQuery = value;
+    });
+  }
+
+  void _onTopicSelected(CommunityTopic topic) {
+    setState(() {
+      _selectedTopic = topic;
+    });
+  }
+
+  void _clearFilters() {
+    setState(() {
+      _searchController.clear();
+      _searchQuery = '';
+      _selectedTopic = CommunityTopic.all;
+    });
+  }
+
+  void _openArticleDetail(String articleId, {bool scrollToComments = false}) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => ArticleDetailScreen(
+          articleId: articleId,
+          initialScrollToComments: scrollToComments,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final filteredArticles = _controller.getFilteredArticles(
+      query: _searchQuery,
+      topic: _selectedTopic,
+    );
+
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 620),
+          child: Stack(
+            children: [
+              // Scrollable Feed Content
+              CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
+                ),
+                slivers: [
+                  // Space below the floating pill header
+                  SliverToBoxAdapter(
+                    child: Builder(
+                      builder: (context) {
+                        final topPadding = MediaQuery.paddingOf(context).top;
+                        return SizedBox(height: topPadding + 80.0);
+                      },
+                    ),
+                  ),
+
+                  // A. Compact Introduction
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.lg,
+                        AppSpacing.xs,
+                        AppSpacing.lg,
+                        AppSpacing.md,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Eyebrow + Demo tag
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'ARUNIVO COMMUNITY',
+                                style: AppTypography.labelSmall.copyWith(
+                                  color: AppColors.secondaryDark,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 1.2,
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.sm,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.surfaceVariant,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: AppColors.border),
+                                ),
+                                child: Text(
+                                  'Prototype preview',
+                                  style: AppTypography.bodySmall.copyWith(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.textMuted,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+
+                          // Heading
+                          Text(
+                            'Health knowledge, thoughtfully shared.',
+                            style: AppTypography.headlineMedium.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.navy,
+                              height: 1.25,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+
+                          // Supporting text
+                          Text(
+                            'Explore health stories and practical information from doctors and the Arunivo team.',
+                            style: AppTypography.bodyMedium.copyWith(
+                              color: AppColors.textSecondary,
+                              height: 1.45,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  // B. Search Bar
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.lg,
+                      ),
+                      child: AppSearchField(
+                        controller: _searchController,
+                        hintText: 'Search articles or health topics',
+                        onChanged: _onSearchChanged,
+                        onClear: () => _onSearchChanged(''),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                    ),
+                  ),
+
+                  const SliverToBoxAdapter(
+                    child: SizedBox(height: AppSpacing.md),
+                  ),
+
+                  // C. Topic Filter Chips
+                  SliverToBoxAdapter(
+                    child: SizedBox(
+                      height: 40,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.lg,
+                        ),
+                        itemCount: CommunityTopic.values.length,
+                        separatorBuilder: (context, index) =>
+                            const SizedBox(width: AppSpacing.sm),
+                        itemBuilder: (context, index) {
+                          final topic = CommunityTopic.values[index];
+                          final isSelected = _selectedTopic == topic;
+
+                          return InkWell(
+                            onTap: () => _onTopicSelected(topic),
+                            borderRadius: BorderRadius.circular(20),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.md,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? AppColors.navy
+                                    : AppColors.surface,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: isSelected
+                                      ? AppColors.navy
+                                      : AppColors.border,
+                                  width: 1.2,
+                                ),
+                                boxShadow: isSelected
+                                    ? [
+                                        BoxShadow(
+                                          color: AppColors.navy
+                                              .withValues(alpha: 0.15),
+                                          blurRadius: 8,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ]
+                                    : null,
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                topic.label,
+                                style: AppTypography.labelMedium.copyWith(
+                                  color: isSelected
+                                      ? Colors.white
+                                      : AppColors.textSecondary,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+
+                  const SliverToBoxAdapter(
+                    child: SizedBox(height: AppSpacing.lg),
+                  ),
+
+                  // D. Loading Preview State
+                  if (_controller.isLoading) ...[
+                    const SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            CircularProgressIndicator(
+                              color: AppColors.primary,
+                            ),
+                            SizedBox(height: AppSpacing.md),
+                            Text('Loading health journal articles...'),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ]
+                  // Error Preview State
+                  else if (_controller.errorMessage != null) ...[
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(
+                        child: AppEmptyState(
+                          icon: Icons.error_outline_rounded,
+                          title: 'Unable to Load Articles',
+                          description: _controller.errorMessage!,
+                          actionLabel: 'Retry',
+                          onAction: () => _controller.simulateError(null),
+                        ),
+                      ),
+                    ),
+                  ]
+                  // Empty Search / Filter Results State
+                  else if (filteredArticles.isEmpty) ...[
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(
+                        child: AppEmptyState(
+                          icon: Icons.search_off_rounded,
+                          title: 'No Matching Articles',
+                          description:
+                              'We couldn\'t find any articles matching "${_searchQuery.isNotEmpty ? _searchQuery : _selectedTopic.label}".',
+                          actionLabel: 'Reset Filters',
+                          onAction: _clearFilters,
+                        ),
+                      ),
+                    ),
+                  ]
+                  // Populated Article Feed
+                  else ...[
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.lg,
+                      ),
+                      sliver: SliverList(
+                        delegate: SliverChildBuilderDelegate(
+                          (context, index) {
+                            final article = filteredArticles[index];
+                            return Padding(
+                              padding: const EdgeInsets.only(
+                                bottom: AppSpacing.lg,
+                              ),
+                              child: ArticleCard(
+                                article: article,
+                                onArticleTap: () =>
+                                    _openArticleDetail(article.id),
+                                onCommentTap: () => _openArticleDetail(
+                                  article.id,
+                                  scrollToComments: true,
+                                ),
+                              ),
+                            );
+                          },
+                          childCount: filteredArticles.length,
+                        ),
+                      ),
+                    ),
+                  ],
+
+                  // Space above bottom navigation bar
+                  const SliverToBoxAdapter(
+                    child: SizedBox(height: 100.0),
+                  ),
+                ],
+              ),
+
+              // Floating Pill Header (Preserved global navigation element)
+              const Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: SafeArea(
+                  bottom: false,
+                  child: HomeHeader(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

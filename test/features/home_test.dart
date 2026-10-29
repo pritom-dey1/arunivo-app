@@ -128,7 +128,7 @@ void main() {
       expect(find.text('Dr. Rafiqul Islam'), findsOneWidget);
     });
 
-    testWidgets('5. Community tab displays polished Coming soon placeholder', (
+    testWidgets('5. Community tab displays editorial health content feed', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(buildTestApp());
@@ -138,12 +138,18 @@ void main() {
       await tester.tap(find.text('Community'));
       await tester.pumpAndSettle();
 
-      // Verify Community placeholder content
-      expect(find.text('Arunivo Community'), findsOneWidget);
-      expect(find.text('Coming Soon • In Active Design'), findsOneWidget);
-      expect(find.text('Donor Solidarity'), findsOneWidget);
-      expect(find.text('Doctor Guidance'), findsOneWidget);
-      expect(find.text('Privacy & Moderation First'), findsOneWidget);
+      // Verify Community Feed content
+      expect(find.text('ARUNIVO COMMUNITY'), findsOneWidget);
+      expect(find.text('Health knowledge, thoughtfully shared.'), findsOneWidget);
+      expect(find.text('Search articles or health topics'), findsOneWidget);
+      expect(find.text('All'), findsOneWidget);
+      expect(find.text('Everyday wellness'), findsOneWidget);
+      expect(
+        find.text(
+          'Managing Blood Pressure: Everyday Habits That Help in Changing Weather',
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('6. Home screen displays community health posts section', (

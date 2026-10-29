@@ -26,6 +26,7 @@
 - [x] **Task 2.4**: Connect `MainShell` to four approved bottom navigation destinations (`Home`, `Doctors`, `Blood`, `Community` placeholder) as per ADR-06.
 - [x] **Task 2.5**: Implement `PatientDashboardScreen` accessible via top header profile avatar, hosting Appointments, Prescriptions, Donor profile, and Settings.
 - [x] **Task 2.6**: Complete widget test coverage in `test/features/doctors_test.dart` and `test/features/home_test.dart`.
+- [x] **Task 2.7**: Replace Community placeholder with interactive health-content editorial reading experience (`CommunityFeedScreen`, `ArticleDetailScreen`, `ArticleCard`, `CommunityShareSheet`, `ReportCommentSheet`, `CommunityStateController`) under owner-approved ADR-08. Unit/widget test coverage in `test/features/community_test.dart`.
 
 ---
 
