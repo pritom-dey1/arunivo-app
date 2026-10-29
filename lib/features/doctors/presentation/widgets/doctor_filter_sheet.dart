@@ -205,7 +205,6 @@ class _DoctorFilterSheetState extends State<DoctorFilterSheet> {
                       }).toList(),
                     ),
 
-
                     const SizedBox(height: AppSpacing.xl),
 
                     // Max Fee Section

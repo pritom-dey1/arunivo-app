@@ -70,17 +70,22 @@
 1. **Nationwide Product Strategy**: Arunivo targets all of Bangladesh, not only Chattogram. Chattogram is currently supported as a representative sample dataset for prototype validation and UI review. Any previous Chattogram-exclusive or Chattogram-only positioning is superseded.
 2. **Dynamic Location Architecture**: Future location selection must support districts and divisions across all of Bangladesh. Client code must not permanently hardcode Chattogram as every user's location.
 3. **Realistic Availability & Honest Empty States**: Nationwide targeting is a strategic architectural decision; it does not assume or require active doctors or donors in every district at launch. Location-specific empty states must honestly communicate when no verified doctors or active donors are currently registered in a selected area.
-### 3.4 Approved Mobile Navigation & Home Architecture (Owner-Approved ADR-06 & ADR-08)
-1. **Four-Destination Bottom Navigation**: Exactly four persistent bottom destinations in order:
+### 3.4 Approved Mobile Navigation & Home Architecture (Owner-Approved ADR-06, ADR-08 & ADR-09)
+1. **Four-Destination Main Bottom Navigation**: Exactly four persistent bottom destinations in order:
    - **Home**: Redesigned mobile home screen featuring official logo header, accessible avatar, mobile-native hero with custom vector composition, search entry, specialty shortcuts, doctor preview, and voluntary blood-support highlight.
    - **Doctors**: Verified doctor discovery with multi-criteria filtering and BMDC credentials.
    - **Blood**: Voluntary blood donor directory and hospital blood-request coordination across Bangladesh.
    - **Community**: Editorial health-content publication experience (Owner-approved superseding previous Coming Soon placeholder). Features doctor-authored articles and Arunivo editorial guidance with search, topic filtering, like engagement, reader reflection comments, and sharing actions. Not an open or unmoderated social network; general readers do not have public post-authoring privileges.
-2. **Patient Dashboard & Top Header Profile Avatar**:
-   - The top header houses the official Arunivo logo (left) and an accessible circular profile avatar (right).
-   - Tapping the profile avatar navigates to the Patient Dashboard with predictable back navigation.
-   - Dashboard provides entry points to My Appointments, My Prescriptions, Voluntary Donor Profile, and Settings/Privacy.
-   - Appointments and Profile are removed from the bottom navigation bar but remain accessible via the Dashboard.
+2. **Contextual Patient Dashboard Navigation Shell (Owner-Approved ADR-09)**:
+   - The top header houses the official Arunivo logo (left) and an accessible circular profile avatar (`home_profile_avatar`, right).
+   - Tapping the profile avatar opens the dedicated `PatientDashboardScreen` featuring its own contextual 5-destination bottom navigation bar:
+     1. **Appointments** (`Icons.calendar_today_rounded`) — Default landing tab with upcoming/past/cancelled filters, booking cards, details sheet with timeline, and "Find a doctor" empty state.
+     2. **Prescriptions** (`Icons.receipt_long_rounded`) — Searchable list of finalized and amended digital prescriptions with detailed clinical preview sheet and non-clinical demo notices.
+     3. **Blood requests** (`Icons.water_drop_rounded`) — Active and fulfilled blood requests created by the user, linked to the shared `BloodStateController` and existing request details flow.
+     4. **Donor profile** (`Icons.volunteer_activism_rounded`) — State A (Unregistered with "Become a donor" onboarding CTA) and State B (Registered profile details, contact preference, active donation tracking link, and mandatory facility medical assessment disclaimer).
+     5. **Settings** (`Icons.settings_rounded`) — Clean grouped layout covering Account, Preferences (local notification toggles, language preview), Privacy notices, Terms, About, and local demo session actions.
+   - **Return to Home**: Compact Home action in the Dashboard top area (`tooltip: 'Back to Home'`, `Semantics: 'Return to Arunivo Home'`). Tapping it or system back exits the Dashboard shell, restoring `MainShell` on the Home tab with the 4 main destinations intact.
+   - **Strict Boundaries**: Never renders two bottom bars at once. Reuses existing shared state singletons without data duplication. All mutation actions are explicitly local UI demonstrations with zero Supabase or external network calls.
 
 ---
 

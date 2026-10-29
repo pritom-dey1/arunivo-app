@@ -140,7 +140,10 @@ void main() {
 
       // Verify Community Feed content
       expect(find.text('ARUNIVO COMMUNITY'), findsOneWidget);
-      expect(find.text('Health knowledge, thoughtfully shared.'), findsOneWidget);
+      expect(
+        find.text('Health knowledge, thoughtfully shared.'),
+        findsOneWidget,
+      );
       expect(find.text('Search articles or health topics'), findsOneWidget);
       expect(find.text('All'), findsOneWidget);
       expect(find.text('Everyday wellness'), findsOneWidget);

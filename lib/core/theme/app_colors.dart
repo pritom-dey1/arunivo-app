@@ -32,6 +32,7 @@ abstract class AppColors {
   // Borders & Dividers
   static const Color border = Color(0xFFE2E8F0);
   static const Color borderLight = Color(0xFFF1F5F9);
+  static const Color borderSubtle = Color(0xFFE2E8F0);
   static const Color borderFocus = Color(0xFF2668E0);
 
   // Typography & Text Contrast

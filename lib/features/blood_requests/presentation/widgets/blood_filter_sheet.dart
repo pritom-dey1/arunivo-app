@@ -12,11 +12,7 @@ class BloodFilterCriteria {
   final String? district;
   final BloodUrgencyLevel? urgency;
 
-  const BloodFilterCriteria({
-    this.bloodGroup,
-    this.district,
-    this.urgency,
-  });
+  const BloodFilterCriteria({this.bloodGroup, this.district, this.urgency});
 
   bool get hasActiveFilters =>
       bloodGroup != null || district != null || urgency != null;
@@ -332,8 +328,9 @@ class _BloodFilterSheetState extends State<BloodFilterSheet> {
                           ),
                           onSelected: (selected) {
                             setState(() {
-                              _selectedUrgency =
-                                  selected ? BloodUrgencyLevel.urgent : null;
+                              _selectedUrgency = selected
+                                  ? BloodUrgencyLevel.urgent
+                                  : null;
                             });
                           },
                         ),
@@ -346,20 +343,21 @@ class _BloodFilterSheetState extends State<BloodFilterSheet> {
                           side: BorderSide(
                             color:
                                 _selectedUrgency == BloodUrgencyLevel.standard
-                                    ? AppColors.secondary
-                                    : AppColors.border,
+                                ? AppColors.secondary
+                                : AppColors.border,
                           ),
                           labelStyle: TextStyle(
                             fontWeight: FontWeight.w600,
                             color:
                                 _selectedUrgency == BloodUrgencyLevel.standard
-                                    ? AppColors.secondaryDark
-                                    : AppColors.textPrimary,
+                                ? AppColors.secondaryDark
+                                : AppColors.textPrimary,
                           ),
                           onSelected: (selected) {
                             setState(() {
-                              _selectedUrgency =
-                                  selected ? BloodUrgencyLevel.standard : null;
+                              _selectedUrgency = selected
+                                  ? BloodUrgencyLevel.standard
+                                  : null;
                             });
                           },
                         ),

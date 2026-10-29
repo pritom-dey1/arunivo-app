@@ -67,6 +67,7 @@ class BloodStateController extends ChangeNotifier {
         relationshipToPatient: 'Daughter',
         coordinationNote: 'Post-operative recovery blood backup.',
         createdAt: now.subtract(const Duration(hours: 6)),
+        isCreatedByCurrentUser: true,
       ),
       BloodRequestModel(
         id: 'REQ-BD-103',
@@ -124,6 +125,7 @@ class BloodStateController extends ChangeNotifier {
         relationshipToPatient: 'Self',
         coordinationNote: 'Donation completed smoothly.',
         createdAt: now.subtract(const Duration(days: 2)),
+        isCreatedByCurrentUser: true,
       ),
     ]);
   }

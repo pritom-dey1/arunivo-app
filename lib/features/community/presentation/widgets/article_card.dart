@@ -361,8 +361,7 @@ class _InteractionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveColor =
-        isActive ? activeColor : AppColors.textSecondary;
+    final effectiveColor = isActive ? activeColor : AppColors.textSecondary;
 
     return Semantics(
       button: true,
@@ -380,10 +379,8 @@ class _InteractionButton extends StatelessWidget {
             children: [
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 200),
-                transitionBuilder: (child, anim) => ScaleTransition(
-                  scale: anim,
-                  child: child,
-                ),
+                transitionBuilder: (child, anim) =>
+                    ScaleTransition(scale: anim, child: child),
                 child: Icon(
                   icon,
                   key: ValueKey<bool>(isActive),

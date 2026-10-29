@@ -1,3 +1,6 @@
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -29,23 +32,82 @@ class BloodSupportScreen extends StatefulWidget {
   State<BloodSupportScreen> createState() => _BloodSupportScreenState();
 }
 
-class _BloodSupportScreenState extends State<BloodSupportScreen> {
+class _BloodSupportScreenState extends State<BloodSupportScreen>
+    with SingleTickerProviderStateMixin {
   late final BloodStateController _controller;
 
   // Filter state
   BloodFilterCriteria _filterCriteria = const BloodFilterCriteria();
   int _activeFeedTab = 0; // 0 = All requests, 1 = My requests
 
+  late final AnimationController _entranceController;
+  late final Animation<double> _heroFade;
+  late final Animation<Offset> _heroSlide;
+  late final Animation<double> _controlsFade;
+  late final Animation<Offset> _controlsSlide;
+  late final Animation<double> _listFade;
+  late final Animation<Offset> _listSlide;
+
   @override
   void initState() {
     super.initState();
     _controller = BloodStateController();
     _controller.addListener(_onStateChange);
+
+    // Coordinated entrance animations matching DoctorListingScreen
+    _entranceController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 600),
+    );
+
+    _heroFade = CurvedAnimation(
+      parent: _entranceController,
+      curve: const Interval(0.0, 0.45, curve: Curves.easeOut),
+    );
+    _heroSlide = Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero)
+        .animate(
+          CurvedAnimation(
+            parent: _entranceController,
+            curve: const Interval(0.0, 0.45, curve: Curves.easeOutCubic),
+          ),
+        );
+
+    _controlsFade = CurvedAnimation(
+      parent: _entranceController,
+      curve: const Interval(0.20, 0.65, curve: Curves.easeOut),
+    );
+    _controlsSlide =
+        Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero).animate(
+          CurvedAnimation(
+            parent: _entranceController,
+            curve: const Interval(0.20, 0.65, curve: Curves.easeOutCubic),
+          ),
+        );
+
+    _listFade = CurvedAnimation(
+      parent: _entranceController,
+      curve: const Interval(0.40, 1.0, curve: Curves.easeOut),
+    );
+    _listSlide = Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero)
+        .animate(
+          CurvedAnimation(
+            parent: _entranceController,
+            curve: const Interval(0.40, 1.0, curve: Curves.easeOutCubic),
+          ),
+        );
+
+    final isTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    if (isTest) {
+      _entranceController.value = 1.0;
+    } else {
+      _entranceController.forward();
+    }
   }
 
   @override
   void dispose() {
     _controller.removeListener(_onStateChange);
+    _entranceController.dispose();
     super.dispose();
   }
 
@@ -181,10 +243,16 @@ class _BloodSupportScreenState extends State<BloodSupportScreen> {
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.lg,
                       ),
-                      child: BloodHeroSection(
-                        onFindBlood: _handleFindBlood,
-                        onBecomeDonor: _handleBecomeDonor,
-                        hasDonorProfile: _controller.hasDonorProfile,
+                      child: FadeTransition(
+                        opacity: _heroFade,
+                        child: SlideTransition(
+                          position: _heroSlide,
+                          child: BloodHeroSection(
+                            onFindBlood: _handleFindBlood,
+                            onBecomeDonor: _handleBecomeDonor,
+                            hasDonorProfile: _controller.hasDonorProfile,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -199,221 +267,249 @@ class _BloodSupportScreenState extends State<BloodSupportScreen> {
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.lg,
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      child: FadeTransition(
+                        opacity: _controlsFade,
+                        child: SlideTransition(
+                          position: _controlsSlide,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Blood requests',
-                                      style: AppTypography.headlineSmall
-                                          .copyWith(
-                                            fontWeight: FontWeight.w800,
-                                            color: AppColors.navy,
-                                          ),
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Blood requests',
+                                          style: AppTypography.headlineSmall
+                                              .copyWith(
+                                                fontWeight: FontWeight.w800,
+                                                color: AppColors.navy,
+                                              ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          'Explore requests and offer support.',
+                                          style: AppTypography.bodySmall
+                                              .copyWith(
+                                                color: AppColors.textSecondary,
+                                              ),
+                                        ),
+                                      ],
                                     ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      'Explore requests and offer support.',
-                                      style: AppTypography.bodySmall.copyWith(
-                                        color: AppColors.textSecondary,
+                                  ),
+                                  // Real Filter Trigger Button matching DoctorFilterSheet trigger
+                                  Semantics(
+                                    button: true,
+                                    label: 'Filter blood requests',
+                                    child: Material(
+                                      color: Colors.transparent,
+                                      child: InkWell(
+                                        borderRadius: BorderRadius.circular(14),
+                                        onTap: _openFilterSheet,
+                                        child: AnimatedContainer(
+                                          duration: const Duration(
+                                            milliseconds: 200,
+                                          ),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 7,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color:
+                                                _filterCriteria.hasActiveFilters
+                                                ? AppColors.primaryContainer
+                                                : Colors.white,
+                                            borderRadius: BorderRadius.circular(
+                                              14,
+                                            ),
+                                            border: Border.all(
+                                              color:
+                                                  _filterCriteria
+                                                      .hasActiveFilters
+                                                  ? AppColors.primary
+                                                  : AppColors.border,
+                                              width: 1.2,
+                                            ),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: const Color(0xFF0F172A)
+                                                    .withValues(alpha: 0.04),
+                                                blurRadius: 8,
+                                                offset: const Offset(0, 2),
+                                              ),
+                                            ],
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(
+                                                Icons.tune_rounded,
+                                                size: 15,
+                                                color:
+                                                    _filterCriteria
+                                                        .hasActiveFilters
+                                                    ? AppColors.primary
+                                                    : AppColors.navy,
+                                              ),
+                                              const SizedBox(width: 6),
+                                              Text(
+                                                'Filter',
+                                                style: TextStyle(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w700,
+                                                  color:
+                                                      _filterCriteria
+                                                          .hasActiveFilters
+                                                      ? AppColors.primary
+                                                      : AppColors.navy,
+                                                ),
+                                              ),
+                                              if (_filterCriteria
+                                                  .hasActiveFilters) ...[
+                                                const SizedBox(width: 5),
+                                                Container(
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 5,
+                                                        vertical: 1,
+                                                      ),
+                                                  decoration:
+                                                      const BoxDecoration(
+                                                        color:
+                                                            AppColors.primary,
+                                                        shape: BoxShape.circle,
+                                                      ),
+                                                  child: Text(
+                                                    '${_filterCriteria.activeFilterCount}',
+                                                    style: const TextStyle(
+                                                      color: Colors.white,
+                                                      fontSize: 10,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+
+                              const SizedBox(height: AppSpacing.md),
+
+                              // Feed Tabs: "All requests" vs "My requests"
+                              Container(
+                                decoration: BoxDecoration(
+                                  color: AppColors.surfaceVariant,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                padding: const EdgeInsets.all(3),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: _buildFeedTab(
+                                        label: 'All requests',
+                                        count: _controller.requests.length,
+                                        isSelected: _activeFeedTab == 0,
+                                        onTap: () =>
+                                            setState(() => _activeFeedTab = 0),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: _buildFeedTab(
+                                        label: 'My requests',
+                                        count: _controller.requests
+                                            .where(
+                                              (r) => r.isCreatedByCurrentUser,
+                                            )
+                                            .length,
+                                        isSelected: _activeFeedTab == 1,
+                                        onTap: () =>
+                                            setState(() => _activeFeedTab = 1),
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
-                              // Real Filter Trigger Button matching DoctorFilterSheet trigger
-                              Semantics(
-                                button: true,
-                                label: 'Filter blood requests',
-                                child: Material(
-                                  color: Colors.transparent,
-                                  child: InkWell(
-                                    borderRadius: BorderRadius.circular(14),
-                                    onTap: _openFilterSheet,
-                                    child: AnimatedContainer(
-                                      duration:
-                                          const Duration(milliseconds: 200),
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 7,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: _filterCriteria.hasActiveFilters
-                                            ? AppColors.primaryContainer
-                                            : Colors.white,
-                                        borderRadius: BorderRadius.circular(14),
-                                        border: Border.all(
-                                          color:
-                                              _filterCriteria.hasActiveFilters
-                                                  ? AppColors.primary
-                                                  : AppColors.border,
-                                          width: 1.2,
+
+                              // Active Removable Filter Tags (shown when filters are applied)
+                              if (_filterCriteria.hasActiveFilters) ...[
+                                const SizedBox(height: AppSpacing.sm),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 6,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    if (_filterCriteria.bloodGroup != null)
+                                      _buildRemovableTag(
+                                        label:
+                                            'Group: ${_filterCriteria.bloodGroup}',
+                                        onRemove: () => setState(
+                                          () => _filterCriteria =
+                                              _filterCriteria.copyWith(
+                                                bloodGroup: () => null,
+                                              ),
                                         ),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: const Color(0xFF0F172A)
-                                                .withValues(alpha: 0.04),
-                                            blurRadius: 8,
-                                            offset: const Offset(0, 2),
-                                          ),
-                                        ],
                                       ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            Icons.tune_rounded,
-                                            size: 15,
-                                            color:
-                                                _filterCriteria.hasActiveFilters
-                                                    ? AppColors.primary
-                                                    : AppColors.navy,
-                                          ),
-                                          const SizedBox(width: 6),
-                                          Text(
-                                            'Filter',
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w700,
-                                              color: _filterCriteria
-                                                      .hasActiveFilters
-                                                  ? AppColors.primary
-                                                  : AppColors.navy,
-                                            ),
-                                          ),
-                                          if (_filterCriteria
-                                              .hasActiveFilters) ...[
-                                            const SizedBox(width: 5),
-                                            Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                horizontal: 5,
-                                                vertical: 1,
+                                    if (_filterCriteria.district != null)
+                                      _buildRemovableTag(
+                                        label: _filterCriteria.district!,
+                                        onRemove: () => setState(
+                                          () => _filterCriteria =
+                                              _filterCriteria.copyWith(
+                                                district: () => null,
                                               ),
-                                              decoration: const BoxDecoration(
-                                                color: AppColors.primary,
-                                                shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                    if (_filterCriteria.urgency != null)
+                                      _buildRemovableTag(
+                                        label:
+                                            _filterCriteria.urgency ==
+                                                BloodUrgencyLevel.urgent
+                                            ? 'Urgent only'
+                                            : 'Standard',
+                                        onRemove: () => setState(
+                                          () => _filterCriteria =
+                                              _filterCriteria.copyWith(
+                                                urgency: () => null,
                                               ),
-                                              child: Text(
-                                                '${_filterCriteria.activeFilterCount}',
-                                                style: const TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 10,
-                                                  fontWeight: FontWeight.w800,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ],
+                                        ),
+                                      ),
+                                    ActionChip(
+                                      label: const Text(
+                                        'Clear All',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.error,
+                                        ),
+                                      ),
+                                      onPressed: _resetFilters,
+                                      backgroundColor: AppColors.errorContainer,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                        side: BorderSide.none,
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
                                       ),
                                     ),
-                                  ),
+                                  ],
                                 ),
-                              ),
+                              ],
                             ],
                           ),
-
-                          const SizedBox(height: AppSpacing.md),
-
-                          // Feed Tabs: "All requests" vs "My requests"
-                          Container(
-                            decoration: BoxDecoration(
-                              color: AppColors.surfaceVariant,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            padding: const EdgeInsets.all(3),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: _buildFeedTab(
-                                    label: 'All requests',
-                                    count: _controller.requests.length,
-                                    isSelected: _activeFeedTab == 0,
-                                    onTap: () =>
-                                        setState(() => _activeFeedTab = 0),
-                                  ),
-                                ),
-                                Expanded(
-                                  child: _buildFeedTab(
-                                    label: 'My requests',
-                                    count: _controller.requests
-                                        .where((r) => r.isCreatedByCurrentUser)
-                                        .length,
-                                    isSelected: _activeFeedTab == 1,
-                                    onTap: () =>
-                                        setState(() => _activeFeedTab = 1),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          // Active Removable Filter Tags (shown when filters are applied)
-                          if (_filterCriteria.hasActiveFilters) ...[
-                            const SizedBox(height: AppSpacing.sm),
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                if (_filterCriteria.bloodGroup != null)
-                                  _buildRemovableTag(
-                                    label:
-                                        'Group: ${_filterCriteria.bloodGroup}',
-                                    onRemove: () => setState(
-                                      () => _filterCriteria = _filterCriteria
-                                          .copyWith(bloodGroup: () => null),
-                                    ),
-                                  ),
-                                if (_filterCriteria.district != null)
-                                  _buildRemovableTag(
-                                    label: _filterCriteria.district!,
-                                    onRemove: () => setState(
-                                      () => _filterCriteria = _filterCriteria
-                                          .copyWith(district: () => null),
-                                    ),
-                                  ),
-                                if (_filterCriteria.urgency != null)
-                                  _buildRemovableTag(
-                                    label: _filterCriteria.urgency ==
-                                            BloodUrgencyLevel.urgent
-                                        ? 'Urgent only'
-                                        : 'Standard',
-                                    onRemove: () => setState(
-                                      () => _filterCriteria = _filterCriteria
-                                          .copyWith(urgency: () => null),
-                                    ),
-                                  ),
-                                ActionChip(
-                                  label: const Text(
-                                    'Clear All',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.error,
-                                    ),
-                                  ),
-                                  onPressed: _resetFilters,
-                                  backgroundColor: AppColors.errorContainer,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                    side: BorderSide.none,
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 2,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ],
+                        ),
                       ),
                     ),
                   ),
@@ -427,18 +523,26 @@ class _BloodSupportScreenState extends State<BloodSupportScreen> {
                     SliverToBoxAdapter(
                       child: Padding(
                         padding: const EdgeInsets.all(AppSpacing.xxl),
-                        child: AppEmptyState(
-                          icon: Icons.search_off_rounded,
-                          title: _activeFeedTab == 1
-                              ? 'No requests created by you'
-                              : 'No matching blood requests',
-                          description: _activeFeedTab == 1
-                              ? 'You have not created any demo blood requests yet. Tap "Find blood" above to create one.'
-                              : 'Try adjusting your blood group or district filter to view more requests.',
-                          actionLabel: _hasActiveFilters
-                              ? 'Clear filters'
-                              : null,
-                          onAction: _hasActiveFilters ? _resetFilters : null,
+                        child: FadeTransition(
+                          opacity: _listFade,
+                          child: SlideTransition(
+                            position: _listSlide,
+                            child: AppEmptyState(
+                              icon: Icons.search_off_rounded,
+                              title: _activeFeedTab == 1
+                                  ? 'No requests created by you'
+                                  : 'No matching blood requests',
+                              description: _activeFeedTab == 1
+                                  ? 'You have not created any demo blood requests yet. Tap "Find blood" above to create one.'
+                                  : 'Try adjusting your blood group or district filter to view more requests.',
+                              actionLabel: _hasActiveFilters
+                                  ? 'Clear filters'
+                                  : null,
+                              onAction: _hasActiveFilters
+                                  ? _resetFilters
+                                  : null,
+                            ),
+                          ),
                         ),
                       ),
                     )
@@ -459,19 +563,27 @@ class _BloodSupportScreenState extends State<BloodSupportScreen> {
                             padding: const EdgeInsets.only(
                               bottom: AppSpacing.md,
                             ),
-                            child: BloodRequestCard(
-                              request: req,
-                              hasOffered: hasOffered,
-                              onDonate: () => _handleDonateOnCard(req),
-                              onViewDetails: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) =>
-                                        RequestDetailsScreen(requestId: req.id),
-                                  ),
-                                );
-                              },
+                            child: FadeTransition(
+                              opacity: _listFade,
+                              child: SlideTransition(
+                                position: _listSlide,
+                                child: BloodRequestCard(
+                                  request: req,
+                                  hasOffered: hasOffered,
+                                  onDonate: () => _handleDonateOnCard(req),
+                                  onViewDetails: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            RequestDetailsScreen(
+                                              requestId: req.id,
+                                            ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
                             ),
                           );
                         }, childCount: requests.length),

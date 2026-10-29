@@ -81,6 +81,21 @@ This document tracks approved architectural decisions (ADRs) alongside unresolve
   3. Boundaries: General readers do not have public post authoring or open social feed capabilities. Zero Supabase or external network calls; in-memory state only.
 - **Status**: Approved (Owner-Approved Decision).
 
+### ADR-09: Contextual Patient Dashboard Navigation Shell with Dedicated Five-Destination Bar
+- **Date**: 2026-10-29
+- **Context**: The main Arunivo application shell uses four persistent destinations: Home | Doctors | Blood | Community. Tapping the profile avatar in the floating home header opens the personal healthcare workspace (Patient Dashboard). A unified single-bottom-bar approach across disparate contexts creates navigation cognitive load and cramps tab labels.
+- **Decision**:
+  1. Establish a dedicated contextual navigation shell (`PatientDashboardScreen`) hosting exactly five destinations:
+     - **Appointments** (`Icons.calendar_today_rounded`): Default landing screen with filter chips (Upcoming, Past, Cancelled), fictional sample cards, appointment details bottom sheet with status timeline, prescription linking, local cancellation preview, and "Find a doctor" empty state.
+     - **Prescriptions** (`Icons.receipt_long_rounded`): Digital prescriptions list with search, status badges (Finalized, Amended), detailed prescription preview sheet with non-clinical demo content, structured medication cards, clinical advice, and an honest "Not available in this demo" PDF export notice.
+     - **Requests** (`Icons.water_drop_rounded`): User's voluntary blood requests with active/history separation, "Create request" opening the existing `BloodRequestBottomSheet`, and "View details" opening the existing `RequestDetailsScreen`.
+     - **Donor** (`Icons.volunteer_activism_rounded`): Dual-state voluntary donor profile. State A (Unregistered with "Become a donor" opening `DonorOnboardingBottomSheet`) and State B (Registered profile details, contact preferences, tracking entry point to `DonationTrackingScreen`, and mandatory clinical assessment disclaimer: "Donation suitability is assessed by qualified staff at the facility.").
+     - **Settings** (`Icons.settings_rounded`): Clean grouped settings layout covering Account (personal/contact info), Preferences (local notification toggles, language preview dialog), and Privacy & Support (privacy notice, terms of use, about dialog, and demo account status).
+  2. Return to Home: A compact Home action in the Dashboard AppBar leading position (`tooltip: 'Back to Home'`, accessible label `'Return to Arunivo Home'`). Tapping it or using system back exits the Dashboard route cleanly and restores the main application's Home tab with the four main destinations intact.
+  3. Shared State Reuse: Reuses `BloodStateController` and `AppointmentsStateController` without copying or desynchronizing blood requests or donor profile data.
+  4. Isolation: Never renders two bottom bars simultaneously. Strictly UI-only local demonstration data; zero Supabase or external network calls.
+- **Status**: Approved (Owner-Approved Decision).
+
 ---
 
 ## 2. Unresolved Product Questions & Open Decisions

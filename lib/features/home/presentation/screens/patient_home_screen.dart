@@ -187,99 +187,100 @@ class _PatientHomeScreenState extends State<PatientHomeScreen>
                       24.0,
                     ),
                     sliver: SliverList(
-                          delegate: SliverChildListDelegate([
-                            // Hero Feature Section with ambient floating animation
-                            AnimatedBuilder(
-                              animation: _ambientController,
-                              builder: (context, child) {
-                                return FadeTransition(
-                                  opacity: _heroFade,
-                                  child: SlideTransition(
-                                    position: _heroSlide,
-                                    child: HomeHeroSection(
-                                      onFindDoctor: widget.onNavigateToDoctors,
-                                      onBloodSupport: widget.onNavigateToBlood,
-                                      animationProgress: disableAnimations
-                                          ? 0.0
-                                          : _ambientController.value,
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-
-                            const SizedBox(height: AppSpacing.md),
-
-                            // Specialty Shortcuts
-                            FadeTransition(
-                              opacity: _specialtiesFade,
+                      delegate: SliverChildListDelegate([
+                        // Hero Feature Section with ambient floating animation
+                        AnimatedBuilder(
+                          animation: _ambientController,
+                          builder: (context, child) {
+                            return FadeTransition(
+                              opacity: _heroFade,
                               child: SlideTransition(
-                                position: _specialtiesSlide,
-                                child: HomeSpecialtiesSection(
-                                  onViewAll: widget.onNavigateToDoctors,
+                                position: _heroSlide,
+                                child: HomeHeroSection(
+                                  onFindDoctor: widget.onNavigateToDoctors,
+                                  onBloodSupport: widget.onNavigateToBlood,
+                                  animationProgress: disableAnimations
+                                      ? 0.0
+                                      : _ambientController.value,
                                 ),
                               ),
-                            ),
-
-                            const SizedBox(height: AppSpacing.md),
-
-                            // Doctor Discovery Preview
-                            FadeTransition(
-                              opacity: _doctorsFade,
-                              child: SlideTransition(
-                                position: _doctorsSlide,
-                                child: HomeDoctorsSection(
-                                  onViewAll: widget.onNavigateToDoctors,
-                                ),
-                              ),
-                            ),
-
-                            const SizedBox(height: AppSpacing.md),
-
-                            // Voluntary Blood-Support Highlight
-                            FadeTransition(
-                              opacity: _bloodFade,
-                              child: SlideTransition(
-                                position: _bloodSlide,
-                                child: HomeBloodSection(
-                                  onOpenBlood: widget.onNavigateToBlood,
-                                ),
-                              ),
-                            ),
-
-                            const SizedBox(height: AppSpacing.md),
-
-                            // Community Health Posts Preview Section
-                            FadeTransition(
-                              opacity: _communityFade,
-                              child: SlideTransition(
-                                position: _communitySlide,
-                                child: HomeCommunitySection(
-                                  onViewAll:
-                                      widget.onNavigateToCommunity ?? () {},
-                                ),
-                              ),
-                            ),
-                          ]),
+                            );
+                          },
                         ),
-                      ),
-                    ],
-                  ),
 
-                  // Floating Frosted Pill Header pinned at the top
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    child: SafeArea(
-                      bottom: false,
-                      child: const HomeHeader(),
+                        const SizedBox(height: AppSpacing.md),
+
+                        // Specialty Shortcuts
+                        FadeTransition(
+                          opacity: _specialtiesFade,
+                          child: SlideTransition(
+                            position: _specialtiesSlide,
+                            child: HomeSpecialtiesSection(
+                              onViewAll: widget.onNavigateToDoctors,
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(height: AppSpacing.md),
+
+                        // Doctor Discovery Preview
+                        FadeTransition(
+                          opacity: _doctorsFade,
+                          child: SlideTransition(
+                            position: _doctorsSlide,
+                            child: HomeDoctorsSection(
+                              onViewAll: widget.onNavigateToDoctors,
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(height: AppSpacing.md),
+
+                        // Voluntary Blood-Support Highlight
+                        FadeTransition(
+                          opacity: _bloodFade,
+                          child: SlideTransition(
+                            position: _bloodSlide,
+                            child: HomeBloodSection(
+                              onOpenBlood: widget.onNavigateToBlood,
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(height: AppSpacing.md),
+
+                        // Community Health Posts Preview Section
+                        FadeTransition(
+                          opacity: _communityFade,
+                          child: SlideTransition(
+                            position: _communitySlide,
+                            child: HomeCommunitySection(
+                              onViewAll: widget.onNavigateToCommunity ?? () {},
+                            ),
+                          ),
+                        ),
+                      ]),
                     ),
                   ),
                 ],
               ),
-            ),
+
+              // Floating Frosted Pill Header pinned at the top
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: SafeArea(
+                  bottom: false,
+                  child: HomeHeader(
+                    onNavigateToDoctors: widget.onNavigateToDoctors,
+                  ),
+                ),
+              ),
+            ],
           ),
-        );
+        ),
+      ),
+    );
   }
 }

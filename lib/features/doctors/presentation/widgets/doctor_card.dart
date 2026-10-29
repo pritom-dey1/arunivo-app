@@ -32,10 +32,7 @@ class DoctorCard extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: AppColors.borderLight,
-                width: 1.2,
-              ),
+              border: Border.all(color: AppColors.borderLight, width: 1.2),
               boxShadow: [
                 BoxShadow(
                   color: const Color(0xFF0F172A).withValues(alpha: 0.04),
@@ -126,10 +123,7 @@ class DoctorCard extends StatelessWidget {
                 ),
 
                 const SizedBox(height: AppSpacing.md),
-                Container(
-                  height: 1,
-                  color: AppColors.borderLight,
-                ),
+                Container(height: 1, color: AppColors.borderLight),
                 const SizedBox(height: AppSpacing.sm),
 
                 // 2. Practical Information Badges (Chamber & Experience & Next slot)
@@ -199,8 +193,12 @@ class DoctorCard extends StatelessWidget {
                       child: Text(
                         'Next: ${doctor.nextAvailable}',
                         style: AppTypography.bodySmall.copyWith(
-                          color: isToday ? AppColors.success : AppColors.textSecondary,
-                          fontWeight: isToday ? FontWeight.w600 : FontWeight.w500,
+                          color: isToday
+                              ? AppColors.success
+                              : AppColors.textSecondary,
+                          fontWeight: isToday
+                              ? FontWeight.w600
+                              : FontWeight.w500,
                           fontSize: 12,
                         ),
                         maxLines: 1,

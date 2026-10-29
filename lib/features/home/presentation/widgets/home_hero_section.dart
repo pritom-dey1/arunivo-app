@@ -79,11 +79,14 @@ class HomeHeroSection extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: AppSpacing.xs),
-                          Text(
-                            'Healthcare Platform',
-                            style: AppTypography.labelSmall.copyWith(
-                              color: Colors.white.withValues(alpha: 0.9),
-                              letterSpacing: 0.3,
+                          Flexible(
+                            child: Text(
+                              'Healthcare Platform',
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.labelSmall.copyWith(
+                                color: Colors.white.withValues(alpha: 0.9),
+                                letterSpacing: 0.3,
+                              ),
                             ),
                           ),
                         ],

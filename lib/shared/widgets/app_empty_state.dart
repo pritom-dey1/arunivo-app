@@ -51,7 +51,9 @@ class AppEmptyState extends StatelessWidget {
             const SizedBox(height: AppSpacing.sm),
             Text(
               title,
-              style: AppTypography.titleMedium.copyWith(fontWeight: FontWeight.w700),
+              style: AppTypography.titleMedium.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: AppSpacing.xxs),

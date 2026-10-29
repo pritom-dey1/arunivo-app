@@ -1,4 +1,5 @@
 import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -9,7 +10,9 @@ import '../../../dashboard/presentation/screens/patient_dashboard_screen.dart';
 /// Floating pill header with frosted glassmorphism displaying the official Arunivo logo on the left,
 /// a notification bell button, and the tappable profile avatar on the right.
 class HomeHeader extends StatelessWidget {
-  const HomeHeader({super.key});
+  final VoidCallback? onNavigateToDoctors;
+
+  const HomeHeader({super.key, this.onNavigateToDoctors});
 
   @override
   Widget build(BuildContext context) {
@@ -40,10 +43,7 @@ class HomeHeader extends StatelessWidget {
                   width: 1.2,
                 ),
               ),
-              padding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 7,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.center,
@@ -94,7 +94,9 @@ class HomeHeader extends StatelessWidget {
                             onTap: () {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
-                                  content: Text('No new notifications right now.'),
+                                  content: Text(
+                                    'No new notifications right now.',
+                                  ),
                                   duration: Duration(seconds: 2),
                                   behavior: SnackBarBehavior.floating,
                                 ),
@@ -107,7 +109,8 @@ class HomeHeader extends StatelessWidget {
                                 color: Colors.white.withValues(alpha: 0.82),
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                  color: const Color(0xFFDEDCF7).withValues(alpha: 0.7),
+                                  color: const Color(0xFFDEDCF7)
+                                      .withValues(alpha: 0.7),
                                   width: 1,
                                 ),
                               ),
@@ -149,14 +152,20 @@ class HomeHeader extends StatelessWidget {
                           color: Colors.transparent,
                           child: InkWell(
                             key: const Key('home_profile_avatar'),
-                            onTap: () {
-                              Navigator.of(context).push(
+                            onTap: () async {
+                              final result = await Navigator.of(context).push(
                                 MaterialPageRoute(
-                                  builder: (context) => const PatientDashboardScreen(),
+                                  builder: (context) =>
+                                      const PatientDashboardScreen(),
                                 ),
                               );
+                              if (result == 'navigate_to_doctors') {
+                                onNavigateToDoctors?.call();
+                              }
                             },
-                            borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
+                            borderRadius: BorderRadius.circular(
+                              AppSpacing.radiusFull,
+                            ),
                             child: Container(
                               width: 38,
                               height: 38,
@@ -164,7 +173,9 @@ class HomeHeader extends StatelessWidget {
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                  color: AppColors.primary.withValues(alpha: 0.25),
+                                  color: AppColors.primary.withValues(
+                                    alpha: 0.25,
+                                  ),
                                   width: 1.5,
                                 ),
                               ),
@@ -183,10 +194,11 @@ class HomeHeader extends StatelessWidget {
                                       alignment: Alignment.center,
                                       child: Text(
                                         'JD',
-                                        style: AppTypography.labelMedium.copyWith(
-                                          color: AppColors.primary,
-                                          fontWeight: FontWeight.w700,
-                                        ),
+                                        style: AppTypography.labelMedium
+                                            .copyWith(
+                                              color: AppColors.primary,
+                                              fontWeight: FontWeight.w700,
+                                            ),
                                       ),
                                     );
                                   },

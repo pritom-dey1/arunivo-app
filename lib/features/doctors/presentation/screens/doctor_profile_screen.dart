@@ -110,7 +110,9 @@ class DoctorProfileScreen extends StatelessWidget {
                         Navigator.pop(modalContext);
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text('Opening WhatsApp to share ${doctor.name}\'s profile...'),
+                            content: Text(
+                              'Opening WhatsApp to share ${doctor.name}\'s profile...',
+                            ),
                             behavior: SnackBarBehavior.floating,
                           ),
                         );
@@ -126,7 +128,9 @@ class DoctorProfileScreen extends StatelessWidget {
                         Navigator.pop(modalContext);
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text('Opening Facebook to share ${doctor.name}\'s profile...'),
+                            content: Text(
+                              'Opening Facebook to share ${doctor.name}\'s profile...',
+                            ),
                             behavior: SnackBarBehavior.floating,
                           ),
                         );
@@ -144,7 +148,11 @@ class DoctorProfileScreen extends StatelessWidget {
                           const SnackBar(
                             content: Row(
                               children: [
-                                Icon(Icons.check_circle_rounded, color: Colors.white, size: 18),
+                                Icon(
+                                  Icons.check_circle_rounded,
+                                  color: Colors.white,
+                                  size: 18,
+                                ),
                                 SizedBox(width: 8),
                                 Text('Profile link copied to clipboard!'),
                               ],
@@ -159,7 +167,10 @@ class DoctorProfileScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 18),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.surfaceVariant,
                     borderRadius: BorderRadius.circular(12),
@@ -167,7 +178,11 @@ class DoctorProfileScreen extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.link_rounded, size: 18, color: AppColors.textSecondary),
+                      const Icon(
+                        Icons.link_rounded,
+                        size: 18,
+                        color: AppColors.textSecondary,
+                      ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
@@ -191,7 +206,10 @@ class DoctorProfileScreen extends StatelessWidget {
                           );
                         },
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
                           child: Text(
                             'COPY',
                             style: AppTypography.labelSmall.copyWith(
@@ -230,10 +248,7 @@ class DoctorProfileScreen extends StatelessWidget {
             Container(
               width: 52,
               height: 52,
-              decoration: BoxDecoration(
-                color: bgColor,
-                shape: BoxShape.circle,
-              ),
+              decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
               child: Icon(icon, color: iconColor, size: 26),
             ),
             const SizedBox(height: 8),
@@ -428,7 +443,10 @@ class DoctorProfileScreen extends StatelessWidget {
               const SizedBox(height: AppSpacing.xl),
 
               // Online Consultation Schedule Card
-              const Text('Online Consultation Schedule', style: AppTypography.titleLarge),
+              const Text(
+                'Online Consultation Schedule',
+                style: AppTypography.titleLarge,
+              ),
               const SizedBox(height: AppSpacing.sm),
               AppCard(
                 padding: const EdgeInsets.all(AppSpacing.lg),

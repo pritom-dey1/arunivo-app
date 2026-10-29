@@ -1,0 +1,360 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:arunivo_app/app/main_shell.dart';
+import 'package:arunivo_app/app/widgets/arunivo_bottom_nav_bar.dart';
+import 'package:arunivo_app/core/theme/app_theme.dart';
+import 'package:arunivo_app/features/appointments/data/appointments_state_controller.dart';
+import 'package:arunivo_app/features/blood_requests/data/blood_state_controller.dart';
+import 'package:arunivo_app/features/blood_requests/data/models/blood_request_model.dart';
+import 'package:arunivo_app/features/dashboard/presentation/screens/patient_dashboard_screen.dart';
+import 'package:arunivo_app/features/dashboard/presentation/widgets/dashboard_bottom_nav_bar.dart';
+import 'package:arunivo_app/features/doctors/presentation/screens/doctor_listing_screen.dart';
+
+void main() {
+  setUp(() {
+    AppointmentsStateController().resetSampleData();
+    BloodStateController().resetDemoState();
+  });
+
+  void configureTestSize(
+    WidgetTester tester, {
+    Size size = const Size(500, 1200),
+  }) {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+  }
+
+  Widget buildTestApp({double textScale = 1.0}) {
+    return MaterialApp(
+      theme: AppTheme.lightTheme,
+      home: MediaQuery(
+        data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
+        child: const MainShell(),
+      ),
+    );
+  }
+
+  group('Patient Dashboard Contextual Navigation & Experience Tests', () {
+    testWidgets(
+      '1. Main shell uses 4 destinations; Profile avatar enters Dashboard',
+      (WidgetTester tester) async {
+        configureTestSize(tester);
+        await tester.pumpWidget(buildTestApp());
+        await tester.pumpAndSettle();
+
+        // Verify MainShell has exactly 4 bottom nav destinations
+        expect(find.byType(ArunivoBottomNavBar), findsOneWidget);
+        expect(find.byType(DashboardBottomNavBar), findsNothing);
+        expect(find.text('Home'), findsOneWidget);
+        expect(find.text('Doctors'), findsOneWidget);
+        expect(find.text('Blood'), findsOneWidget);
+        expect(find.text('Community'), findsOneWidget);
+
+        // Tap profile avatar to enter Dashboard
+        final avatarFinder = find.byKey(const Key('home_profile_avatar'));
+        expect(avatarFinder, findsOneWidget);
+        await tester.tap(avatarFinder);
+        await tester.pumpAndSettle();
+
+        // Verify Dashboard is mounted with its OWN contextual bottom navigation bar
+        expect(find.byType(PatientDashboardScreen), findsOneWidget);
+        expect(find.byType(DashboardBottomNavBar), findsOneWidget);
+        // Main bottom nav is hidden/uncovered underneath
+        expect(find.byType(ArunivoBottomNavBar), findsNothing);
+      },
+    );
+
+    testWidgets(
+      '2. Dashboard opens on Overview tab by default with 4 destinations: Dashboard, Appointment, Blood, Setting',
+      (WidgetTester tester) async {
+        configureTestSize(tester);
+        await tester.pumpWidget(buildTestApp());
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('home_profile_avatar')));
+        await tester.pumpAndSettle();
+
+        // Exactly 4 bottom destinations
+        expect(
+          find.widgetWithText(DashboardBottomNavBar, 'Dashboard'),
+          findsOneWidget,
+        );
+        expect(
+          find.widgetWithText(DashboardBottomNavBar, 'Appointment'),
+          findsOneWidget,
+        );
+        expect(
+          find.widgetWithText(DashboardBottomNavBar, 'Blood'),
+          findsOneWidget,
+        );
+        expect(
+          find.widgetWithText(DashboardBottomNavBar, 'Setting'),
+          findsOneWidget,
+        );
+
+        // Default landing is Dashboard overview tab
+        expect(find.text('Patient Guest'), findsOneWidget);
+        expect(find.text('Upcoming Appointment'), findsOneWidget);
+        expect(find.text('Voluntary Blood Support'), findsOneWidget);
+      },
+    );
+
+    testWidgets('3. Appointments tab filter switching & details modal sheet', (
+      WidgetTester tester,
+    ) async {
+      configureTestSize(tester);
+      await tester.pumpWidget(buildTestApp());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('home_profile_avatar')));
+      await tester.pumpAndSettle();
+
+      // Switch to Appointment tab
+      await tester.tap(
+        find.widgetWithText(DashboardBottomNavBar, 'Appointment'),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('My appointments'), findsOneWidget);
+
+      // Switch filter to 'Past (1)'
+      await tester.tap(find.text('Past (1)'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Dr. Nusrat Jahan'), findsOneWidget);
+      expect(find.text('Completed'), findsOneWidget);
+
+      // Switch filter to 'Cancelled (1)'
+      await tester.tap(find.text('Cancelled (1)'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Cancelled'), findsWidgets);
+
+      // Switch back to 'Upcoming (1)'
+      await tester.tap(find.text('Upcoming (1)'));
+      await tester.pumpAndSettle();
+
+      // Tap 'View details' on upcoming appointment
+      final viewDetailsFinder = find.text('View details').first;
+      await tester.tap(viewDetailsFinder);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Appointment Details'), findsOneWidget);
+      expect(find.text('Status Timeline'), findsOneWidget);
+      expect(find.text('Cancel appointment (Demo preview)'), findsOneWidget);
+
+      // Close modal
+      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets(
+      '4. Overview tab care shortcuts switch tabs and open spotlights',
+      (WidgetTester tester) async {
+        configureTestSize(tester);
+        await tester.pumpWidget(buildTestApp());
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('home_profile_avatar')));
+        await tester.pumpAndSettle();
+
+        // Tap on 'View all (3)' shortcut from overview
+        expect(find.text('Upcoming Appointment'), findsOneWidget);
+        await tester.tap(find.text('View all (3)'));
+        await tester.pumpAndSettle();
+
+        // Switched to Appointment tab
+        expect(find.text('My appointments'), findsOneWidget);
+
+        // Switch back to Dashboard tab
+        await tester.tap(
+          find.widgetWithText(DashboardBottomNavBar, 'Dashboard'),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Patient Guest'), findsOneWidget);
+      },
+    );
+
+    testWidgets('5. Tab 2: Blood tab lists local requests and opens details', (
+      WidgetTester tester,
+    ) async {
+      configureTestSize(tester);
+      await tester.pumpWidget(buildTestApp());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('home_profile_avatar')));
+      await tester.pumpAndSettle();
+
+      // Switch to Blood tab
+      await tester.tap(find.widgetWithText(DashboardBottomNavBar, 'Blood'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('My blood requests'), findsOneWidget);
+      expect(find.text('Create request'), findsOneWidget);
+      expect(
+        find.text('Chattogram Medical College Hospital (CMCH)'),
+        findsOneWidget,
+      );
+
+      // Tap 'View details'
+      await tester.tap(find.text('View details').first);
+      await tester.pumpAndSettle();
+
+      // Verify navigated to RequestDetailsScreen
+      expect(find.text('Request Details'), findsOneWidget);
+
+      // Tap back in RequestDetailsScreen
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      await tester.pumpAndSettle();
+
+      expect(find.text('My blood requests'), findsOneWidget);
+    });
+
+    testWidgets(
+      '6. Overview donor shortcut reflects State A (Unregistered) and State B (Registered)',
+      (WidgetTester tester) async {
+        configureTestSize(tester);
+        await tester.pumpWidget(buildTestApp());
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('home_profile_avatar')));
+        await tester.pumpAndSettle();
+
+        // Initially State A: Not registered
+        expect(find.text('Donor Profile'), findsOneWidget);
+        expect(find.text('Join as donor'), findsOneWidget);
+
+        // Simulate saving a donor profile
+        BloodStateController().saveDonorProfile(
+          DonorProfileModel(
+            fullName: 'Pritom Dey',
+            phone: '+880 1812-345678',
+            district: 'Chattogram',
+            area: 'Panchlaish',
+            bloodGroup: 'O+',
+            registeredAt: DateTime.now(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Now State B: Registered profile indicated on overview shortcut
+        expect(find.text('Registered'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      '7. Tab 3: Setting tab displays groups, notification toggles, and privacy',
+      (WidgetTester tester) async {
+        configureTestSize(tester);
+        await tester.pumpWidget(buildTestApp());
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('home_profile_avatar')));
+        await tester.pumpAndSettle();
+
+        // Switch to Setting tab
+        await tester.tap(find.widgetWithText(DashboardBottomNavBar, 'Setting'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Settings & preferences'), findsOneWidget);
+        expect(find.text('Account'), findsOneWidget);
+        expect(find.text('Personal Information'), findsOneWidget);
+        expect(find.text('Preferences'), findsOneWidget);
+        expect(find.text('Appointment Reminders'), findsOneWidget);
+        expect(find.text('Blood Urgency Alerts'), findsOneWidget);
+        expect(find.text('Privacy & Support'), findsOneWidget);
+
+        // Toggle a notification switch
+        final reminderSwitch = find.widgetWithText(
+          SwitchListTile,
+          'Appointment Reminders',
+        );
+        expect(reminderSwitch, findsOneWidget);
+        await tester.tap(reminderSwitch);
+        await tester.pump();
+
+        expect(
+          find.text('Appointment reminders disabled (Local demo setting)'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      '8. Home action exits Dashboard and restores main Home navigation',
+      (WidgetTester tester) async {
+        configureTestSize(tester);
+        await tester.pumpWidget(buildTestApp());
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('home_profile_avatar')));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(PatientDashboardScreen), findsOneWidget);
+
+        // Tap Home action button
+        final homeBtn = find.byTooltip('Back to Home');
+        expect(homeBtn, findsOneWidget);
+        await tester.tap(homeBtn);
+        await tester.pumpAndSettle();
+
+        // Verify returned back to Home screen and main navigation restored
+        expect(find.byType(PatientDashboardScreen), findsNothing);
+        expect(find.byType(ArunivoBottomNavBar), findsOneWidget);
+        expect(find.text('Care starts with a connection.'), findsOneWidget);
+        expect(find.text('Home'), findsOneWidget);
+        expect(find.text('Doctors'), findsOneWidget);
+        expect(find.text('Blood'), findsOneWidget);
+        expect(find.text('Community'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      '9. Empty appointment state Find a doctor navigates to Doctors tab',
+      (WidgetTester tester) async {
+        configureTestSize(tester);
+        // Clear appointments so empty state renders
+        AppointmentsStateController().cancelAppointment('APT-101', 'Test');
+        AppointmentsStateController().cancelAppointment('APT-102', 'Test');
+
+        await tester.pumpWidget(buildTestApp());
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('home_profile_avatar')));
+        await tester.pumpAndSettle();
+
+        // Empty upcoming view on Overview Tab
+        expect(find.text('No upcoming appointments'), findsOneWidget);
+        final findDoctorBtn = find.text('Find Doctor');
+        await tester.tap(findDoctorBtn);
+        await tester.pumpAndSettle();
+
+        // Successfully switched to Doctors tab in MainShell
+        expect(find.byType(PatientDashboardScreen), findsNothing);
+        expect(find.byType(DoctorListingScreen), findsOneWidget);
+      },
+    );
+
+    testWidgets('10. Responsive layout on small screen and 1.5x large text', (
+      WidgetTester tester,
+    ) async {
+      // Test on standard mobile size with 1.5x text scale
+      configureTestSize(tester, size: const Size(400, 900));
+      await tester.pumpWidget(buildTestApp(textScale: 1.5));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('home_profile_avatar')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PatientDashboardScreen), findsOneWidget);
+      expect(find.byType(DashboardBottomNavBar), findsOneWidget);
+      expect(find.text('Patient Guest'), findsOneWidget);
+    });
+  });
+}

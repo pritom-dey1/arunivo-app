@@ -95,11 +95,16 @@ void main() {
       // Type symptoms in the symptoms text field
       final symptomsField = find.byType(TextField);
       expect(symptomsField, findsOneWidget);
-      await tester.enterText(symptomsField, 'Mild chest discomfort after walking');
+      await tester.enterText(
+        symptomsField,
+        'Mild chest discomfort after walking',
+      );
       await tester.pumpAndSettle();
 
       // Tap Book Appointment button to proceed to payment UI
-      final bookButton = find.text('Book Appointment • ৳${sampleDoctor.consultationFee}');
+      final bookButton = find.text(
+        'Book Appointment • ৳${sampleDoctor.consultationFee}',
+      );
       expect(bookButton, findsOneWidget);
       await tester.tap(bookButton);
       await tester.pumpAndSettle();
@@ -116,7 +121,9 @@ void main() {
       await tester.pumpAndSettle();
 
       // Pay with Nagad
-      final payButton = find.text('Pay ৳${sampleDoctor.consultationFee} with Nagad');
+      final payButton = find.text(
+        'Pay ৳${sampleDoctor.consultationFee} with Nagad',
+      );
       expect(payButton, findsOneWidget);
       await tester.tap(payButton);
       await tester.pump(const Duration(milliseconds: 1000));

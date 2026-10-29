@@ -15,7 +15,10 @@ class CommunityShareSheet extends StatelessWidget {
 
   const CommunityShareSheet({super.key, required this.article});
 
-  static Future<void> show(BuildContext context, CommunityArticleModel article) {
+  static Future<void> show(
+    BuildContext context,
+    CommunityArticleModel article,
+  ) {
     return showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,

@@ -60,170 +60,167 @@ class CommunityComingSoonScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: AppSpacing.md),
 
-                  // Hero Icon Container
-                  Container(
-                    width: 88,
-                    height: 88,
-                    decoration: BoxDecoration(
-                      color: AppColors.secondaryContainer,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: AppColors.secondary.withValues(alpha: 0.25),
-                        width: 2,
-                      ),
-                    ),
-                    child: const Icon(
-                      Icons.groups_rounded,
-                      size: 44,
-                      color: AppColors.secondary,
-                    ),
-                  ),
-
-                  const SizedBox(height: AppSpacing.xl),
-
-                  // Headline
-                  Text(
-                    'Arunivo Community',
-                    style: AppTypography.headlineMedium.copyWith(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-
-                  const SizedBox(height: AppSpacing.xs),
-
-                  // Subtitle
-                  Text(
-                    'A safe, supportive space for patient awareness, voluntary donor solidarity, and verified doctor health guidance.',
-                    style: AppTypography.bodyMedium.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-
-                  const SizedBox(height: AppSpacing.lg),
-
-                  // Status Badge
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md,
-                      vertical: AppSpacing.xs,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryContainer,
-                      borderRadius: AppSpacing.roundedFull,
-                      border: Border.all(
-                        color: AppColors.primary.withValues(alpha: 0.2),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.schedule_rounded,
-                          size: 15,
-                          color: AppColors.primary,
+                    // Hero Icon Container
+                    Container(
+                      width: 88,
+                      height: 88,
+                      decoration: BoxDecoration(
+                        color: AppColors.secondaryContainer,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColors.secondary.withValues(alpha: 0.25),
+                          width: 2,
                         ),
-                        const SizedBox(width: AppSpacing.xs),
-                        Text(
-                          'Coming Soon • In Active Design',
-                          style: AppTypography.labelMedium.copyWith(
+                      ),
+                      child: const Icon(
+                        Icons.groups_rounded,
+                        size: 44,
+                        color: AppColors.secondary,
+                      ),
+                    ),
+
+                    const SizedBox(height: AppSpacing.xl),
+
+                    // Headline
+                    Text(
+                      'Arunivo Community',
+                      style: AppTypography.headlineMedium.copyWith(
+                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+
+                    const SizedBox(height: AppSpacing.xs),
+
+                    // Subtitle
+                    Text(
+                      'A safe, supportive space for patient awareness, voluntary donor solidarity, and verified doctor health guidance.',
+                      style: AppTypography.bodyMedium.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+
+                    const SizedBox(height: AppSpacing.lg),
+
+                    // Status Badge
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                        vertical: AppSpacing.xs,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryContainer,
+                        borderRadius: AppSpacing.roundedFull,
+                        border: Border.all(
+                          color: AppColors.primary.withValues(alpha: 0.2),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.schedule_rounded,
+                            size: 15,
                             color: AppColors.primary,
-                            fontWeight: FontWeight.w600,
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: AppSpacing.xxl),
-
-                  // Planned Capabilities Preview Cards
-                  const Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      'Planned Pillars',
-                      style: AppTypography.titleMedium,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-
-                  _PillarCard(
-                    icon: Icons.favorite_border_rounded,
-                    iconColor: AppColors.bloodRed,
-                    iconBg: AppColors.bloodRedContainer,
-                    title: 'Donor Solidarity',
-                    description: 'Connect with voluntary blood donors and celebrate life-saving contributions across Bangladesh.',
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-
-                  _PillarCard(
-                    icon: Icons.verified_user_outlined,
-                    iconColor: AppColors.secondary,
-                    iconBg: AppColors.secondaryContainer,
-                    title: 'Doctor Guidance',
-                    description: 'Verified health awareness articles and Q&A curated by approved medical practitioners.',
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-
-                  _PillarCard(
-                    icon: Icons.shield_outlined,
-                    iconColor: AppColors.primary,
-                    iconBg: AppColors.primaryContainer,
-                    title: 'Privacy & Moderation First',
-                    description: 'Strict moderation standards to prevent misinformation, spam, and unverified medical claims.',
-                  ),
-
-                  const SizedBox(height: AppSpacing.xxl),
-
-                  // Honest Prototype Notice
-                  Container(
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceVariant,
-                      borderRadius: AppSpacing.roundedMd,
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.lightbulb_outline_rounded,
-                          size: 20,
-                          color: AppColors.textSecondary,
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: Text(
-                            'This preview is an intentional UI placeholder. Live posting, feeds, messaging, and community moderation will be introduced in a future release.',
-                            style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.textSecondary,
+                          const SizedBox(width: AppSpacing.xs),
+                          Text(
+                            'Coming Soon • In Active Design',
+                            style: AppTypography.labelMedium.copyWith(
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ),
 
-        // Floating Frosted Pill Header pinned at the top
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          child: SafeArea(
-            bottom: false,
-            child: const HomeHeader(),
+                    const SizedBox(height: AppSpacing.xxl),
+
+                    // Planned Capabilities Preview Cards
+                    const Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'Planned Pillars',
+                        style: AppTypography.titleMedium,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+
+                    _PillarCard(
+                      icon: Icons.favorite_border_rounded,
+                      iconColor: AppColors.bloodRed,
+                      iconBg: AppColors.bloodRedContainer,
+                      title: 'Donor Solidarity',
+                      description: 'Connect with voluntary blood donors and celebrate life-saving contributions across Bangladesh.',
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+
+                    _PillarCard(
+                      icon: Icons.verified_user_outlined,
+                      iconColor: AppColors.secondary,
+                      iconBg: AppColors.secondaryContainer,
+                      title: 'Doctor Guidance',
+                      description: 'Verified health awareness articles and Q&A curated by approved medical practitioners.',
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+
+                    _PillarCard(
+                      icon: Icons.shield_outlined,
+                      iconColor: AppColors.primary,
+                      iconBg: AppColors.primaryContainer,
+                      title: 'Privacy & Moderation First',
+                      description: 'Strict moderation standards to prevent misinformation, spam, and unverified medical claims.',
+                    ),
+
+                    const SizedBox(height: AppSpacing.xxl),
+
+                    // Honest Prototype Notice
+                    Container(
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceVariant,
+                        borderRadius: AppSpacing.roundedMd,
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(
+                            Icons.lightbulb_outline_rounded,
+                            size: 20,
+                            color: AppColors.textSecondary,
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: Text(
+                              'This preview is an intentional UI placeholder. Live posting, feeds, messaging, and community moderation will be introduced in a future release.',
+                              style: AppTypography.bodySmall.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Floating Frosted Pill Header pinned at the top
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: SafeArea(bottom: false, child: const HomeHeader()),
+              ),
+            ],
           ),
         ),
-      ],
-    ),
-  ),
-),
-);
+      ),
+    );
   }
 
   void _showAboutModal(BuildContext context) {

@@ -42,13 +42,15 @@ class AppSearchField extends StatelessWidget {
         color: AppColors.surface,
         borderRadius: effectiveRadius,
         border: border,
-        boxShadow: boxShadow ?? [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        boxShadow:
+            boxShadow ??
+            [
+              BoxShadow(
+                color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+                blurRadius: 10,
+                offset: const Offset(0, 2),
+              ),
+            ],
       ),
       child: TextField(
         controller: controller,

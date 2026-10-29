@@ -1,3 +1,6 @@
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -22,23 +25,82 @@ class CommunityFeedScreen extends StatefulWidget {
   State<CommunityFeedScreen> createState() => _CommunityFeedScreenState();
 }
 
-class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
+class _CommunityFeedScreenState extends State<CommunityFeedScreen>
+    with SingleTickerProviderStateMixin {
   late final CommunityStateController _controller;
   final TextEditingController _searchController = TextEditingController();
   CommunityTopic _selectedTopic = CommunityTopic.all;
   String _searchQuery = '';
+
+  late final AnimationController _entranceController;
+  late final Animation<double> _introFade;
+  late final Animation<Offset> _introSlide;
+  late final Animation<double> _controlsFade;
+  late final Animation<Offset> _controlsSlide;
+  late final Animation<double> _listFade;
+  late final Animation<Offset> _listSlide;
 
   @override
   void initState() {
     super.initState();
     _controller = CommunityStateController();
     _controller.addListener(_onStateChange);
+
+    // Coordinated entrance animations matching DoctorListingScreen and BloodSupportScreen
+    _entranceController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 600),
+    );
+
+    _introFade = CurvedAnimation(
+      parent: _entranceController,
+      curve: const Interval(0.0, 0.45, curve: Curves.easeOut),
+    );
+    _introSlide = Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero)
+        .animate(
+          CurvedAnimation(
+            parent: _entranceController,
+            curve: const Interval(0.0, 0.45, curve: Curves.easeOutCubic),
+          ),
+        );
+
+    _controlsFade = CurvedAnimation(
+      parent: _entranceController,
+      curve: const Interval(0.20, 0.65, curve: Curves.easeOut),
+    );
+    _controlsSlide =
+        Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero).animate(
+          CurvedAnimation(
+            parent: _entranceController,
+            curve: const Interval(0.20, 0.65, curve: Curves.easeOutCubic),
+          ),
+        );
+
+    _listFade = CurvedAnimation(
+      parent: _entranceController,
+      curve: const Interval(0.40, 1.0, curve: Curves.easeOut),
+    );
+    _listSlide = Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero)
+        .animate(
+          CurvedAnimation(
+            parent: _entranceController,
+            curve: const Interval(0.40, 1.0, curve: Curves.easeOutCubic),
+          ),
+        );
+
+    final isTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    if (isTest) {
+      _entranceController.value = 1.0;
+    } else {
+      _entranceController.forward();
+    }
   }
 
   @override
   void dispose() {
     _controller.removeListener(_onStateChange);
     _searchController.dispose();
+    _entranceController.dispose();
     super.dispose();
   }
 
@@ -116,64 +178,73 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                         AppSpacing.lg,
                         AppSpacing.md,
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Eyebrow + Demo tag
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      child: FadeTransition(
+                        opacity: _introFade,
+                        child: SlideTransition(
+                          position: _introSlide,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              // Eyebrow + Demo tag
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'ARUNIVO COMMUNITY',
+                                    style: AppTypography.labelSmall.copyWith(
+                                      color: AppColors.secondaryDark,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 1.2,
+                                    ),
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: AppSpacing.sm,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.surfaceVariant,
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: AppColors.border,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      'Prototype preview',
+                                      style: AppTypography.bodySmall.copyWith(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.textMuted,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+
+                              // Heading
                               Text(
-                                'ARUNIVO COMMUNITY',
-                                style: AppTypography.labelSmall.copyWith(
-                                  color: AppColors.secondaryDark,
+                                'Health knowledge, thoughtfully shared.',
+                                style: AppTypography.headlineMedium.copyWith(
                                   fontWeight: FontWeight.w800,
-                                  letterSpacing: 1.2,
+                                  color: AppColors.navy,
+                                  height: 1.25,
                                 ),
                               ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: AppSpacing.sm,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.surfaceVariant,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: AppColors.border),
-                                ),
-                                child: Text(
-                                  'Prototype preview',
-                                  style: AppTypography.bodySmall.copyWith(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.textMuted,
-                                  ),
+                              const SizedBox(height: 6),
+
+                              // Supporting text
+                              Text(
+                                'Explore health stories and practical information from doctors and the Arunivo team.',
+                                style: AppTypography.bodyMedium.copyWith(
+                                  color: AppColors.textSecondary,
+                                  height: 1.45,
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 4),
-
-                          // Heading
-                          Text(
-                            'Health knowledge, thoughtfully shared.',
-                            style: AppTypography.headlineMedium.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.navy,
-                              height: 1.25,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-
-                          // Supporting text
-                          Text(
-                            'Explore health stories and practical information from doctors and the Arunivo team.',
-                            style: AppTypography.bodyMedium.copyWith(
-                              color: AppColors.textSecondary,
-                              height: 1.45,
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
@@ -184,13 +255,19 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.lg,
                       ),
-                      child: AppSearchField(
-                        controller: _searchController,
-                        hintText: 'Search articles or health topics',
-                        onChanged: _onSearchChanged,
-                        onClear: () => _onSearchChanged(''),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: AppColors.border),
+                      child: FadeTransition(
+                        opacity: _controlsFade,
+                        child: SlideTransition(
+                          position: _controlsSlide,
+                          child: AppSearchField(
+                            controller: _searchController,
+                            hintText: 'Search articles or health topics',
+                            onChanged: _onSearchChanged,
+                            onClear: () => _onSearchChanged(''),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -201,66 +278,73 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
 
                   // C. Topic Filter Chips
                   SliverToBoxAdapter(
-                    child: SizedBox(
-                      height: 40,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.lg,
-                        ),
-                        itemCount: CommunityTopic.values.length,
-                        separatorBuilder: (context, index) =>
-                            const SizedBox(width: AppSpacing.sm),
-                        itemBuilder: (context, index) {
-                          final topic = CommunityTopic.values[index];
-                          final isSelected = _selectedTopic == topic;
-
-                          return InkWell(
-                            onTap: () => _onTopicSelected(topic),
-                            borderRadius: BorderRadius.circular(20),
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 200),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: AppSpacing.md,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? AppColors.navy
-                                    : AppColors.surface,
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: isSelected
-                                      ? AppColors.navy
-                                      : AppColors.border,
-                                  width: 1.2,
-                                ),
-                                boxShadow: isSelected
-                                    ? [
-                                        BoxShadow(
-                                          color: AppColors.navy
-                                              .withValues(alpha: 0.15),
-                                          blurRadius: 8,
-                                          offset: const Offset(0, 2),
-                                        ),
-                                      ]
-                                    : null,
-                              ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                topic.label,
-                                style: AppTypography.labelMedium.copyWith(
-                                  color: isSelected
-                                      ? Colors.white
-                                      : AppColors.textSecondary,
-                                  fontWeight: isSelected
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                ),
-                              ),
+                    child: FadeTransition(
+                      opacity: _controlsFade,
+                      child: SlideTransition(
+                        position: _controlsSlide,
+                        child: SizedBox(
+                          height: 40,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.lg,
                             ),
-                          );
-                        },
+                            itemCount: CommunityTopic.values.length,
+                            separatorBuilder: (context, index) =>
+                                const SizedBox(width: AppSpacing.sm),
+                            itemBuilder: (context, index) {
+                              final topic = CommunityTopic.values[index];
+                              final isSelected = _selectedTopic == topic;
+
+                              return InkWell(
+                                onTap: () => _onTopicSelected(topic),
+                                borderRadius: BorderRadius.circular(20),
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 200),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: AppSpacing.md,
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? AppColors.navy
+                                        : AppColors.surface,
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(
+                                      color: isSelected
+                                          ? AppColors.navy
+                                          : AppColors.border,
+                                      width: 1.2,
+                                    ),
+                                    boxShadow: isSelected
+                                        ? [
+                                            BoxShadow(
+                                              color: AppColors.navy.withValues(
+                                                alpha: 0.15,
+                                              ),
+                                              blurRadius: 8,
+                                              offset: const Offset(0, 2),
+                                            ),
+                                          ]
+                                        : null,
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    topic.label,
+                                    style: AppTypography.labelMedium.copyWith(
+                                      color: isSelected
+                                          ? Colors.white
+                                          : AppColors.textSecondary,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -277,9 +361,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            CircularProgressIndicator(
-                              color: AppColors.primary,
-                            ),
+                            CircularProgressIndicator(color: AppColors.primary),
                             SizedBox(height: AppSpacing.md),
                             Text('Loading health journal articles...'),
                           ],
@@ -307,13 +389,19 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                     SliverFillRemaining(
                       hasScrollBody: false,
                       child: Center(
-                        child: AppEmptyState(
-                          icon: Icons.search_off_rounded,
-                          title: 'No Matching Articles',
-                          description:
-                              'We couldn\'t find any articles matching "${_searchQuery.isNotEmpty ? _searchQuery : _selectedTopic.label}".',
-                          actionLabel: 'Reset Filters',
-                          onAction: _clearFilters,
+                        child: FadeTransition(
+                          opacity: _listFade,
+                          child: SlideTransition(
+                            position: _listSlide,
+                            child: AppEmptyState(
+                              icon: Icons.search_off_rounded,
+                              title: 'No Matching Articles',
+                              description:
+                                  'We couldn\'t find any articles matching "${_searchQuery.isNotEmpty ? _searchQuery : _selectedTopic.label}".',
+                              actionLabel: 'Reset Filters',
+                              onAction: _clearFilters,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -325,34 +413,35 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                         horizontal: AppSpacing.lg,
                       ),
                       sliver: SliverList(
-                        delegate: SliverChildBuilderDelegate(
-                          (context, index) {
-                            final article = filteredArticles[index];
-                            return Padding(
-                              padding: const EdgeInsets.only(
-                                bottom: AppSpacing.lg,
-                              ),
-                              child: ArticleCard(
-                                article: article,
-                                onArticleTap: () =>
-                                    _openArticleDetail(article.id),
-                                onCommentTap: () => _openArticleDetail(
-                                  article.id,
-                                  scrollToComments: true,
+                        delegate: SliverChildBuilderDelegate((context, index) {
+                          final article = filteredArticles[index];
+                          return Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: AppSpacing.lg,
+                            ),
+                            child: FadeTransition(
+                              opacity: _listFade,
+                              child: SlideTransition(
+                                position: _listSlide,
+                                child: ArticleCard(
+                                  article: article,
+                                  onArticleTap: () =>
+                                      _openArticleDetail(article.id),
+                                  onCommentTap: () => _openArticleDetail(
+                                    article.id,
+                                    scrollToComments: true,
+                                  ),
                                 ),
                               ),
-                            );
-                          },
-                          childCount: filteredArticles.length,
-                        ),
+                            ),
+                          );
+                        }, childCount: filteredArticles.length),
                       ),
                     ),
                   ],
 
                   // Space above bottom navigation bar
-                  const SliverToBoxAdapter(
-                    child: SizedBox(height: 100.0),
-                  ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 100.0)),
                 ],
               ),
 
@@ -361,10 +450,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                 top: 0,
                 left: 0,
                 right: 0,
-                child: SafeArea(
-                  bottom: false,
-                  child: HomeHeader(),
-                ),
+                child: SafeArea(bottom: false, child: HomeHeader()),
               ),
             ],
           ),

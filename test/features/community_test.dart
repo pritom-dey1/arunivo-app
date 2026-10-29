@@ -35,82 +35,87 @@ void main() {
   }
 
   group('Arunivo Community Health Editorial Experience Tests', () {
-    testWidgets('1. Community feed renders intro, search, topic chips, and articles', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(buildCommunityFeedApp());
-      await tester.pumpAndSettle();
+    testWidgets(
+      '1. Community feed renders intro, search, topic chips, and articles',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(buildCommunityFeedApp());
+        await tester.pumpAndSettle();
 
-      // Check introduction
-      expect(find.text('ARUNIVO COMMUNITY'), findsOneWidget);
-      expect(find.text('Health knowledge, thoughtfully shared.'), findsOneWidget);
-      expect(
-        find.text(
-          'Explore health stories and practical information from doctors and the Arunivo team.',
-        ),
-        findsOneWidget,
-      );
+        // Check introduction
+        expect(find.text('ARUNIVO COMMUNITY'), findsOneWidget);
+        expect(
+          find.text('Health knowledge, thoughtfully shared.'),
+          findsOneWidget,
+        );
+        expect(
+          find.text(
+            'Explore health stories and practical information from doctors and the Arunivo team.',
+          ),
+          findsOneWidget,
+        );
 
-      // Check search bar
-      expect(find.text('Search articles or health topics'), findsOneWidget);
+        // Check search bar
+        expect(find.text('Search articles or health topics'), findsOneWidget);
 
-      // Check topic chips
-      expect(find.text('All'), findsOneWidget);
-      expect(find.text('Everyday wellness'), findsOneWidget);
-      expect(find.text('Nutrition'), findsOneWidget);
+        // Check topic chips
+        expect(find.text('All'), findsOneWidget);
+        expect(find.text('Everyday wellness'), findsOneWidget);
+        expect(find.text('Nutrition'), findsOneWidget);
 
-      // Check first sample article is displayed
-      expect(
-        find.text(
-          'Managing Blood Pressure: Everyday Habits That Help in Changing Weather',
-        ),
-        findsOneWidget,
-      );
-      expect(find.text('Dr. Tanvir Hasan'), findsOneWidget);
-      expect(find.text('4m read'), findsOneWidget);
-      expect(find.text('Read article'), findsWidgets);
-    });
+        // Check first sample article is displayed
+        expect(
+          find.text(
+            'Managing Blood Pressure: Everyday Habits That Help in Changing Weather',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Dr. Tanvir Hasan'), findsOneWidget);
+        expect(find.text('4m read'), findsOneWidget);
+        expect(find.text('Read article'), findsWidgets);
+      },
+    );
 
-    testWidgets('2. Search filters articles and shows empty state when no matches', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(buildCommunityFeedApp());
-      await tester.pumpAndSettle();
+    testWidgets(
+      '2. Search filters articles and shows empty state when no matches',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(buildCommunityFeedApp());
+        await tester.pumpAndSettle();
 
-      final searchField = find.byType(TextField);
-      expect(searchField, findsOneWidget);
+        final searchField = find.byType(TextField);
+        expect(searchField, findsOneWidget);
 
-      // Enter search query that matches 'Blood Pressure'
-      await tester.enterText(searchField, 'Blood Pressure');
-      await tester.pumpAndSettle();
+        // Enter search query that matches 'Blood Pressure'
+        await tester.enterText(searchField, 'Blood Pressure');
+        await tester.pumpAndSettle();
 
-      expect(
-        find.text(
-          'Managing Blood Pressure: Everyday Habits That Help in Changing Weather',
-        ),
-        findsOneWidget,
-      );
-      expect(find.byType(ArticleCard), findsOneWidget);
+        expect(
+          find.text(
+            'Managing Blood Pressure: Everyday Habits That Help in Changing Weather',
+          ),
+          findsOneWidget,
+        );
+        expect(find.byType(ArticleCard), findsOneWidget);
 
-      // Enter query with zero matches
-      await tester.enterText(searchField, 'NonexistentTopic123');
-      await tester.pumpAndSettle();
+        // Enter query with zero matches
+        await tester.enterText(searchField, 'NonexistentTopic123');
+        await tester.pumpAndSettle();
 
-      expect(find.text('No Matching Articles'), findsOneWidget);
-      expect(find.text('Reset Filters'), findsOneWidget);
+        expect(find.text('No Matching Articles'), findsOneWidget);
+        expect(find.text('Reset Filters'), findsOneWidget);
 
-      // Tap Reset Filters
-      await tester.tap(find.text('Reset Filters'));
-      await tester.pumpAndSettle();
+        // Tap Reset Filters
+        await tester.tap(find.text('Reset Filters'));
+        await tester.pumpAndSettle();
 
-      // All articles restored
-      expect(
-        find.text(
-          'Managing Blood Pressure: Everyday Habits That Help in Changing Weather',
-        ),
-        findsOneWidget,
-      );
-    });
+        // All articles restored
+        expect(
+          find.text(
+            'Managing Blood Pressure: Everyday Habits That Help in Changing Weather',
+          ),
+          findsOneWidget,
+        );
+      },
+    );
 
     testWidgets('3. Topic chips filter articles by topic category', (
       WidgetTester tester,
@@ -141,51 +146,61 @@ void main() {
       );
     });
 
-    testWidgets('4. Article detail screen renders full body, takeaway, and disclaimer', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(buildArticleDetailApp(articleId: 'art_bp_habits'));
-      await tester.pumpAndSettle();
+    testWidgets(
+      '4. Article detail screen renders full body, takeaway, and disclaimer',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          buildArticleDetailApp(articleId: 'art_bp_habits'),
+        );
+        await tester.pumpAndSettle();
 
-      // Header title
-      expect(find.text('Arunivo Journal'), findsOneWidget);
+        // Header title
+        expect(find.text('Arunivo Journal'), findsOneWidget);
 
-      // Title & topic
-      expect(find.text('CARDIOLOGY'), findsOneWidget);
-      expect(
-        find.text(
-          'Managing Blood Pressure: Everyday Habits That Help in Changing Weather',
-        ),
-        findsOneWidget,
-      );
+        // Title & topic
+        expect(find.text('CARDIOLOGY'), findsOneWidget);
+        expect(
+          find.text(
+            'Managing Blood Pressure: Everyday Habits That Help in Changing Weather',
+          ),
+          findsOneWidget,
+        );
 
-      // Author details (present in author box and in author's comment)
-      expect(find.text('Dr. Tanvir Hasan'), findsWidgets);
+        // Author details (present in author box and in author's comment)
+        expect(find.text('Dr. Tanvir Hasan'), findsWidgets);
 
-      // Sections
-      expect(find.text('1. Maintain Consistent Fluid Intake'), findsOneWidget);
-      expect(find.text('2. Mindful Dietary Salt Control'), findsOneWidget);
+        // Sections
+        expect(
+          find.text('1. Maintain Consistent Fluid Intake'),
+          findsOneWidget,
+        );
+        expect(find.text('2. Mindful Dietary Salt Control'), findsOneWidget);
 
-      // Key Takeaway box
-      expect(find.text('Key Takeaway'), findsOneWidget);
+        // Key Takeaway box
+        expect(find.text('Key Takeaway'), findsOneWidget);
 
-      // Educational medical disclaimer
-      expect(
-        find.text(
-          'For general health education only. This content is not a substitute for advice from a qualified medical professional.',
-        ),
-        findsOneWidget,
-      );
-    });
+        // Educational medical disclaimer
+        expect(
+          find.text(
+            'For general health education only. This content is not a substitute for advice from a qualified medical professional.',
+          ),
+          findsOneWidget,
+        );
+      },
+    );
 
     testWidgets('5. Like action synchronizes state and count', (
       WidgetTester tester,
     ) async {
       final controller = CommunityStateController();
-      final initialLikes = controller.getArticleById('art_bp_habits')!.likeCount;
+      final initialLikes = controller
+          .getArticleById('art_bp_habits')!
+          .likeCount;
       expect(controller.getArticleById('art_bp_habits')!.isLikedByMe, isFalse);
 
-      await tester.pumpWidget(buildArticleDetailApp(articleId: 'art_bp_habits'));
+      await tester.pumpWidget(
+        buildArticleDetailApp(articleId: 'art_bp_habits'),
+      );
       await tester.pumpAndSettle();
 
       // Find AppBar Like button via tooltip
@@ -198,7 +213,10 @@ void main() {
 
       // Controller and UI updated
       expect(controller.getArticleById('art_bp_habits')!.isLikedByMe, isTrue);
-      expect(controller.getArticleById('art_bp_habits')!.likeCount, initialLikes + 1);
+      expect(
+        controller.getArticleById('art_bp_habits')!.likeCount,
+        initialLikes + 1,
+      );
 
       // Find AppBar Unlike button via tooltip
       final unlikeButton = find.byTooltip('Unlike');
@@ -210,66 +228,74 @@ void main() {
 
       // Count restored
       expect(controller.getArticleById('art_bp_habits')!.isLikedByMe, isFalse);
-      expect(controller.getArticleById('art_bp_habits')!.likeCount, initialLikes);
+      expect(
+        controller.getArticleById('art_bp_habits')!.likeCount,
+        initialLikes,
+      );
     });
 
-    testWidgets('6. Comment composer adds new comment and validates empty submission', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(buildArticleDetailApp(articleId: 'art_bp_habits'));
-      await tester.pumpAndSettle();
+    testWidgets(
+      '6. Comment composer adds new comment and validates empty submission',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          buildArticleDetailApp(articleId: 'art_bp_habits'),
+        );
+        await tester.pumpAndSettle();
 
-      // Scroll down to the comment composer
-      final postButton = find.text('Post Comment');
-      await tester.scrollUntilVisible(
-        postButton,
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pumpAndSettle();
+        // Scroll down to the comment composer
+        final postButton = find.text('Post Comment');
+        await tester.scrollUntilVisible(
+          postButton,
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
 
-      expect(postButton, findsOneWidget);
+        expect(postButton, findsOneWidget);
 
-      // Tap 'Post Comment' with empty text field
-      await tester.tap(postButton);
-      await tester.pumpAndSettle();
+        // Tap 'Post Comment' with empty text field
+        await tester.tap(postButton);
+        await tester.pumpAndSettle();
 
-      // Verify validation message
-      expect(
-        find.text('Please write a comment before submitting.'),
-        findsOneWidget,
-      );
+        // Verify validation message
+        expect(
+          find.text('Please write a comment before submitting.'),
+          findsOneWidget,
+        );
 
-      // Enter valid comment text
-      final commentField = find.widgetWithText(
-        TextField,
-        'Share a respectful reflection or general question...',
-      );
-      expect(commentField, findsOneWidget);
+        // Enter valid comment text
+        final commentField = find.widgetWithText(
+          TextField,
+          'Share a respectful reflection or general question...',
+        );
+        expect(commentField, findsOneWidget);
 
-      await tester.enterText(
-        commentField,
-        'Very helpful article on hydration and blood pressure.',
-      );
-      await tester.pumpAndSettle();
+        await tester.enterText(
+          commentField,
+          'Very helpful article on hydration and blood pressure.',
+        );
+        await tester.pumpAndSettle();
 
-      // Submit comment
-      await tester.tap(postButton);
-      await tester.pumpAndSettle();
+        // Submit comment
+        await tester.tap(postButton);
+        await tester.pumpAndSettle();
 
-      // Verify new comment is displayed and count updated from 3 to 4
-      expect(find.text('Reader Reflections (4)'), findsOneWidget);
-      expect(
-        find.text('Very helpful article on hydration and blood pressure.'),
-        findsOneWidget,
-      );
-      expect(find.text('Reader (Demo)'), findsOneWidget);
-    });
+        // Verify new comment is displayed and count updated from 3 to 4
+        expect(find.text('Reader Reflections (4)'), findsOneWidget);
+        expect(
+          find.text('Very helpful article on hydration and blood pressure.'),
+          findsOneWidget,
+        );
+        expect(find.text('Reader (Demo)'), findsOneWidget);
+      },
+    );
 
     testWidgets('7. Share sheet opens with copy options', (
       WidgetTester tester,
     ) async {
-      await tester.pumpWidget(buildArticleDetailApp(articleId: 'art_bp_habits'));
+      await tester.pumpWidget(
+        buildArticleDetailApp(articleId: 'art_bp_habits'),
+      );
       await tester.pumpAndSettle();
 
       // Tap share action in AppBar
@@ -293,43 +319,46 @@ void main() {
       expect(find.byType(CommunityShareSheet), findsNothing);
     });
 
-    testWidgets('8. Report comment sheet allows submitting demo moderation report', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(buildArticleDetailApp(articleId: 'art_bp_habits'));
-      await tester.pumpAndSettle();
+    testWidgets(
+      '8. Report comment sheet allows submitting demo moderation report',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          buildArticleDetailApp(articleId: 'art_bp_habits'),
+        );
+        await tester.pumpAndSettle();
 
-      // Scroll to comments section
-      final reportButtons = find.byTooltip('Report comment');
-      await tester.scrollUntilVisible(
-        reportButtons.first,
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pumpAndSettle();
+        // Scroll to comments section
+        final reportButtons = find.byTooltip('Report comment');
+        await tester.scrollUntilVisible(
+          reportButtons.first,
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
 
-      // Tap report on first comment
-      await tester.tap(reportButtons.first);
-      await tester.pumpAndSettle();
+        // Tap report on first comment
+        await tester.tap(reportButtons.first);
+        await tester.pumpAndSettle();
 
-      // Verify ReportCommentSheet is shown
-      expect(find.byType(ReportCommentSheet), findsOneWidget);
-      expect(find.text('Report Comment'), findsOneWidget);
-      expect(
-        find.text('Inaccurate or unverified medical claim'),
-        findsOneWidget,
-      );
+        // Verify ReportCommentSheet is shown
+        expect(find.byType(ReportCommentSheet), findsOneWidget);
+        expect(find.text('Report Comment'), findsOneWidget);
+        expect(
+          find.text('Inaccurate or unverified medical claim'),
+          findsOneWidget,
+        );
 
-      // Tap submit report
-      final submitReportBtn = find.text('Submit Demo Report');
-      expect(submitReportBtn, findsOneWidget);
+        // Tap submit report
+        final submitReportBtn = find.text('Submit Demo Report');
+        expect(submitReportBtn, findsOneWidget);
 
-      await tester.tap(submitReportBtn);
-      await tester.pumpAndSettle();
+        await tester.tap(submitReportBtn);
+        await tester.pumpAndSettle();
 
-      // Verify report was recorded in controller and sheet dismissed
-      expect(find.byType(ReportCommentSheet), findsNothing);
-      expect(CommunityStateController().reportedComments.length, 1);
-    });
+        // Verify report was recorded in controller and sheet dismissed
+        expect(find.byType(ReportCommentSheet), findsNothing);
+        expect(CommunityStateController().reportedComments.length, 1);
+      },
+    );
   });
 }

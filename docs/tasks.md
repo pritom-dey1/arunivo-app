@@ -27,6 +27,7 @@
 - [x] **Task 2.5**: Implement `PatientDashboardScreen` accessible via top header profile avatar, hosting Appointments, Prescriptions, Donor profile, and Settings.
 - [x] **Task 2.6**: Complete widget test coverage in `test/features/doctors_test.dart` and `test/features/home_test.dart`.
 - [x] **Task 2.7**: Replace Community placeholder with interactive health-content editorial reading experience (`CommunityFeedScreen`, `ArticleDetailScreen`, `ArticleCard`, `CommunityShareSheet`, `ReportCommentSheet`, `CommunityStateController`) under owner-approved ADR-08. Unit/widget test coverage in `test/features/community_test.dart`.
+- [x] **Task 2.8**: Implement premium Patient Dashboard experience with contextual 5-destination bottom navigation bar (`Appointments`, `Prescriptions`, `Blood requests`, `Donor profile`, `Settings`) under owner-approved ADR-09. Features top-left "Return to Arunivo Home" action, default Appointments tab, state preservation via `IndexedStack`, detailed appointment and prescription preview modals, and state reuse with `BloodStateController` and `AppointmentsStateController`. Verified with 10 automated test cases in `test/features/dashboard_test.dart`.
 
 ---
 

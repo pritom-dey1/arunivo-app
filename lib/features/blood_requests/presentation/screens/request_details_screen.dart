@@ -417,12 +417,14 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
                         color: AppColors.onSuccessContainer,
                       ),
                       const SizedBox(width: 6),
-                      Text(
-                        'Requester Contact: ${request.contactName} (${request.relationshipToPatient ?? 'Attendant'})',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.onSuccessContainer,
+                      Expanded(
+                        child: Text(
+                          'Requester Contact: ${request.contactName} (${request.relationshipToPatient ?? 'Attendant'})',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.onSuccessContainer,
+                          ),
                         ),
                       ),
                     ],

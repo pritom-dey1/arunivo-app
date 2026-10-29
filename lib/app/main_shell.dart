@@ -24,15 +24,21 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   late int _currentIndex;
+  int _previousIndex = 0;
 
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+    _previousIndex = widget.initialIndex;
   }
 
   void _onTabSelected(int index) {
-    setState(() => _currentIndex = index);
+    if (index == _currentIndex) return;
+    setState(() {
+      _previousIndex = _currentIndex;
+      _currentIndex = index;
+    });
   }
 
   @override
@@ -55,14 +61,30 @@ class _MainShellState extends State<MainShell> {
         switchInCurve: Curves.easeOutCubic,
         switchOutCurve: Curves.easeInCubic,
         transitionBuilder: (child, animation) {
-          final isOutgoing = (child.key as ValueKey<int>?)?.value != _currentIndex;
+          final childIndex =
+              (child.key as ValueKey<int>?)?.value ?? _currentIndex;
+          final isEntering = childIndex == _currentIndex;
+          final isMovingForward = _currentIndex >= _previousIndex;
+
+          final double slideOffset = isMovingForward ? 0.16 : -0.16;
+          final Offset beginOffset = isEntering
+              ? Offset(slideOffset, 0.0)
+              : Offset(-slideOffset, 0.0);
+
           return FadeTransition(
-            opacity: animation,
+            opacity: CurvedAnimation(
+              parent: animation,
+              curve: isEntering ? Curves.easeOut : Curves.easeIn,
+            ),
             child: SlideTransition(
-              position: Tween<Offset>(
-                begin: isOutgoing ? const Offset(-0.03, 0.0) : const Offset(0.03, 0.0),
-                end: Offset.zero,
-              ).animate(animation),
+              position: Tween<Offset>(begin: beginOffset, end: Offset.zero)
+                  .animate(
+                    CurvedAnimation(
+                      parent: animation,
+                      curve: Curves.easeOutCubic,
+                      reverseCurve: Curves.easeInCubic,
+                    ),
+                  ),
               child: child,
             ),
           );

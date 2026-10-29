@@ -16,7 +16,10 @@ class DoctorBookingSheet extends StatefulWidget {
 
   const DoctorBookingSheet({super.key, required this.doctor});
 
-  static Future<void> show(BuildContext context, {required DoctorModel doctor}) {
+  static Future<void> show(
+    BuildContext context, {
+    required DoctorModel doctor,
+  }) {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -48,10 +51,28 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
 
   late final List<DateTime> _quickDates;
 
-  static const List<String> _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  static const List<String> _weekdays = [
+    'Mon',
+    'Tue',
+    'Wed',
+    'Thu',
+    'Fri',
+    'Sat',
+    'Sun',
+  ];
   static const List<String> _months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
 
   final List<String> _availableTimes = const [
@@ -76,7 +97,10 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
     super.initState();
     final now = DateTime.now();
     _selectedDateTime = DateTime(now.year, now.month, now.day);
-    _quickDates = List.generate(14, (i) => DateTime(now.year, now.month, now.day).add(Duration(days: i)));
+    _quickDates = List.generate(
+      14,
+      (i) => DateTime(now.year, now.month, now.day).add(Duration(days: i)),
+    );
     _selectedTime = _availableTimes[4]; // 06:30 PM
   }
 
@@ -88,11 +112,15 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
 
   String _formatWeekday(DateTime date) {
     final now = DateTime.now();
-    if (date.year == now.year && date.month == now.month && date.day == now.day) {
+    if (date.year == now.year &&
+        date.month == now.month &&
+        date.day == now.day) {
       return 'Today';
     }
     final tomorrow = now.add(const Duration(days: 1));
-    if (date.year == tomorrow.year && date.month == tomorrow.month && date.day == tomorrow.day) {
+    if (date.year == tomorrow.year &&
+        date.month == tomorrow.month &&
+        date.day == tomorrow.day) {
       return 'Tmrw';
     }
     return _weekdays[date.weekday - 1];
@@ -106,11 +134,15 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
     final now = DateTime.now();
     final dayStr = date.day.toString().padLeft(2, '0');
     final monthStr = _formatMonth(date);
-    if (date.year == now.year && date.month == now.month && date.day == now.day) {
+    if (date.year == now.year &&
+        date.month == now.month &&
+        date.day == now.day) {
       return 'Today, $dayStr $monthStr ${date.year}';
     }
     final tomorrow = now.add(const Duration(days: 1));
-    if (date.year == tomorrow.year && date.month == tomorrow.month && date.day == tomorrow.day) {
+    if (date.year == tomorrow.year &&
+        date.month == tomorrow.month &&
+        date.day == tomorrow.day) {
       return 'Tomorrow, $dayStr $monthStr ${date.year}';
     }
     final weekday = _weekdays[date.weekday - 1];
@@ -122,7 +154,9 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
     final today = DateTime(now.year, now.month, now.day);
     final picked = await showDatePicker(
       context: context,
-      initialDate: _selectedDateTime.isBefore(today) ? today : _selectedDateTime,
+      initialDate: _selectedDateTime.isBefore(today)
+          ? today
+          : _selectedDateTime,
       firstDate: today,
       lastDate: today.add(const Duration(days: 90)),
       builder: (context, child) {
@@ -257,7 +291,10 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
               ],
             ),
             IconButton(
-              icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
+              icon: const Icon(
+                Icons.close_rounded,
+                color: AppColors.textSecondary,
+              ),
               tooltip: 'Close',
               onPressed: () => Navigator.pop(context),
             ),
@@ -352,11 +389,17 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
           children: [
             Row(
               children: [
-                const Icon(Icons.calendar_today_rounded, size: 15, color: AppColors.primary),
+                const Icon(
+                  Icons.calendar_today_rounded,
+                  size: 15,
+                  color: AppColors.primary,
+                ),
                 const SizedBox(width: 6),
                 Text(
                   'Select Date',
-                  style: AppTypography.titleSmall.copyWith(fontWeight: FontWeight.w700),
+                  style: AppTypography.titleSmall.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ],
             ),
@@ -372,7 +415,11 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.edit_calendar_rounded, size: 14, color: AppColors.primary),
+                    const Icon(
+                      Icons.edit_calendar_rounded,
+                      size: 14,
+                      color: AppColors.primary,
+                    ),
                     const SizedBox(width: 4),
                     Text(
                       'Calendar Picker',
@@ -409,7 +456,10 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
                     decoration: BoxDecoration(
                       color: AppColors.surfaceVariant,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppColors.borderLight, width: 1.2),
+                      border: Border.all(
+                        color: AppColors.borderLight,
+                        width: 1.2,
+                      ),
                     ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -435,7 +485,8 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
               }
 
               final date = _quickDates[index];
-              final isSelected = date.year == _selectedDateTime.year &&
+              final isSelected =
+                  date.year == _selectedDateTime.year &&
                   date.month == _selectedDateTime.month &&
                   date.day == _selectedDateTime.day;
 
@@ -449,7 +500,9 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
                     color: isSelected ? AppColors.primary : Colors.white,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
-                      color: isSelected ? AppColors.primary : AppColors.borderLight,
+                      color: isSelected
+                          ? AppColors.primary
+                          : AppColors.borderLight,
                       width: 1.2,
                     ),
                     boxShadow: isSelected
@@ -469,7 +522,9 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
                         _formatWeekday(date),
                         style: TextStyle(
                           fontSize: 10,
-                          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                          fontWeight: isSelected
+                              ? FontWeight.w700
+                              : FontWeight.w600,
                           color: isSelected
                               ? Colors.white.withValues(alpha: 0.9)
                               : AppColors.textMuted,
@@ -489,7 +544,9 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
                         _formatMonth(date),
                         style: TextStyle(
                           fontSize: 10,
-                          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                          fontWeight: isSelected
+                              ? FontWeight.w600
+                              : FontWeight.w500,
                           color: isSelected
                               ? Colors.white.withValues(alpha: 0.9)
                               : AppColors.textSecondary,
@@ -508,11 +565,17 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
         // 2. Time slot selection
         Row(
           children: [
-            const Icon(Icons.access_time_rounded, size: 15, color: AppColors.primary),
+            const Icon(
+              Icons.access_time_rounded,
+              size: 15,
+              color: AppColors.primary,
+            ),
             const SizedBox(width: 6),
             Text(
               'Available Online Slots',
-              style: AppTypography.titleSmall.copyWith(fontWeight: FontWeight.w700),
+              style: AppTypography.titleSmall.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ],
         ),
@@ -543,7 +606,9 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
                   color: isSelected ? AppColors.primary : Colors.white,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: isSelected ? AppColors.primary : AppColors.borderLight,
+                    color: isSelected
+                        ? AppColors.primary
+                        : AppColors.borderLight,
                     width: 1.2,
                   ),
                   boxShadow: isSelected
@@ -572,7 +637,9 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
                       time,
                       style: TextStyle(
                         fontSize: 12,
-                        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                        fontWeight: isSelected
+                            ? FontWeight.w700
+                            : FontWeight.w600,
                         color: isSelected ? Colors.white : AppColors.navy,
                       ),
                     ),
@@ -588,11 +655,17 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
         // 3. Symptoms input field
         Row(
           children: [
-            const Icon(Icons.edit_note_rounded, size: 18, color: AppColors.primary),
+            const Icon(
+              Icons.edit_note_rounded,
+              size: 18,
+              color: AppColors.primary,
+            ),
             const SizedBox(width: 6),
             Text(
               'Symptoms or Reason for Consultation',
-              style: AppTypography.titleSmall.copyWith(fontWeight: FontWeight.w700),
+              style: AppTypography.titleSmall.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ],
         ),
@@ -603,7 +676,10 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
           style: AppTypography.bodyMedium,
           decoration: InputDecoration(
             hintText: 'Describe your symptoms or concerns (e.g., persistent fever, headache, routine follow-up)...',
-            hintStyle: AppTypography.bodySmall.copyWith(color: AppColors.textMuted, fontSize: 12),
+            hintStyle: AppTypography.bodySmall.copyWith(
+              color: AppColors.textMuted,
+              fontSize: 12,
+            ),
             filled: true,
             fillColor: AppColors.surfaceVariant.withValues(alpha: 0.5),
             contentPadding: const EdgeInsets.all(AppSpacing.md),
@@ -617,7 +693,10 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+              borderSide: const BorderSide(
+                color: AppColors.primary,
+                width: 1.5,
+              ),
             ),
           ),
         ),
@@ -671,7 +750,11 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
                   color: AppColors.surfaceVariant,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.arrow_back_rounded, size: 18, color: AppColors.navy),
+                child: const Icon(
+                  Icons.arrow_back_rounded,
+                  size: 18,
+                  color: AppColors.navy,
+                ),
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
@@ -703,7 +786,10 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.primaryContainer,
                       borderRadius: BorderRadius.circular(10),
@@ -728,7 +814,8 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
               _buildSummaryRow(
                 icon: Icons.calendar_today_rounded,
                 label: 'Schedule',
-                value: '${_formatFullDate(_selectedDateTime)} at $_selectedTime',
+                value:
+                    '${_formatFullDate(_selectedDateTime)} at $_selectedTime',
               ),
               const SizedBox(height: 4),
               _buildSummaryRow(
@@ -742,7 +829,10 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('Total Fee Payable', style: AppTypography.bodyMedium),
+                  const Text(
+                    'Total Fee Payable',
+                    style: AppTypography.bodyMedium,
+                  ),
                   Text(
                     '৳${widget.doctor.consultationFee}',
                     style: AppTypography.titleLarge.copyWith(
@@ -808,7 +898,11 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
           ),
           child: Row(
             children: [
-              const Icon(Icons.verified_user_outlined, size: 18, color: AppColors.secondaryDark),
+              const Icon(
+                Icons.verified_user_outlined,
+                size: 18,
+                color: AppColors.secondaryDark,
+              ),
               const SizedBox(width: AppSpacing.xs),
               Expanded(
                 child: Text(
@@ -840,7 +934,10 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
           decoration: BoxDecoration(
             color: AppColors.successContainer,
             shape: BoxShape.circle,
-            border: Border.all(color: AppColors.success.withValues(alpha: 0.3), width: 2),
+            border: Border.all(
+              color: AppColors.success.withValues(alpha: 0.3),
+              width: 2,
+            ),
           ),
           child: const Center(
             child: Icon(
@@ -882,13 +979,15 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
               _buildSummaryRow(
                 icon: Icons.access_time_rounded,
                 label: 'Scheduled',
-                value: '${_formatFullDate(_selectedDateTime)} at $_selectedTime',
+                value:
+                    '${_formatFullDate(_selectedDateTime)} at $_selectedTime',
               ),
               const SizedBox(height: 6),
               _buildSummaryRow(
                 icon: Icons.payment_rounded,
                 label: 'Paid via',
-                value: '$_selectedPaymentMethod (৳${widget.doctor.consultationFee})',
+                value:
+                    '$_selectedPaymentMethod (৳${widget.doctor.consultationFee})',
               ),
             ],
           ),
@@ -914,7 +1013,12 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
     switch (_currentStep) {
       case BookingStep.form:
         return Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.xs, AppSpacing.xl, AppSpacing.md),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.xl,
+            AppSpacing.xs,
+            AppSpacing.xl,
+            AppSpacing.md,
+          ),
           child: SizedBox(
             width: double.infinity,
             height: 48,
@@ -950,7 +1054,12 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
 
       case BookingStep.payment:
         return Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.xs, AppSpacing.xl, AppSpacing.md),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.xl,
+            AppSpacing.xs,
+            AppSpacing.xl,
+            AppSpacing.md,
+          ),
           child: SizedBox(
             width: double.infinity,
             height: 48,
@@ -986,7 +1095,12 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
 
       case BookingStep.success:
         return Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.xs, AppSpacing.xl, AppSpacing.md),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.xl,
+            AppSpacing.xs,
+            AppSpacing.xl,
+            AppSpacing.md,
+          ),
           child: SizedBox(
             width: double.infinity,
             height: 48,
@@ -1010,7 +1124,10 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
                   borderRadius: BorderRadius.circular(16),
                 ),
               ),
-              child: const Text('Done', style: TextStyle(fontWeight: FontWeight.w700)),
+              child: const Text(
+                'Done',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
             ),
           ),
         );
@@ -1030,7 +1147,10 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
       borderRadius: BorderRadius.circular(14),
       onTap: () => setState(() => _selectedPaymentMethod = id),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 10),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: 10,
+        ),
         decoration: BoxDecoration(
           color: isSelected ? brandColor.withValues(alpha: 0.05) : Colors.white,
           borderRadius: BorderRadius.circular(14),
@@ -1073,7 +1193,9 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
               ),
             ),
             Icon(
-              isSelected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+              isSelected
+                  ? Icons.radio_button_checked_rounded
+                  : Icons.radio_button_off_rounded,
               color: isSelected ? brandColor : AppColors.border,
               size: 18,
             ),
@@ -1095,7 +1217,10 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
         const SizedBox(width: 8),
         Text(
           '$label: ',
-          style: AppTypography.bodySmall.copyWith(color: AppColors.textSecondary, fontSize: 12),
+          style: AppTypography.bodySmall.copyWith(
+            color: AppColors.textSecondary,
+            fontSize: 12,
+          ),
         ),
         Expanded(
           child: Text(

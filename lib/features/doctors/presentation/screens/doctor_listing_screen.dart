@@ -64,7 +64,6 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
   late final Animation<double> _listFade;
   late final Animation<Offset> _listSlide;
 
-
   @override
   void initState() {
     super.initState();
@@ -108,8 +107,8 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
       parent: _entranceController,
       curve: const Interval(0.40, 1.0, curve: Curves.easeOut),
     );
-    _listSlide =
-        Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero).animate(
+    _listSlide = Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero)
+        .animate(
           CurvedAnimation(
             parent: _entranceController,
             curve: const Interval(0.40, 1.0, curve: Curves.easeOutCubic),
@@ -201,8 +200,12 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
         break;
       case DoctorSortOption.earliestSlot:
         list.sort((a, b) {
-          final aToday = a.nextAvailable.contains('Today') ? 0 : (a.nextAvailable.contains('Tomorrow') ? 1 : 2);
-          final bToday = b.nextAvailable.contains('Today') ? 0 : (b.nextAvailable.contains('Tomorrow') ? 1 : 2);
+          final aToday = a.nextAvailable.contains('Today')
+              ? 0
+              : (a.nextAvailable.contains('Tomorrow') ? 1 : 2);
+          final bToday = b.nextAvailable.contains('Today')
+              ? 0
+              : (b.nextAvailable.contains('Tomorrow') ? 1 : 2);
           if (aToday != bToday) return aToday.compareTo(bToday);
           return a.consultationFee.compareTo(b.consultationFee);
         });
@@ -229,7 +232,6 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
       _searchQuery = '';
     });
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -262,7 +264,9 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
                   // 1. Compact Hero Introduction Card
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.lg,
+                      ),
                       child: FadeTransition(
                         opacity: _heroFade,
                         child: SlideTransition(
@@ -295,7 +299,9 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
                   // 3. Results Header with dynamic count and sort control
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.lg,
+                      ),
                       child: FadeTransition(
                         opacity: _listFade,
                         child: SlideTransition(
@@ -319,8 +325,7 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
                         child: AppEmptyState(
                           icon: Icons.person_search_rounded,
                           title: 'No Doctors Found',
-                          description:
-                              'We couldn\'t find any verified doctors matching your current filters. Try resetting filters or searching for another specialty.',
+                          description: 'We couldn\'t find any verified doctors matching your current filters. Try resetting filters or searching for another specialty.',
                           actionLabel: 'Reset Filters',
                           onAction: _clearAllFilters,
                         ),
@@ -335,33 +340,32 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
                         100.0,
                       ),
                       sliver: SliverList(
-                        delegate: SliverChildBuilderDelegate(
-                          (context, index) {
-                            final doctor = doctors[index];
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                              child: FadeTransition(
-                                opacity: _listFade,
-                                child: SlideTransition(
-                                  position: _listSlide,
-                                  child: DoctorCard(
-                                    doctor: doctor,
-                                    onTap: () {
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (context) =>
-                                              DoctorProfileScreen(doctor: doctor),
-                                        ),
-                                      );
-                                    },
-                                  ),
+                        delegate: SliverChildBuilderDelegate((context, index) {
+                          final doctor = doctors[index];
+                          return Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: AppSpacing.md,
+                            ),
+                            child: FadeTransition(
+                              opacity: _listFade,
+                              child: SlideTransition(
+                                position: _listSlide,
+                                child: DoctorCard(
+                                  doctor: doctor,
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            DoctorProfileScreen(doctor: doctor),
+                                      ),
+                                    );
+                                  },
                                 ),
                               ),
-                            );
-                          },
-                          childCount: doctors.length,
-                        ),
+                            ),
+                          );
+                        }, childCount: doctors.length),
                       ),
                     ),
                 ],
@@ -372,10 +376,7 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
                 top: 0,
                 left: 0,
                 right: 0,
-                child: SafeArea(
-                  bottom: false,
-                  child: const HomeHeader(),
-                ),
+                child: SafeArea(bottom: false, child: const HomeHeader()),
               ),
             ],
           ),
@@ -390,10 +391,7 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: AppColors.borderLight,
-          width: 1.2,
-        ),
+        border: Border.all(color: AppColors.borderLight, width: 1.2),
         boxShadow: [
           BoxShadow(
             color: const Color(0xFF0F172A).withValues(alpha: 0.03),
@@ -524,10 +522,7 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.85),
             shape: BoxShape.circle,
-            border: Border.all(
-              color: Colors.white,
-              width: 1.5,
-            ),
+            border: Border.all(color: Colors.white, width: 1.5),
           ),
           child: const Center(
             child: Icon(
@@ -579,14 +574,12 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
                             : Colors.white,
                         borderRadius: BorderRadius.circular(16),
                         border: _filters.hasActiveFilters
-                            ? Border.all(
-                                color: AppColors.primary,
-                                width: 1.2,
-                              )
+                            ? Border.all(color: AppColors.primary, width: 1.2)
                             : null,
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+                            color: const Color(0xFF0F172A)
+                                .withValues(alpha: 0.03),
                             blurRadius: 10,
                             offset: const Offset(0, 2),
                           ),
@@ -660,7 +653,9 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
                   _buildRemovableTag(
                     label: _filters.availability!,
                     onRemove: () => setState(
-                      () => _filters = _filters.copyWith(availability: () => null),
+                      () => _filters = _filters.copyWith(
+                        availability: () => null,
+                      ),
                     ),
                   ),
                 ActionChip(
@@ -678,7 +673,10 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
                     borderRadius: BorderRadius.circular(14),
                     side: BorderSide.none,
                   ),
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
                 ),
               ],
             ),
@@ -734,49 +732,51 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         // Section Title + Result count + Disclaimer
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Text(
-                  'Explore doctors',
-                  style: AppTypography.titleMedium.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.navy,
-                    letterSpacing: -0.2,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryContainer,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    '$count',
-                    style: AppTypography.labelSmall.copyWith(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 11,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    'Explore doctors',
+                    style: AppTypography.titleMedium.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.navy,
+                      letterSpacing: -0.2,
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 2),
-            Text(
-              'Demo data — not real doctor listings.',
-              style: AppTypography.labelSmall.copyWith(
-                color: AppColors.textMuted,
-                fontSize: 10.5,
+                  const SizedBox(width: AppSpacing.xs),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryContainer,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '$count',
+                      style: AppTypography.labelSmall.copyWith(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
+              const SizedBox(height: 2),
+              Text(
+                'Demo data — not real doctor listings.',
+                style: AppTypography.labelSmall.copyWith(
+                  color: AppColors.textMuted,
+                  fontSize: 10.5,
+                ),
+              ),
+            ],
+          ),
         ),
 
         // Compact Sort Control
@@ -797,7 +797,9 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
                     opt.label,
                     style: TextStyle(
                       fontSize: 13,
-                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                      fontWeight: isSelected
+                          ? FontWeight.w700
+                          : FontWeight.w500,
                       color: isSelected ? AppColors.primary : AppColors.navy,
                     ),
                   ),

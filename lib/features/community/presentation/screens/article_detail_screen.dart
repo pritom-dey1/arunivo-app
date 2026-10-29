@@ -150,7 +150,9 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                 onPressed: () => Navigator.of(context).pop(),
                 style: ElevatedButton.styleFrom(
                   minimumSize: const Size(0, 44),
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.lg,
+                  ),
                 ),
                 child: const Text('Back to Community'),
               ),
@@ -168,10 +170,7 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
         elevation: 0,
         scrolledUnderElevation: 1,
         leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_rounded,
-            color: AppColors.navy,
-          ),
+          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.navy),
           tooltip: 'Back to Community',
           onPressed: () => Navigator.of(context).pop(),
         ),
@@ -188,9 +187,7 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
               article.isLikedByMe
                   ? Icons.favorite_rounded
                   : Icons.favorite_border_rounded,
-              color: article.isLikedByMe
-                  ? AppColors.bloodRed
-                  : AppColors.navy,
+              color: article.isLikedByMe ? AppColors.bloodRed : AppColors.navy,
             ),
             tooltip: article.isLikedByMe ? 'Unlike' : 'Like',
             onPressed: () => _controller.toggleLike(article.id),
@@ -666,8 +663,9 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                         padding: const EdgeInsets.all(AppSpacing.md),
                         decoration: BoxDecoration(
                           color: AppColors.surface,
-                          borderRadius:
-                              BorderRadius.circular(AppSpacing.radiusLg),
+                          borderRadius: BorderRadius.circular(
+                            AppSpacing.radiusLg,
+                          ),
                           border: Border.all(
                             color: _commentError != null
                                 ? AppColors.error
@@ -685,8 +683,7 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                                 color: AppColors.textPrimary,
                               ),
                               decoration: InputDecoration(
-                                hintText:
-                                    'Share a respectful reflection or general question...',
+                                hintText: 'Share a respectful reflection or general question...',
                                 hintStyle: AppTypography.bodyMedium.copyWith(
                                   color: AppColors.textMuted,
                                 ),
@@ -700,8 +697,9 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                             ),
                             if (_commentError != null) ...[
                               Padding(
-                                padding:
-                                    const EdgeInsets.only(bottom: AppSpacing.xs),
+                                padding: const EdgeInsets.only(
+                                  bottom: AppSpacing.xs,
+                                ),
                                 child: Text(
                                   _commentError!,
                                   style: AppTypography.bodySmall.copyWith(
@@ -725,7 +723,10 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                                   onPressed: _isSubmittingComment
                                       ? null
                                       : () => _handleCommentSubmit(article.id),
-                                  icon: const Icon(Icons.send_rounded, size: 15),
+                                  icon: const Icon(
+                                    Icons.send_rounded,
+                                    size: 15,
+                                  ),
                                   label: const Text('Post Comment'),
                                   style: ElevatedButton.styleFrom(
                                     minimumSize: const Size(0, 40),
@@ -754,8 +755,9 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: AppColors.surface,
-                            borderRadius:
-                                BorderRadius.circular(AppSpacing.radiusMd),
+                            borderRadius: BorderRadius.circular(
+                              AppSpacing.radiusMd,
+                            ),
                             border: Border.all(color: AppColors.border),
                           ),
                           child: Column(
@@ -786,13 +788,15 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                       ] else ...[
                         ...article.comments.map((comment) {
                           return Container(
-                            margin:
-                                const EdgeInsets.only(bottom: AppSpacing.md),
+                            margin: const EdgeInsets.only(
+                              bottom: AppSpacing.md,
+                            ),
                             padding: const EdgeInsets.all(AppSpacing.md),
                             decoration: BoxDecoration(
                               color: AppColors.surface,
-                              borderRadius:
-                                  BorderRadius.circular(AppSpacing.radiusMd),
+                              borderRadius: BorderRadius.circular(
+                                AppSpacing.radiusMd,
+                              ),
                               border: Border.all(color: AppColors.border),
                             ),
                             child: Column(
@@ -809,13 +813,13 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                                         comment.authorName.isNotEmpty
                                             ? comment.authorName[0]
                                             : 'R',
-                                        style:
-                                            AppTypography.labelSmall.copyWith(
-                                          fontWeight: FontWeight.w700,
-                                          color: comment.isDoctor
-                                              ? AppColors.primary
-                                              : AppColors.navy,
-                                        ),
+                                        style: AppTypography.labelSmall
+                                            .copyWith(
+                                              fontWeight: FontWeight.w700,
+                                              color: comment.isDoctor
+                                                  ? AppColors.primary
+                                                  : AppColors.navy,
+                                            ),
                                       ),
                                     ),
                                     const SizedBox(width: AppSpacing.sm),
@@ -832,9 +836,10 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                                                   style: AppTypography
                                                       .titleSmall
                                                       .copyWith(
-                                                    fontWeight: FontWeight.w700,
-                                                    color: AppColors.navy,
-                                                  ),
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color: AppColors.navy,
+                                                      ),
                                                   overflow:
                                                       TextOverflow.ellipsis,
                                                 ),
@@ -844,26 +849,28 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                                                 Container(
                                                   padding:
                                                       const EdgeInsets.symmetric(
-                                                    horizontal: 5,
-                                                    vertical: 1,
-                                                  ),
+                                                        horizontal: 5,
+                                                        vertical: 1,
+                                                      ),
                                                   decoration: BoxDecoration(
                                                     color: AppColors
                                                         .primaryContainer,
                                                     borderRadius:
                                                         BorderRadius.circular(
-                                                            4),
+                                                          4,
+                                                        ),
                                                   ),
                                                   child: Text(
                                                     'Doctor Contributor',
                                                     style: AppTypography
                                                         .bodySmall
                                                         .copyWith(
-                                                      fontSize: 10,
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                      color: AppColors.primary,
-                                                    ),
+                                                          fontSize: 10,
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                          color:
+                                                              AppColors.primary,
+                                                        ),
                                                   ),
                                                 ),
                                               ],
@@ -873,9 +880,9 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                                             comment.timestamp,
                                             style: AppTypography.bodySmall
                                                 .copyWith(
-                                              color: AppColors.textMuted,
-                                              fontSize: 11,
-                                            ),
+                                                  color: AppColors.textMuted,
+                                                  fontSize: 11,
+                                                ),
                                           ),
                                         ],
                                       ),
