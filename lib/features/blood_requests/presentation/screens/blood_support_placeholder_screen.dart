@@ -207,6 +207,65 @@ class _BloodSupportScreenState extends State<BloodSupportScreen>
           constraints: const BoxConstraints(maxWidth: 600),
           child: Stack(
             children: [
+              // Ambient atmospheric glowing background orbs for frosted glass refraction
+              Positioned(
+                top: 40,
+                right: -60,
+                child: IgnorePointer(
+                  child: Container(
+                    width: 260,
+                    height: 260,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          AppColors.bloodRed.withValues(alpha: 0.12),
+                          AppColors.bloodRed.withValues(alpha: 0.0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 420,
+                left: -70,
+                child: IgnorePointer(
+                  child: Container(
+                    width: 280,
+                    height: 280,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          AppColors.primary.withValues(alpha: 0.10),
+                          AppColors.primary.withValues(alpha: 0.0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: 120,
+                right: -50,
+                child: IgnorePointer(
+                  child: Container(
+                    width: 240,
+                    height: 240,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          const Color(0xFF0D9488).withValues(alpha: 0.08),
+                          const Color(0xFF0D9488).withValues(alpha: 0.0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
               // Scrollable Main Content with hidden scrollbar for a seamless look
               Theme(
                 data: Theme.of(context).copyWith(
