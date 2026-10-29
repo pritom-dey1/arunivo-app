@@ -39,6 +39,13 @@ void main() {
     );
   }
 
+  Finder findNavTab(String label) {
+    return find.descendant(
+      of: find.byType(DashboardBottomNavBar),
+      matching: find.text(label),
+    );
+  }
+
   group('Patient Dashboard Contextual Navigation & Experience Tests', () {
     testWidgets(
       '1. Main shell uses 4 destinations; Profile avatar enters Dashboard',
@@ -80,25 +87,14 @@ void main() {
         await tester.pumpAndSettle();
 
         // Exactly 4 bottom destinations
-        expect(
-          find.widgetWithText(DashboardBottomNavBar, 'Dashboard'),
-          findsOneWidget,
-        );
-        expect(
-          find.widgetWithText(DashboardBottomNavBar, 'Appointment'),
-          findsOneWidget,
-        );
-        expect(
-          find.widgetWithText(DashboardBottomNavBar, 'Blood'),
-          findsOneWidget,
-        );
-        expect(
-          find.widgetWithText(DashboardBottomNavBar, 'Setting'),
-          findsOneWidget,
-        );
+        expect(findNavTab('Dashboard'), findsOneWidget);
+        expect(findNavTab('Appointment'), findsOneWidget);
+        expect(findNavTab('Blood'), findsOneWidget);
+        expect(findNavTab('Setting'), findsOneWidget);
 
-        // Default landing is Dashboard overview tab
-        expect(find.text('Patient Guest'), findsOneWidget);
+        // Default landing is Dashboard overview tab with clean header
+        expect(find.text('Reze'), findsOneWidget);
+        expect(find.text('Good Morning,'), findsOneWidget);
         expect(find.text('Upcoming Appointment'), findsOneWidget);
         expect(find.text('Voluntary Blood Support'), findsOneWidget);
       },
@@ -115,9 +111,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Switch to Appointment tab
-      await tester.tap(
-        find.widgetWithText(DashboardBottomNavBar, 'Appointment'),
-      );
+      await tester.tap(findNavTab('Appointment'));
       await tester.pumpAndSettle();
 
       expect(find.text('My appointments'), findsOneWidget);
@@ -172,12 +166,10 @@ void main() {
         expect(find.text('My appointments'), findsOneWidget);
 
         // Switch back to Dashboard tab
-        await tester.tap(
-          find.widgetWithText(DashboardBottomNavBar, 'Dashboard'),
-        );
+        await tester.tap(findNavTab('Dashboard'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Patient Guest'), findsOneWidget);
+        expect(find.text('Reze'), findsOneWidget);
       },
     );
 
@@ -192,7 +184,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Switch to Blood tab
-      await tester.tap(find.widgetWithText(DashboardBottomNavBar, 'Blood'));
+      await tester.tap(findNavTab('Blood'));
       await tester.pumpAndSettle();
 
       expect(find.text('My blood requests'), findsOneWidget);
@@ -244,7 +236,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Now State B: Registered profile indicated on overview shortcut
-        expect(find.text('Registered'), findsOneWidget);
+        expect(find.text('Registered'), findsWidgets);
       },
     );
 
@@ -259,7 +251,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Switch to Setting tab
-        await tester.tap(find.widgetWithText(DashboardBottomNavBar, 'Setting'));
+        await tester.tap(findNavTab('Setting'));
         await tester.pumpAndSettle();
 
         expect(find.text('Settings & preferences'), findsOneWidget);
@@ -332,6 +324,7 @@ void main() {
         // Empty upcoming view on Overview Tab
         expect(find.text('No upcoming appointments'), findsOneWidget);
         final findDoctorBtn = find.text('Find Doctor');
+        await tester.ensureVisible(findDoctorBtn);
         await tester.tap(findDoctorBtn);
         await tester.pumpAndSettle();
 
@@ -354,7 +347,7 @@ void main() {
 
       expect(find.byType(PatientDashboardScreen), findsOneWidget);
       expect(find.byType(DashboardBottomNavBar), findsOneWidget);
-      expect(find.text('Patient Guest'), findsOneWidget);
+      expect(find.text('Reze'), findsOneWidget);
     });
   });
 }

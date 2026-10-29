@@ -11,6 +11,9 @@ import '../../../blood_requests/data/models/blood_request_model.dart';
 import '../../../blood_requests/presentation/screens/request_details_screen.dart';
 import '../../../donors/presentation/widgets/donor_onboarding_sheet.dart';
 import '../../../donors/presentation/widgets/donor_profile_sheet.dart';
+import '../widgets/appointment_calendar_strip.dart';
+import '../widgets/glass_summary_card.dart';
+import '../widgets/health_activity_graph_card.dart';
 
 /// Tab 0: Dashboard Overview Landing Screen.
 ///
@@ -88,12 +91,37 @@ class DashboardOverviewTab extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // 1. Patient Profile Summary Card
-                  _buildPatientProfileCard(context),
+                  // 1. Signature Frosted Glass Summary Card
+                  GlassSummaryCard(
+                    upcomingCount: upcomingAppointments.length,
+                    prescriptionsCount:
+                        appointmentsController.prescriptions.length,
+                    isDonor: hasDonor,
+                    onAppointmentsTap: () => onSwitchTab(1),
+                    onBloodTap: () => onSwitchTab(2),
+                  ),
 
                   const SizedBox(height: AppSpacing.lg),
 
-                  // 2. Quick Workspace Care Shortcuts
+                  // 2. Interactive Appointment Calendar Strip
+                  AppointmentCalendarStrip(
+                    appointments: appointments,
+                    onAppointmentTap: (apt) => onSwitchTab(1),
+                    onFindDoctorTap: onFindDoctor,
+                  ),
+
+                  const SizedBox(height: AppSpacing.lg),
+
+                  // 3. Health Activity & Trend Graph Card
+                  HealthActivityGraphCard(
+                    totalAppointments: appointments.length,
+                    totalPrescriptions:
+                        appointmentsController.prescriptions.length,
+                  ),
+
+                  const SizedBox(height: AppSpacing.xl),
+
+                  // 4. Quick Workspace Care Shortcuts
                   _buildCareShortcuts(
                     context,
                     upcomingCount: upcomingAppointments.length,
@@ -184,92 +212,6 @@ class DashboardOverviewTab extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-
-  Widget _buildPatientProfileCard(BuildContext context) {
-    return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      child: Row(
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: AppColors.primary.withValues(alpha: 0.25),
-                width: 2,
-              ),
-            ),
-            child: ClipOval(
-              child: Image.asset(
-                'assets/images/patient_avatar.jpg',
-                width: 52,
-                height: 52,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    color: AppColors.primaryContainer,
-                    alignment: Alignment.center,
-                    child: Text(
-                      'JD',
-                      style: AppTypography.titleMedium.copyWith(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Patient Guest', style: AppTypography.titleMedium),
-                const SizedBox(height: 2),
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.location_on_outlined,
-                      size: 13,
-                      color: AppColors.textSecondary,
-                    ),
-                    const SizedBox(width: AppSpacing.xxs),
-                    Text(
-                      'Bangladesh',
-                      style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.xs,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceVariant,
-                    borderRadius: AppSpacing.roundedSm,
-                  ),
-                  child: Text(
-                    'Prototype Session • UI Demo',
-                    style: AppTypography.labelSmall.copyWith(
-                      color: AppColors.textSecondary,
-                      fontSize: 10,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 

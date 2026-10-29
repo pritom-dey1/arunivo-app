@@ -67,12 +67,7 @@ class _AppointmentsDashboardTabState extends State<AppointmentsDashboardTab> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // 1. Patient Profile Summary Card (reused from overview)
-                  _buildPatientProfileCard(context),
-
-                  const SizedBox(height: AppSpacing.lg),
-
-                  // 2. Quick Care Workspace Shortcuts / Counters
+                  // 1. Quick Care Workspace Shortcuts / Counters
                   _buildCareShortcuts(
                     context,
                     upcomingCount: upcomingList.length,
@@ -137,92 +132,6 @@ class _AppointmentsDashboardTabState extends State<AppointmentsDashboardTab> {
           ),
         );
       },
-    );
-  }
-
-  Widget _buildPatientProfileCard(BuildContext context) {
-    return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      child: Row(
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: AppColors.primary.withValues(alpha: 0.25),
-                width: 2,
-              ),
-            ),
-            child: ClipOval(
-              child: Image.asset(
-                'assets/images/patient_avatar.jpg',
-                width: 52,
-                height: 52,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    color: AppColors.primaryContainer,
-                    alignment: Alignment.center,
-                    child: Text(
-                      'JD',
-                      style: AppTypography.titleMedium.copyWith(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Patient Guest', style: AppTypography.titleMedium),
-                const SizedBox(height: 2),
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.location_on_outlined,
-                      size: 13,
-                      color: AppColors.textSecondary,
-                    ),
-                    const SizedBox(width: AppSpacing.xxs),
-                    Text(
-                      'Bangladesh',
-                      style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.xs,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceVariant,
-                    borderRadius: AppSpacing.roundedSm,
-                  ),
-                  child: Text(
-                    'Prototype Session • UI Demo',
-                    style: AppTypography.labelSmall.copyWith(
-                      color: AppColors.textSecondary,
-                      fontSize: 10,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 

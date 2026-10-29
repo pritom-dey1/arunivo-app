@@ -58,11 +58,8 @@ void main() {
 
         // Verify Patient Dashboard screen is presented
         expect(find.byType(PatientDashboardScreen), findsOneWidget);
-        expect(find.text('Patient Dashboard'), findsOneWidget);
-        expect(find.text('My Appointments'), findsOneWidget);
-        expect(find.text('My Prescriptions'), findsOneWidget);
-        expect(find.text('Donor Profile & Status'), findsOneWidget);
-        expect(find.text('Settings & Privacy'), findsOneWidget);
+        expect(find.text('Reze'), findsOneWidget);
+        expect(find.text('Good Morning,'), findsOneWidget);
 
         // Tap back button
         final backButton = find.byTooltip('Back to Home');
