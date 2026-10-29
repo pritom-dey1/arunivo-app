@@ -32,6 +32,11 @@ class DonationOfferBottomSheet extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      transitionAnimationController: AnimationController(
+        vsync: Navigator.of(context),
+        duration: const Duration(milliseconds: 380),
+        reverseDuration: const Duration(milliseconds: 280),
+      ),
       builder: (context) => DonationOfferBottomSheet(
         request: request,
         onOfferSubmitted: onOfferSubmitted,
@@ -118,9 +123,13 @@ class _DonationOfferBottomSheetState extends State<DonationOfferBottomSheet> {
     final profile = controller.currentDonorProfile;
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
 
-    return Center(
+    return Align(
+      alignment: Alignment.bottomCenter,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 600),
+        constraints: BoxConstraints(
+          maxWidth: 600,
+          maxHeight: MediaQuery.sizeOf(context).height * 0.90,
+        ),
         child: Material(
           color: Colors.white,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),

@@ -8,6 +8,7 @@ import 'package:arunivo_app/features/blood_requests/data/models/blood_request_mo
 import 'package:arunivo_app/features/blood_requests/presentation/screens/blood_support_placeholder_screen.dart';
 import 'package:arunivo_app/features/blood_requests/presentation/screens/donation_tracking_screen.dart';
 import 'package:arunivo_app/features/blood_requests/presentation/screens/request_details_screen.dart';
+import 'package:arunivo_app/features/blood_requests/presentation/widgets/blood_filter_sheet.dart';
 import 'package:arunivo_app/features/blood_requests/presentation/widgets/blood_request_bottom_sheet.dart';
 import 'package:arunivo_app/features/donors/presentation/widgets/donor_onboarding_sheet.dart';
 import 'package:arunivo_app/features/donors/presentation/widgets/donor_profile_sheet.dart';
@@ -68,7 +69,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Find blood'), findsOneWidget);
-      expect(find.text('Become a donor'), findsOneWidget);
+      expect(find.text('Be a donor'), findsOneWidget);
     });
 
     testWidgets(
@@ -143,16 +144,16 @@ void main() {
       },
     );
 
-    testWidgets('4. "Become a donor" onboarding and profile reuse', (
+    testWidgets('4. "Be a donor" onboarding and profile reuse', (
       WidgetTester tester,
     ) async {
       configureTestSize(tester);
       await tester.pumpWidget(buildTestApp());
       await tester.pumpAndSettle();
 
-      // Initially no profile -> shows "Become a donor"
-      expect(find.text('Become a donor'), findsOneWidget);
-      await tester.tap(find.text('Become a donor'));
+      // Initially no profile -> shows "Be a donor"
+      expect(find.text('Be a donor'), findsOneWidget);
+      await tester.tap(find.text('Be a donor'));
       await tester.pumpAndSettle();
 
       expect(find.byType(DonorOnboardingBottomSheet), findsOneWidget);
@@ -330,6 +331,53 @@ void main() {
         // Verify request is STILL active (not auto-fulfilled by single donor self-report)
         final updatedReq = controller.getRequestById(request.id)!;
         expect(updatedReq.status, BloodRequestStatus.active);
+      },
+    );
+
+    testWidgets(
+      '8. Real Filter button opens BloodFilterSheet and filters feed',
+      (WidgetTester tester) async {
+        configureTestSize(tester);
+        await tester.pumpWidget(buildTestApp());
+        await tester.pumpAndSettle();
+
+        // Verify the real Filter button is present
+        final filterButton = find.text('Filter');
+        expect(filterButton, findsOneWidget);
+
+        // Open bottom filter panel
+        await tester.tap(filterButton);
+        await tester.pumpAndSettle();
+
+        // Verify BloodFilterSheet content
+        expect(find.byType(BloodFilterSheet), findsOneWidget);
+        expect(find.text('Filter Blood Requests'), findsOneWidget);
+        expect(find.text('Reset All'), findsOneWidget);
+        expect(find.text('Blood Group'), findsOneWidget);
+        expect(find.text('District / Area'), findsOneWidget);
+        expect(find.text('Urgency Level'), findsOneWidget);
+        expect(find.text('Show Requests'), findsOneWidget);
+
+        // Select blood group 'A+'
+        await tester.tap(find.widgetWithText(FilterChip, 'A+'));
+        await tester.pumpAndSettle();
+
+        // Apply filters
+        await tester.tap(find.text('Show Requests'));
+        await tester.pumpAndSettle();
+
+        // BloodFilterSheet is closed
+        expect(find.byType(BloodFilterSheet), findsNothing);
+
+        // Active removable tag is visible
+        expect(find.text('Group: A+'), findsOneWidget);
+        expect(find.text('Clear All'), findsOneWidget);
+
+        // Clear the filter
+        await tester.tap(find.text('Clear All'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Group: A+'), findsNothing);
       },
     );
   });

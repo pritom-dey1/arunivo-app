@@ -18,7 +18,7 @@ graph TD
     A[Blood Home] -->|Find blood| B[Request Creation Sheet]
     B -->|Submit| C[Local Request: Pending Review]
     
-    A -->|Become a donor| D[Donor Onboarding Sheet]
+    A -->|Be a donor| D[Donor Onboarding Sheet]
     D -->|Save profile| E[Saved Donor Profile]
     
     A -->|Request Card: I want to donate| F{Donor Profile Exists?}
@@ -39,7 +39,7 @@ graph TD
 5. **Outcome**: The new request is created locally in `BloodStateController` with status `Pending review`. It immediately appears in the local feed and in the requester's "My requests" filter. Donation offers are disabled until approved.
 
 ### Flow B: Voluntary Donor Onboarding & Profile Reuse
-1. **Entry Point**: Tapping **"Become a donor"** in the hero section opens `DonorOnboardingBottomSheet`.
+1. **Entry Point**: Tapping **"Be a donor"** in the hero section opens `DonorOnboardingBottomSheet`.
 2. **Step 1 — Basic Information**: Full name, mobile number, district/city, and area/thana.
 3. **Step 2 — Donor Information**: Self-reported blood group, last donation date (or *"I have not donated before"*), willingness to be contacted, and optional preferred area for coordination.
 4. **Step 3 — Privacy & Acknowledgements**: Contact-sharing consent, urgent request alert preference, and mandatory facility clinical assessment acknowledgement (*"Final donation suitability is assessed exclusively by qualified medical staff at the donation facility"*).
@@ -56,6 +56,15 @@ graph TD
 2. **Content**: Hospital name, district/area, units requested vs. collected, creation timestamp, safe coordination notes, and privacy-conscious contact card.
 3. **Contact Privacy**: Contact phone number is masked until mutual offer confirmation or view authorization is granted.
 4. **Action**: Provides dynamic CTAs based on user role (Donate, View Offer, Open Timeline, or Awaiting Review).
+
+### Flow E: Feed Filtering & Filter Bottom Sheet
+1. **Entry Point**: Tapping the **"Filter"** button with `Icons.tune_rounded` in the Blood requests heading. If active filters exist, it displays an active count badge.
+2. **Filter Panel (`BloodFilterSheet`)**: Opens a modal bottom sheet matching `DoctorFilterSheet` design standards:
+   - **Blood Group**: FilterChips for `A+`, `A-`, `B+`, `B-`, `AB+`, `AB-`, `O+`, `O-`.
+   - **District / Area**: FilterChips for nationwide districts (`Dhaka`, `Chattogram`, `Sylhet`, `Rajshahi`, `Khulna`).
+   - **Urgency Level**: FilterChips for `Urgent Only` and `Standard`.
+   - **Actions**: "Reset All" resets criteria; "Show Requests" applies criteria and updates the feed.
+3. **Active Tags & Removal**: Applied filters are rendered as removable tag chips on the main screen (`Group: A+`, `District: Dhaka`, etc.) with a "Clear All" button.
 
 ---
 

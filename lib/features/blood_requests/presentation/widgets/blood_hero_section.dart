@@ -169,7 +169,7 @@ class _BloodHeroSectionState extends State<BloodHeroSection>
                 child: AppButton.outline(
                   label: widget.hasDonorProfile
                       ? 'Donor profile'
-                      : 'Become a donor',
+                      : 'Be a donor',
                   icon: widget.hasDonorProfile
                       ? Icons.badge_outlined
                       : Icons.volunteer_activism_rounded,
@@ -217,27 +217,6 @@ class _BloodHeroArtwork extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: Colors.white.withValues(alpha: 0.85),
-            ),
-          ),
-          // Teal healthcare cross backdrop
-          Positioned(
-            bottom: 12,
-            right: 12,
-            child: Container(
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                color: AppColors.secondaryContainer,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: AppColors.secondary.withValues(alpha: 0.35),
-                  width: 1,
-                ),
-              ),
-              child: const Icon(
-                Icons.add_rounded,
-                size: 14,
-                color: AppColors.secondaryDark,
-              ),
             ),
           ),
           // Central dignified blood drop icon

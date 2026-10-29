@@ -9,6 +9,7 @@ import '../../../donors/presentation/widgets/donor_profile_sheet.dart';
 import '../../../home/presentation/widgets/home_header.dart';
 import '../../data/blood_state_controller.dart';
 import '../../data/models/blood_request_model.dart';
+import '../widgets/blood_filter_sheet.dart';
 import '../widgets/blood_hero_section.dart';
 import '../widgets/blood_request_bottom_sheet.dart';
 import '../widgets/blood_request_card.dart';
@@ -32,35 +33,8 @@ class _BloodSupportScreenState extends State<BloodSupportScreen> {
   late final BloodStateController _controller;
 
   // Filter state
-  String _selectedBloodGroup = 'All';
-  String _selectedDistrict = 'All';
+  BloodFilterCriteria _filterCriteria = const BloodFilterCriteria();
   int _activeFeedTab = 0; // 0 = All requests, 1 = My requests
-
-  // Development demo preview overrides
-  bool _demoSimulateEmpty = false;
-  bool _demoSimulateError = false;
-  bool _showDemoControls = false;
-
-  final List<String> _bloodGroups = [
-    'All',
-    'A+',
-    'A-',
-    'B+',
-    'B-',
-    'AB+',
-    'AB-',
-    'O+',
-    'O-',
-  ];
-
-  final List<String> _districts = [
-    'All',
-    'Dhaka',
-    'Chattogram',
-    'Sylhet',
-    'Rajshahi',
-    'Khulna',
-  ];
 
   @override
   void initState() {
@@ -79,21 +53,25 @@ class _BloodSupportScreenState extends State<BloodSupportScreen> {
     if (mounted) setState(() {});
   }
 
-  bool get _hasActiveFilters =>
-      _selectedBloodGroup != 'All' || _selectedDistrict != 'All';
+  bool get _hasActiveFilters => _filterCriteria.hasActiveFilters;
 
   void _resetFilters() {
     setState(() {
-      _selectedBloodGroup = 'All';
-      _selectedDistrict = 'All';
-      _demoSimulateEmpty = false;
-      _demoSimulateError = false;
+      _filterCriteria = const BloodFilterCriteria();
     });
   }
 
-  List<BloodRequestModel> _getFilteredRequests() {
-    if (_demoSimulateEmpty) return [];
+  Future<void> _openFilterSheet() async {
+    final updated = await BloodFilterSheet.show(
+      context,
+      initialFilters: _filterCriteria,
+    );
+    if (updated != null) {
+      setState(() => _filterCriteria = updated);
+    }
+  }
 
+  List<BloodRequestModel> _getFilteredRequests() {
     return _controller.requests.where((r) {
       // Feed tab filter: My requests vs All
       if (_activeFeedTab == 1 && !r.isCreatedByCurrentUser) {
@@ -101,12 +79,20 @@ class _BloodSupportScreenState extends State<BloodSupportScreen> {
       }
 
       // Blood group filter
-      if (_selectedBloodGroup != 'All' && r.bloodGroup != _selectedBloodGroup) {
+      if (_filterCriteria.bloodGroup != null &&
+          r.bloodGroup != _filterCriteria.bloodGroup) {
         return false;
       }
 
       // District filter
-      if (_selectedDistrict != 'All' && r.district != _selectedDistrict) {
+      if (_filterCriteria.district != null &&
+          r.district != _filterCriteria.district) {
+        return false;
+      }
+
+      // Urgency filter
+      if (_filterCriteria.urgency != null &&
+          r.urgency != _filterCriteria.urgency) {
         return false;
       }
 
@@ -241,34 +227,97 @@ class _BloodSupportScreenState extends State<BloodSupportScreen> {
                                   ],
                                 ),
                               ),
-                              // Demo Controls toggle button
-                              TextButton.icon(
-                                onPressed: () {
-                                  setState(
-                                    () =>
-                                        _showDemoControls = !_showDemoControls,
-                                  );
-                                },
-                                icon: Icon(
-                                  _showDemoControls
-                                      ? Icons.visibility_off_outlined
-                                      : Icons.tune_rounded,
-                                  size: 15,
-                                  color: AppColors.primary,
-                                ),
-                                label: Text(
-                                  _showDemoControls ? 'Hide Demo' : 'Demo Mode',
-                                  style: const TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w700,
+                              // Real Filter Trigger Button matching DoctorFilterSheet trigger
+                              Semantics(
+                                button: true,
+                                label: 'Filter blood requests',
+                                child: Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(14),
+                                    onTap: _openFilterSheet,
+                                    child: AnimatedContainer(
+                                      duration:
+                                          const Duration(milliseconds: 200),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 7,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: _filterCriteria.hasActiveFilters
+                                            ? AppColors.primaryContainer
+                                            : Colors.white,
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(
+                                          color:
+                                              _filterCriteria.hasActiveFilters
+                                                  ? AppColors.primary
+                                                  : AppColors.border,
+                                          width: 1.2,
+                                        ),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: const Color(0xFF0F172A)
+                                                .withValues(alpha: 0.04),
+                                            blurRadius: 8,
+                                            offset: const Offset(0, 2),
+                                          ),
+                                        ],
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.tune_rounded,
+                                            size: 15,
+                                            color:
+                                                _filterCriteria.hasActiveFilters
+                                                    ? AppColors.primary
+                                                    : AppColors.navy,
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            'Filter',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                              color: _filterCriteria
+                                                      .hasActiveFilters
+                                                  ? AppColors.primary
+                                                  : AppColors.navy,
+                                            ),
+                                          ),
+                                          if (_filterCriteria
+                                              .hasActiveFilters) ...[
+                                            const SizedBox(width: 5),
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 5,
+                                                vertical: 1,
+                                              ),
+                                              decoration: const BoxDecoration(
+                                                color: AppColors.primary,
+                                                shape: BoxShape.circle,
+                                              ),
+                                              child: Text(
+                                                '${_filterCriteria.activeFilterCount}',
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
                             ],
                           ),
-
-                          // Development Demo Helper Controls panel
-                          if (_showDemoControls) _buildDemoControlsCard(),
 
                           const SizedBox(height: AppSpacing.md),
 
@@ -304,6 +353,66 @@ class _BloodSupportScreenState extends State<BloodSupportScreen> {
                               ],
                             ),
                           ),
+
+                          // Active Removable Filter Tags (shown when filters are applied)
+                          if (_filterCriteria.hasActiveFilters) ...[
+                            const SizedBox(height: AppSpacing.sm),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                if (_filterCriteria.bloodGroup != null)
+                                  _buildRemovableTag(
+                                    label:
+                                        'Group: ${_filterCriteria.bloodGroup}',
+                                    onRemove: () => setState(
+                                      () => _filterCriteria = _filterCriteria
+                                          .copyWith(bloodGroup: () => null),
+                                    ),
+                                  ),
+                                if (_filterCriteria.district != null)
+                                  _buildRemovableTag(
+                                    label: _filterCriteria.district!,
+                                    onRemove: () => setState(
+                                      () => _filterCriteria = _filterCriteria
+                                          .copyWith(district: () => null),
+                                    ),
+                                  ),
+                                if (_filterCriteria.urgency != null)
+                                  _buildRemovableTag(
+                                    label: _filterCriteria.urgency ==
+                                            BloodUrgencyLevel.urgent
+                                        ? 'Urgent only'
+                                        : 'Standard',
+                                    onRemove: () => setState(
+                                      () => _filterCriteria = _filterCriteria
+                                          .copyWith(urgency: () => null),
+                                    ),
+                                  ),
+                                ActionChip(
+                                  label: const Text(
+                                    'Clear All',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.error,
+                                    ),
+                                  ),
+                                  onPressed: _resetFilters,
+                                  backgroundColor: AppColors.errorContainer,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                    side: BorderSide.none,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -313,163 +422,8 @@ class _BloodSupportScreenState extends State<BloodSupportScreen> {
                     child: SizedBox(height: AppSpacing.md),
                   ),
 
-                  // 3. Filters: Blood Groups & Districts
-                  SliverToBoxAdapter(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Blood group filter chips
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.lg,
-                          ),
-                          child: Row(
-                            children: _bloodGroups.map((group) {
-                              final isSelected = _selectedBloodGroup == group;
-                              return Padding(
-                                padding: const EdgeInsets.only(right: 8),
-                                child: ChoiceChip(
-                                  label: Text(group),
-                                  selected: isSelected,
-                                  selectedColor: AppColors.bloodRedContainer,
-                                  side: BorderSide(
-                                    color: isSelected
-                                        ? AppColors.bloodRed
-                                        : AppColors.border,
-                                  ),
-                                  labelStyle: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    color: isSelected
-                                        ? AppColors.bloodRed
-                                        : AppColors.navy,
-                                    fontSize: 12.5,
-                                  ),
-                                  onSelected: (val) {
-                                    if (val) {
-                                      setState(
-                                        () => _selectedBloodGroup = group,
-                                      );
-                                    }
-                                  },
-                                ),
-                              );
-                            }).toList(),
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-
-                        // District selector & Reset chips
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.lg,
-                          ),
-                          child: Row(
-                            children: [
-                              ..._districts.map((district) {
-                                final isSelected =
-                                    _selectedDistrict == district;
-                                return Padding(
-                                  padding: const EdgeInsets.only(right: 8),
-                                  child: ChoiceChip(
-                                    label: Text(
-                                      district == 'All'
-                                          ? 'All Districts'
-                                          : district,
-                                    ),
-                                    selected: isSelected,
-                                    selectedColor: AppColors.primaryContainer,
-                                    side: BorderSide(
-                                      color: isSelected
-                                          ? AppColors.primary
-                                          : AppColors.border,
-                                    ),
-                                    labelStyle: TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      color: isSelected
-                                          ? AppColors.primary
-                                          : AppColors.textSecondary,
-                                      fontSize: 12,
-                                    ),
-                                    onSelected: (val) {
-                                      if (val) {
-                                        setState(
-                                          () => _selectedDistrict = district,
-                                        );
-                                      }
-                                    },
-                                  ),
-                                );
-                              }),
-                              if (_hasActiveFilters)
-                                ActionChip(
-                                  avatar: const Icon(
-                                    Icons.close_rounded,
-                                    size: 14,
-                                    color: AppColors.error,
-                                  ),
-                                  label: const Text('Reset filters'),
-                                  labelStyle: const TextStyle(
-                                    color: AppColors.error,
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 12,
-                                  ),
-                                  side: const BorderSide(
-                                    color: AppColors.border,
-                                  ),
-                                  backgroundColor: Colors.white,
-                                  onPressed: _resetFilters,
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  const SliverToBoxAdapter(
-                    child: SizedBox(height: AppSpacing.md),
-                  ),
-
-                  // 4. Feed Items or Edge States
-                  if (_demoSimulateError)
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.xxl),
-                        child: Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.wifi_off_rounded,
-                                size: 48,
-                                color: AppColors.error,
-                              ),
-                              const SizedBox(height: AppSpacing.md),
-                              Text(
-                                'Simulated Network Preview',
-                                style: AppTypography.titleMedium,
-                              ),
-                              const SizedBox(height: AppSpacing.xs),
-                              Text(
-                                'This is an error state preview for review purposes.',
-                                style: AppTypography.bodySmall.copyWith(
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                              const SizedBox(height: AppSpacing.md),
-                              OutlinedButton(
-                                onPressed: () =>
-                                    setState(() => _demoSimulateError = false),
-                                child: const Text('Dismiss Error Preview'),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    )
-                  else if (requests.isEmpty)
+                  // 3. Feed Items or Edge States
+                  if (requests.isEmpty)
                     SliverToBoxAdapter(
                       child: Padding(
                         padding: const EdgeInsets.all(AppSpacing.xxl),
@@ -601,106 +555,38 @@ class _BloodSupportScreenState extends State<BloodSupportScreen> {
     );
   }
 
-  // Demo Controls Card for testing all edge cases
-  Widget _buildDemoControlsCard() {
-    final pendingCount = _controller.requests
-        .where((r) => r.status == BloodRequestStatus.pendingReview)
-        .length;
-
+  /// Removable active filter tag chip.
+  Widget _buildRemovableTag({
+    required String label,
+    required VoidCallback onRemove,
+  }) {
     return Container(
-      margin: const EdgeInsets.only(top: AppSpacing.sm),
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.fromLTRB(10, 4, 6, 4),
       decoration: BoxDecoration(
         color: AppColors.surfaceVariant,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+        border: Border.all(color: AppColors.borderLight),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.developer_mode_rounded,
-                size: 16,
-                color: AppColors.primary,
-              ),
-              const SizedBox(width: 6),
-              const Text(
-                'Development-Only Demo Preview Controls',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xs),
           Text(
-            'Use these toggles to inspect empty states, network errors, or approve pending requests locally.',
-            style: AppTypography.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+            label,
+            style: AppTypography.labelSmall.copyWith(
+              color: AppColors.navy,
+              fontWeight: FontWeight.w600,
               fontSize: 11,
             ),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              FilterChip(
-                label: const Text('Simulate Empty Feed'),
-                selected: _demoSimulateEmpty,
-                onSelected: (val) => setState(() => _demoSimulateEmpty = val),
-              ),
-              FilterChip(
-                label: const Text('Simulate Error State'),
-                selected: _demoSimulateError,
-                onSelected: (val) => setState(() => _demoSimulateError = val),
-              ),
-              if (pendingCount > 0)
-                ActionChip(
-                  avatar: const Icon(
-                    Icons.check_circle_outline,
-                    size: 15,
-                    color: AppColors.success,
-                  ),
-                  label: Text('Approve $pendingCount Pending Request(s)'),
-                  onPressed: () {
-                    for (final r in _controller.requests) {
-                      if (r.status == BloodRequestStatus.pendingReview) {
-                        _controller.updateRequestStatus(
-                          r.id,
-                          BloodRequestStatus.active,
-                        );
-                      }
-                    }
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Demo requests approved to Active status.',
-                        ),
-                        behavior: SnackBarBehavior.floating,
-                      ),
-                    );
-                  },
-                ),
-              ActionChip(
-                avatar: const Icon(Icons.refresh_rounded, size: 15),
-                label: const Text('Reset Demo State'),
-                onPressed: () {
-                  _controller.resetDemoState();
-                  _resetFilters();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Demo state reset to initial fixture.'),
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
-                },
-              ),
-            ],
+          const SizedBox(width: 4),
+          InkWell(
+            onTap: onRemove,
+            borderRadius: BorderRadius.circular(10),
+            child: const Icon(
+              Icons.close_rounded,
+              size: 14,
+              color: AppColors.textSecondary,
+            ),
           ),
         ],
       ),
