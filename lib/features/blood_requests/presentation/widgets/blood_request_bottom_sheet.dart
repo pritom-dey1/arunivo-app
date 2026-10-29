@@ -259,7 +259,9 @@ class _BloodRequestBottomSheetState extends State<BloodRequestBottomSheet> {
                     ),
                   ],
                 ),
-                child: Padding(
+                child: Material(
+                  color: Colors.transparent,
+                  child: Padding(
               padding: EdgeInsets.fromLTRB(
                 AppSpacing.lg,
                 AppSpacing.md,
@@ -422,6 +424,7 @@ class _BloodRequestBottomSheetState extends State<BloodRequestBottomSheet> {
       ),
     ),
   ),
+),
 );
   }
 

@@ -24,10 +24,15 @@ class HomeHeader extends StatelessWidget {
           borderRadius: BorderRadius.circular(30),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF0F172A).withValues(alpha: 0.06),
-              blurRadius: 16,
-              offset: const Offset(0, 4),
+              color: const Color(0xFF0F172A).withValues(alpha: 0.10),
+              blurRadius: 18,
+              offset: const Offset(0, 5),
               spreadRadius: -2,
+            ),
+            BoxShadow(
+              color: const Color(0xFF1E293B).withValues(alpha: 0.05),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
             ),
           ],
         ),

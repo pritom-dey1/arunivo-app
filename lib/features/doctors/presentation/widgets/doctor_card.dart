@@ -28,13 +28,13 @@ class DoctorCard extends StatelessWidget {
           borderRadius: radius,
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF1E293B).withValues(alpha: 0.06),
-              blurRadius: 22,
+              color: const Color(0xFF0F172A).withValues(alpha: 0.10),
+              blurRadius: 20,
               offset: const Offset(0, 6),
-              spreadRadius: -3,
+              spreadRadius: -2,
             ),
             BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.05),
+              color: AppColors.primary.withValues(alpha: 0.08),
               blurRadius: 14,
               offset: const Offset(0, 2),
             ),

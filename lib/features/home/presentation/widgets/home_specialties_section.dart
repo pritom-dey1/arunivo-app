@@ -132,13 +132,13 @@ class _SpecialtyTile extends StatelessWidget {
           borderRadius: radius,
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF1E293B).withValues(alpha: 0.05),
+              color: const Color(0xFF0F172A).withValues(alpha: 0.09),
               blurRadius: 16,
-              offset: const Offset(0, 4),
+              offset: const Offset(0, 5),
               spreadRadius: -2,
             ),
             BoxShadow(
-              color: item.iconColor.withValues(alpha: 0.08),
+              color: item.iconColor.withValues(alpha: 0.12),
               blurRadius: 10,
               offset: const Offset(0, 2),
             ),

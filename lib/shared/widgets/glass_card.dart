@@ -47,15 +47,15 @@ class GlassCard extends StatelessWidget {
         borderRadius: radius,
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF1E293B).withValues(alpha: 0.08),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
-            spreadRadius: -4,
+            color: const Color(0xFF0F172A).withValues(alpha: 0.11),
+            blurRadius: 22,
+            offset: const Offset(0, 7),
+            spreadRadius: -2,
           ),
           BoxShadow(
-            color: accent.withValues(alpha: 0.06),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
+            color: accent.withValues(alpha: 0.08),
+            blurRadius: 14,
+            offset: const Offset(0, 3),
           ),
         ],
       ),

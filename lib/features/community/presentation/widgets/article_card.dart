@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -10,7 +11,8 @@ import 'community_share_sheet.dart';
 /// Editorial post card for the Arunivo Community health feed.
 ///
 /// Features author identity, rich photography, readable typography, and
-/// independent tap targets for article reading and engagement actions.
+/// independent tap targets for article reading and engagement actions,
+/// styled with signature frosted glassmorphism.
 class ArticleCard extends StatelessWidget {
   final CommunityArticleModel article;
   final VoidCallback onArticleTap;
@@ -25,23 +27,53 @@ class ArticleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(22);
+
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        border: Border.all(color: AppColors.border),
+        borderRadius: radius,
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.04),
-            blurRadius: 14,
+            color: const Color(0xFF1E293B).withValues(alpha: 0.07),
+            blurRadius: 22,
+            offset: const Offset(0, 6),
+            spreadRadius: -3,
+          ),
+          BoxShadow(
+            color: AppColors.secondary.withValues(alpha: 0.05),
+            blurRadius: 16,
             offset: const Offset(0, 3),
           ),
         ],
       ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+      child: ClipRRect(
+        borderRadius: radius,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Colors.white.withValues(alpha: 0.90),
+                  Colors.white.withValues(alpha: 0.74),
+                  Color.lerp(Colors.white, AppColors.secondary, 0.04)!
+                      .withValues(alpha: 0.68),
+                ],
+                stops: const [0.0, 0.6, 1.0],
+              ),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.95),
+                width: 1.5,
+              ),
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
           // 1. Author Row
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -125,8 +157,12 @@ class ArticleCard extends StatelessWidget {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceVariant,
+                    color: Colors.white.withValues(alpha: 0.75),
                     borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.9),
+                      width: 1.0,
+                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -270,7 +306,11 @@ class ArticleCard extends StatelessWidget {
             ),
           ),
 
-          const Divider(height: 1, thickness: 1, color: AppColors.borderLight),
+          Divider(
+            height: 1,
+            thickness: 1,
+            color: Colors.white.withValues(alpha: 0.65),
+          ),
 
           // 4. Interaction Row (Independent Actions)
           Padding(
@@ -320,7 +360,11 @@ class ArticleCard extends StatelessWidget {
           ),
         ],
       ),
-    );
+    ),
+  ),
+),
+),
+);
   }
 
   Widget _buildAvatarFallback() {

@@ -347,15 +347,15 @@ class HomeCommunitySection extends StatelessWidget {
                 borderRadius: cardRadius,
                 boxShadow: [
                   BoxShadow(
-                    color: post.categoryColor.withValues(alpha: 0.08),
-                    blurRadius: 18,
+                    color: const Color(0xFF0F172A).withValues(alpha: 0.10),
+                    blurRadius: 20,
                     offset: const Offset(0, 6),
                     spreadRadius: -2,
                   ),
                   BoxShadow(
-                    color: const Color(0xFF1E293B).withValues(alpha: 0.04),
-                    blurRadius: 10,
-                    offset: const Offset(0, 2),
+                    color: post.categoryColor.withValues(alpha: 0.10),
+                    blurRadius: 14,
+                    offset: const Offset(0, 3),
                   ),
                 ],
               ),

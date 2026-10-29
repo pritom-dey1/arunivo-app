@@ -222,7 +222,9 @@ class _DonorOnboardingBottomSheetState
                   ),
                 ],
               ),
-              child: Padding(
+              child: Material(
+                color: Colors.transparent,
+                child: Padding(
             padding: EdgeInsets.fromLTRB(
               AppSpacing.lg,
               AppSpacing.md,
@@ -376,6 +378,7 @@ class _DonorOnboardingBottomSheetState
       ),
     ),
   ),
+),
 );
   }
 

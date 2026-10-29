@@ -29,13 +29,13 @@ class HomeHeroSection extends StatelessWidget {
         borderRadius: borderRadius,
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.18),
-            blurRadius: 28,
+            color: const Color(0xFF0F172A).withValues(alpha: 0.22),
+            blurRadius: 30,
             offset: const Offset(0, 10),
             spreadRadius: -2,
           ),
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.16),
+            color: AppColors.primary.withValues(alpha: 0.18),
             blurRadius: 20,
             offset: const Offset(0, 4),
           ),

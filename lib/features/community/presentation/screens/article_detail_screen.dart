@@ -203,17 +203,59 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 680),
-          child: SingleChildScrollView(
-            controller: _scrollController,
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.lg,
-              AppSpacing.lg,
-              AppSpacing.xxl * 2,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+          child: Stack(
+            children: [
+              // Ambient glowing background orbs for frosted refraction
+              Positioned(
+                top: 40,
+                right: -50,
+                child: IgnorePointer(
+                  child: Container(
+                    width: 270,
+                    height: 270,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          AppColors.secondary.withValues(alpha: 0.14),
+                          AppColors.secondary.withValues(alpha: 0.0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 450,
+                left: -70,
+                child: IgnorePointer(
+                  child: Container(
+                    width: 280,
+                    height: 280,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          AppColors.primary.withValues(alpha: 0.12),
+                          AppColors.primary.withValues(alpha: 0.0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+              SingleChildScrollView(
+                controller: _scrollController,
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                  AppSpacing.xxl * 2,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                 // 1. Topic Pill & Reading Time
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -261,9 +303,19 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                 Container(
                   padding: const EdgeInsets.all(AppSpacing.md),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: Colors.white.withValues(alpha: 0.88),
                     borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.95),
+                      width: 1.5,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF1E293B).withValues(alpha: 0.05),
+                        blurRadius: 16,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
                   child: Row(
                     children: [
@@ -437,11 +489,19 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                 Container(
                   padding: const EdgeInsets.all(AppSpacing.lg),
                   decoration: BoxDecoration(
-                    color: AppColors.secondaryContainer.withValues(alpha: 0.5),
+                    color: AppColors.secondaryContainer.withValues(alpha: 0.45),
                     borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
                     border: Border.all(
-                      color: AppColors.secondary.withValues(alpha: 0.35),
+                      color: Colors.white.withValues(alpha: 0.90),
+                      width: 1.5,
                     ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.secondary.withValues(alpha: 0.08),
+                        blurRadius: 16,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -490,9 +550,19 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                 Container(
                   padding: const EdgeInsets.all(AppSpacing.md),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceVariant.withValues(alpha: 0.6),
+                    color: Colors.white.withValues(alpha: 0.72),
                     borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.90),
+                      width: 1.2,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF1E293B).withValues(alpha: 0.03),
+                        blurRadius: 10,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -524,9 +594,19 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                     vertical: AppSpacing.sm,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: Colors.white.withValues(alpha: 0.88),
                     borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.95),
+                      width: 1.5,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF1E293B).withValues(alpha: 0.05),
+                        blurRadius: 16,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
                   child: Row(
                     children: [
@@ -662,15 +742,24 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                       Container(
                         padding: const EdgeInsets.all(AppSpacing.md),
                         decoration: BoxDecoration(
-                          color: AppColors.surface,
+                          color: Colors.white.withValues(alpha: 0.88),
                           borderRadius: BorderRadius.circular(
                             AppSpacing.radiusLg,
                           ),
                           border: Border.all(
                             color: _commentError != null
                                 ? AppColors.error
-                                : AppColors.border,
+                                : Colors.white.withValues(alpha: 0.95),
+                            width: 1.5,
                           ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF1E293B)
+                                  .withValues(alpha: 0.05),
+                              blurRadius: 16,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -754,11 +843,22 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                           padding: const EdgeInsets.all(AppSpacing.xl),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: AppColors.surface,
+                            color: Colors.white.withValues(alpha: 0.82),
                             borderRadius: BorderRadius.circular(
                               AppSpacing.radiusMd,
                             ),
-                            border: Border.all(color: AppColors.border),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.95),
+                              width: 1.5,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF1E293B)
+                                    .withValues(alpha: 0.04),
+                                blurRadius: 12,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
                           ),
                           child: Column(
                             children: [
@@ -793,11 +893,22 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                             ),
                             padding: const EdgeInsets.all(AppSpacing.md),
                             decoration: BoxDecoration(
-                              color: AppColors.surface,
+                              color: Colors.white.withValues(alpha: 0.85),
                               borderRadius: BorderRadius.circular(
                                 AppSpacing.radiusMd,
                               ),
-                              border: Border.all(color: AppColors.border),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.95),
+                                width: 1.5,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFF1E293B)
+                                      .withValues(alpha: 0.04),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -918,14 +1029,16 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                         }),
                       ],
                     ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildAuthorFallback(CommunityArticleModel article) {

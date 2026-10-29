@@ -151,7 +151,9 @@ class _DonationOfferBottomSheetState extends State<DonationOfferBottomSheet> {
                   ),
                 ],
               ),
-              child: Padding(
+              child: Material(
+                color: Colors.transparent,
+                child: Padding(
             padding: EdgeInsets.fromLTRB(
               AppSpacing.lg,
               AppSpacing.md,
@@ -440,6 +442,7 @@ class _DonationOfferBottomSheetState extends State<DonationOfferBottomSheet> {
       ),
     ),
   ),
+),
 );
   }
 }

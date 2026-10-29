@@ -153,6 +153,65 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
           constraints: const BoxConstraints(maxWidth: 620),
           child: Stack(
             children: [
+              // Ambient glowing background orbs for real-time frosted glass refraction
+              Positioned(
+                top: 60,
+                right: -50,
+                child: IgnorePointer(
+                  child: Container(
+                    width: 270,
+                    height: 270,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          AppColors.secondary.withValues(alpha: 0.15),
+                          AppColors.secondary.withValues(alpha: 0.0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 360,
+                left: -70,
+                child: IgnorePointer(
+                  child: Container(
+                    width: 290,
+                    height: 290,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          AppColors.primary.withValues(alpha: 0.13),
+                          AppColors.primary.withValues(alpha: 0.0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: 120,
+                right: -60,
+                child: IgnorePointer(
+                  child: Container(
+                    width: 280,
+                    height: 280,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          const Color(0xFF0D9488).withValues(alpha: 0.11),
+                          const Color(0xFF0D9488).withValues(alpha: 0.0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
               // Scrollable Feed Content
               CustomScrollView(
                 physics: const AlwaysScrollableScrollPhysics(
@@ -204,11 +263,20 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
                                       vertical: 3,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: AppColors.surfaceVariant,
+                                      color: Colors.white.withValues(alpha: 0.82),
                                       borderRadius: BorderRadius.circular(12),
                                       border: Border.all(
-                                        color: AppColors.border,
+                                        color: Colors.white.withValues(alpha: 0.95),
+                                        width: 1.0,
                                       ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: const Color(0xFF1E293B)
+                                              .withValues(alpha: 0.04),
+                                          blurRadius: 8,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ],
                                     ),
                                     child: Text(
                                       'Prototype preview',
@@ -308,25 +376,25 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
                                   decoration: BoxDecoration(
                                     color: isSelected
                                         ? AppColors.navy
-                                        : AppColors.surface,
+                                        : Colors.white.withValues(alpha: 0.82),
                                     borderRadius: BorderRadius.circular(20),
                                     border: Border.all(
                                       color: isSelected
                                           ? AppColors.navy
-                                          : AppColors.border,
+                                          : Colors.white.withValues(alpha: 0.95),
                                       width: 1.2,
                                     ),
-                                    boxShadow: isSelected
-                                        ? [
-                                            BoxShadow(
-                                              color: AppColors.navy.withValues(
-                                                alpha: 0.15,
-                                              ),
-                                              blurRadius: 8,
-                                              offset: const Offset(0, 2),
-                                            ),
-                                          ]
-                                        : null,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: isSelected
+                                            ? AppColors.navy
+                                                .withValues(alpha: 0.18)
+                                            : const Color(0xFF1E293B)
+                                                .withValues(alpha: 0.05),
+                                        blurRadius: isSelected ? 8 : 10,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
                                   ),
                                   alignment: Alignment.center,
                                   child: Text(

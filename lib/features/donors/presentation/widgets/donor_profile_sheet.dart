@@ -77,7 +77,9 @@ class _DonorProfileSheetState extends State<DonorProfileSheet> {
                   ),
                 ],
               ),
-              child: Padding(
+              child: Material(
+                color: Colors.transparent,
+                child: Padding(
             padding: EdgeInsets.fromLTRB(
               AppSpacing.lg,
               AppSpacing.md,
@@ -244,14 +246,17 @@ class _DonorProfileSheetState extends State<DonorProfileSheet> {
                               fontSize: 13,
                             ),
                           ),
-                          Text(
-                            profile.hasNotDonatedBefore
-                                ? 'First-time donor'
-                                : (profile.lastDonationDate ?? 'Recorded'),
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
+                          Flexible(
+                            child: Text(
+                              profile.hasNotDonatedBefore
+                                  ? 'First-time donor'
+                                  : (profile.lastDonationDate ?? 'Recorded'),
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         ],
@@ -269,11 +274,14 @@ class _DonorProfileSheetState extends State<DonorProfileSheet> {
                               fontSize: 13,
                             ),
                           ),
-                          Text(
-                            profile.preferredArea ?? 'Any area in district',
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 12.5,
+                          Flexible(
+                            child: Text(
+                              profile.preferredArea ?? 'Any area in district',
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 12.5,
+                              ),
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         ],
@@ -345,6 +353,7 @@ class _DonorProfileSheetState extends State<DonorProfileSheet> {
       ),
     ),
   ),
+),
 );
   }
 }
