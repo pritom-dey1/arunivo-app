@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../data/user_profile_controller.dart';
 import '../tabs/appointments_dashboard_tab.dart';
 import '../tabs/blood_requests_dashboard_tab.dart';
 import '../tabs/dashboard_overview_tab.dart';
@@ -30,6 +31,7 @@ class PatientDashboardScreen extends StatefulWidget {
 
 class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
   late int _currentIndex;
+  final _profileController = UserProfileController();
 
   @override
   void initState() {
@@ -48,48 +50,57 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return PopScope(
-      canPop: true,
-      child: Scaffold(
-        backgroundColor: AppColors.background,
-        extendBody: true,
-        appBar: PatientDashboardHeader(
-          onBackToHome: _returnToHome,
-          patientName: 'Reze',
-          greeting: 'Good Morning,',
-        ),
-        body: SafeArea(
-          bottom: false,
-          child: IndexedStack(
-            index: _currentIndex,
-            children: [
-              // Tab 0: Dashboard (Overview)
-              DashboardOverviewTab(
-                onSwitchTab: _onTabChanged,
-                onFindDoctor: () =>
-                    Navigator.of(context).pop('navigate_to_doctors'),
+    return ListenableBuilder(
+      listenable: _profileController,
+      builder: (context, _) {
+        return PopScope(
+          canPop: true,
+          child: Scaffold(
+            backgroundColor: AppColors.background,
+            extendBody: true,
+            appBar: PatientDashboardHeader(
+              onBackToHome: _returnToHome,
+              patientName: _profileController.nickName,
+              avatarPath: _profileController.avatarPath,
+              hasAvatar: _profileController.hasAvatar,
+              greeting: 'Good Morning,',
+            ),
+            body: SafeArea(
+              bottom: false,
+              child: IndexedStack(
+                index: _currentIndex,
+                children: [
+                  // Tab 0: Dashboard (Overview)
+                  DashboardOverviewTab(
+                    onSwitchTab: _onTabChanged,
+                    onFindDoctor: () =>
+                        Navigator.of(context).pop('navigate_to_doctors'),
+                  ),
+
+                  // Tab 1: Appointment
+                  AppointmentsDashboardTab(
+                    onFindDoctor: () =>
+                        Navigator.of(context).pop('navigate_to_doctors'),
+                    onSwitchTab: _onTabChanged,
+                  ),
+
+                  // Tab 2: Blood
+                  const BloodRequestsDashboardTab(),
+
+                  // Tab 3: Setting
+                  SettingsDashboardTab(
+                    onLogout: _returnToHome,
+                  ),
+                ],
               ),
-
-              // Tab 1: Appointment
-              AppointmentsDashboardTab(
-                onFindDoctor: () =>
-                    Navigator.of(context).pop('navigate_to_doctors'),
-                onSwitchTab: _onTabChanged,
-              ),
-
-              // Tab 2: Blood
-              const BloodRequestsDashboardTab(),
-
-              // Tab 3: Setting
-              const SettingsDashboardTab(),
-            ],
+            ),
+            bottomNavigationBar: DashboardBottomNavBar(
+              currentIndex: _currentIndex,
+              onTap: _onTabChanged,
+            ),
           ),
-        ),
-        bottomNavigationBar: DashboardBottomNavBar(
-          currentIndex: _currentIndex,
-          onTap: _onTabChanged,
-        ),
-      ),
+        );
+      },
     );
   }
 }

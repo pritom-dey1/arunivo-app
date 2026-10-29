@@ -7,6 +7,7 @@ import 'package:arunivo_app/core/theme/app_theme.dart';
 import 'package:arunivo_app/features/appointments/data/appointments_state_controller.dart';
 import 'package:arunivo_app/features/blood_requests/data/blood_state_controller.dart';
 import 'package:arunivo_app/features/blood_requests/data/models/blood_request_model.dart';
+import 'package:arunivo_app/features/dashboard/data/user_profile_controller.dart';
 import 'package:arunivo_app/features/dashboard/presentation/screens/patient_dashboard_screen.dart';
 import 'package:arunivo_app/features/dashboard/presentation/widgets/dashboard_bottom_nav_bar.dart';
 import 'package:arunivo_app/features/doctors/presentation/screens/doctor_listing_screen.dart';
@@ -15,6 +16,7 @@ void main() {
   setUp(() {
     AppointmentsStateController().resetSampleData();
     BloodStateController().resetDemoState();
+    UserProfileController().resetDemoProfile();
   });
 
   void configureTestSize(
@@ -399,6 +401,122 @@ void main() {
         expect(find.text('Rate & Review Doctor'), findsNothing);
         expect(find.textContaining('5.0'), findsOneWidget);
         expect(find.text('Edit'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      '12. Setting tab profile editing, avatar selection, and location updates',
+      (WidgetTester tester) async {
+        configureTestSize(tester);
+        await tester.pumpWidget(buildTestApp());
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('home_profile_avatar')));
+        await tester.pumpAndSettle();
+
+        // Switch to Setting tab
+        await tester.tap(findNavTab('Setting'));
+        await tester.pumpAndSettle();
+
+        // Verify Hero profile details
+        expect(find.text('Reze Chowdhury'), findsOneWidget);
+        expect(find.text('24 Yrs'), findsOneWidget);
+        expect(find.text('Banani, Dhaka'), findsOneWidget);
+
+        // Tap 'Edit Info' quick action
+        await tester.tap(find.text('Edit Info'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Edit Profile Information'), findsOneWidget);
+        expect(find.text('Update your name, age, gender, and location.'), findsOneWidget);
+
+        // Edit full name and age
+        final nameField = find.widgetWithText(TextFormField, 'Reze Chowdhury');
+        await tester.enterText(nameField, 'Ayesha Rahman');
+        final ageField = find.widgetWithText(TextFormField, '24');
+        await tester.enterText(ageField, '27');
+
+        // Save profile
+        await tester.tap(find.text('Save Changes'));
+        await tester.pumpAndSettle();
+
+        // Verify profile updated instantly
+        expect(find.text('Ayesha Rahman'), findsOneWidget);
+        expect(find.text('27 Yrs'), findsOneWidget);
+
+        // Tap 'Set Location' quick action
+        await tester.tap(find.text('Set Location'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Set your primary district and area across Bangladesh.'), findsOneWidget);
+        final areaField = find.widgetWithText(TextFormField, 'Banani');
+        await tester.enterText(areaField, 'Gulshan-2');
+
+        await tester.tap(find.text('Save Location'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Gulshan-2, Dhaka'), findsOneWidget);
+
+        // Tap avatar to open AvatarPickerSheet
+        await tester.tap(find.bySemanticsLabel('Change profile picture'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Profile Photo'), findsOneWidget);
+        expect(find.text('Take a photo'), findsOneWidget);
+        expect(find.text('Choose from Gallery'), findsOneWidget);
+
+        // Tap Tanvir preset avatar
+        await tester.tap(find.text('Tanvir'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Preset avatar updated!'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      '13. Setting tab logout dialog confirms and returns to Home screen',
+      (WidgetTester tester) async {
+        configureTestSize(tester);
+        await tester.pumpWidget(buildTestApp());
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('home_profile_avatar')));
+        await tester.pumpAndSettle();
+
+        // Switch to Setting tab
+        await tester.tap(findNavTab('Setting'));
+        await tester.pumpAndSettle();
+
+        // Scroll down to Session Actions
+        await tester.drag(
+          find.text('Settings & preferences'),
+          const Offset(0, -600),
+        );
+        await tester.pumpAndSettle();
+
+        // Tap Log out
+        expect(find.text('Log out'), findsOneWidget);
+        await tester.tap(find.text('Log out'));
+        await tester.pumpAndSettle();
+
+        // Verify confirmation dialog
+        expect(find.text('Confirm Logout'), findsOneWidget);
+        expect(
+          find.text(
+            'Are you sure you want to log out of your Arunivo patient session? You can return anytime.',
+          ),
+          findsOneWidget,
+        );
+
+        // Tap confirm 'Log out' button
+        final dialogLogoutBtn = find.widgetWithText(FilledButton, 'Log out');
+        await tester.tap(dialogLogoutBtn);
+        await tester.pumpAndSettle();
+
+        // Verify returned to main home screen
+        expect(find.byType(PatientDashboardScreen), findsNothing);
+        expect(find.byType(ArunivoBottomNavBar), findsOneWidget);
+        expect(find.text('Care starts with a connection.'), findsOneWidget);
       },
     );
   });

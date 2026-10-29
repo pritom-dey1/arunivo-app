@@ -16,6 +16,8 @@ class PatientDashboardHeader extends StatelessWidget
   final VoidCallback? onNotificationTap;
   final String patientName;
   final String greeting;
+  final String? avatarPath;
+  final bool hasAvatar;
 
   const PatientDashboardHeader({
     super.key,
@@ -23,6 +25,8 @@ class PatientDashboardHeader extends StatelessWidget
     this.onNotificationTap,
     this.patientName = 'Reze',
     this.greeting = 'Good Morning,',
+    this.avatarPath = 'assets/images/patient_avatar.jpg',
+    this.hasAvatar = true,
   });
 
   @override
@@ -70,27 +74,42 @@ class PatientDashboardHeader extends StatelessWidget
                           ],
                         ),
                         child: ClipOval(
-                          child: Image.asset(
-                            'assets/images/patient_avatar.jpg',
-                            width: 44,
-                            height: 44,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) {
-                              return Container(
-                                color: AppColors.primaryContainer,
-                                alignment: Alignment.center,
-                                child: Text(
-                                  patientName.isNotEmpty
-                                      ? patientName[0].toUpperCase()
-                                      : 'R',
-                                  style: AppTypography.titleMedium.copyWith(
-                                    color: AppColors.primary,
-                                    fontWeight: FontWeight.w700,
+                          child: (hasAvatar && avatarPath != null)
+                              ? Image.asset(
+                                  avatarPath!,
+                                  width: 44,
+                                  height: 44,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) {
+                                    return Container(
+                                      color: AppColors.primaryContainer,
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                        patientName.isNotEmpty
+                                            ? patientName[0].toUpperCase()
+                                            : 'R',
+                                        style:
+                                            AppTypography.titleMedium.copyWith(
+                                          color: AppColors.primary,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                )
+                              : Container(
+                                  color: AppColors.primaryContainer,
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    patientName.isNotEmpty
+                                        ? patientName[0].toUpperCase()
+                                        : 'R',
+                                    style: AppTypography.titleMedium.copyWith(
+                                      color: AppColors.primary,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                 ),
-                              );
-                            },
-                          ),
                         ),
                       ),
                     ),

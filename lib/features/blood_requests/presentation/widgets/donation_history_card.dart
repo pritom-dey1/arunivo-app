@@ -294,6 +294,7 @@ class DonationHistoryCard extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(width: AppSpacing.sm),
               InkWell(
                 onTap: () => DonationCertificateSheet.show(
                   context,

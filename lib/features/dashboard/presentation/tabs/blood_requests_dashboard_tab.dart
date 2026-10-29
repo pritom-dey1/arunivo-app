@@ -365,19 +365,19 @@ class _BloodRequestsDashboardTabState extends State<BloodRequestsDashboardTab> {
         // Privacy & Verification Guideline Glass Card
         GlassCard(
           borderRadius: 16,
-          padding: const EdgeInsets.all(AppSpacing.md),
+          padding: const EdgeInsets.all(AppSpacing.sm + 2),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
                   color: AppColors.primaryContainer,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.security_rounded,
-                  size: 16,
+                  size: 14,
                   color: AppColors.primary,
                 ),
               ),
@@ -387,8 +387,8 @@ class _BloodRequestsDashboardTabState extends State<BloodRequestsDashboardTab> {
                   'Voluntary support only. Donor numbers are kept private. Hospital staff verify blood suitability directly at transfusion facilities.',
                   style: AppTypography.bodySmall.copyWith(
                     color: AppColors.textSecondary,
-                    fontSize: 11.5,
-                    height: 1.4,
+                    fontSize: 11,
+                    height: 1.35,
                   ),
                 ),
               ),
@@ -396,7 +396,7 @@ class _BloodRequestsDashboardTabState extends State<BloodRequestsDashboardTab> {
           ),
         ),
 
-        const SizedBox(height: AppSpacing.lg),
+        const SizedBox(height: AppSpacing.md),
 
         if (myRequests.isEmpty)
           _buildEmptyRequestsState(context)
@@ -406,8 +406,8 @@ class _BloodRequestsDashboardTabState extends State<BloodRequestsDashboardTab> {
             Row(
               children: [
                 Container(
-                  width: 8,
-                  height: 8,
+                  width: 7,
+                  height: 7,
                   decoration: const BoxDecoration(
                     color: AppColors.bloodRed,
                     shape: BoxShape.circle,
@@ -422,22 +422,20 @@ class _BloodRequestsDashboardTabState extends State<BloodRequestsDashboardTab> {
                 ),
               ],
             ),
-            const SizedBox(height: AppSpacing.sm),
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: activeRequests.length,
-              separatorBuilder: (context, index) =>
-                  const SizedBox(height: AppSpacing.sm),
-              itemBuilder: (context, index) {
-                final request = activeRequests[index];
-                return _DashboardBloodRequestCard(
-                  request: request,
-                  onViewDetails: () => _openRequestDetails(context, request),
-                );
-              },
+            const SizedBox(height: AppSpacing.xs),
+            Column(
+              children: [
+                for (int i = 0; i < activeRequests.length; i++) ...[
+                  if (i > 0) const SizedBox(height: AppSpacing.xs),
+                  _DashboardBloodRequestCard(
+                    request: activeRequests[i],
+                    onViewDetails: () =>
+                        _openRequestDetails(context, activeRequests[i]),
+                  ),
+                ],
+              ],
             ),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.md),
           ],
 
           // History Section
@@ -449,20 +447,18 @@ class _BloodRequestsDashboardTabState extends State<BloodRequestsDashboardTab> {
                 color: AppColors.textSecondary,
               ),
             ),
-            const SizedBox(height: AppSpacing.sm),
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: historyRequests.length,
-              separatorBuilder: (context, index) =>
-                  const SizedBox(height: AppSpacing.sm),
-              itemBuilder: (context, index) {
-                final request = historyRequests[index];
-                return _DashboardBloodRequestCard(
-                  request: request,
-                  onViewDetails: () => _openRequestDetails(context, request),
-                );
-              },
+            const SizedBox(height: AppSpacing.xs),
+            Column(
+              children: [
+                for (int i = 0; i < historyRequests.length; i++) ...[
+                  if (i > 0) const SizedBox(height: AppSpacing.xs),
+                  _DashboardBloodRequestCard(
+                    request: historyRequests[i],
+                    onViewDetails: () =>
+                        _openRequestDetails(context, historyRequests[i]),
+                  ),
+                ],
+              ],
             ),
           ],
         ],
@@ -1000,26 +996,30 @@ class _BloodRequestsDashboardTabState extends State<BloodRequestsDashboardTab> {
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Donation History',
-                  style: AppTypography.titleLarge.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.navy,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Donation History',
+                    style: AppTypography.titleLarge.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.navy,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Verified records of voluntary blood donations you provided.',
-                  style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                  const SizedBox(height: 2),
+                  Text(
+                    'Verified records of voluntary blood donations you provided.',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
+            const SizedBox(width: AppSpacing.sm),
             Container(
               padding: const EdgeInsets.symmetric(
                 horizontal: 10,
@@ -1146,19 +1146,16 @@ class _BloodRequestsDashboardTabState extends State<BloodRequestsDashboardTab> {
             ),
           )
         else
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: history.length,
-            separatorBuilder: (context, index) =>
-                const SizedBox(height: AppSpacing.md),
-            itemBuilder: (context, index) {
-              final record = history[index];
-              return DonationHistoryCard(
-                record: record,
-                donorName: donorName,
-              );
-            },
+          Column(
+            children: [
+              for (int i = 0; i < history.length; i++) ...[
+                if (i > 0) const SizedBox(height: AppSpacing.sm),
+                DonationHistoryCard(
+                  record: history[i],
+                  donorName: donorName,
+                ),
+              ],
+            ],
           ),
       ],
     );
