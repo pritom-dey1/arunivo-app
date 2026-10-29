@@ -18,10 +18,13 @@ class BloodStateController extends ChangeNotifier {
 
   final List<BloodRequestModel> _requests = [];
   final List<DonationOfferModel> _offers = [];
+  final List<DonationHistoryRecord> _donationHistory = [];
   DonorProfileModel? _currentDonorProfile;
 
   List<BloodRequestModel> get requests => List.unmodifiable(_requests);
   List<DonationOfferModel> get offers => List.unmodifiable(_offers);
+  List<DonationHistoryRecord> get donationHistory =>
+      List.unmodifiable(_donationHistory);
   DonorProfileModel? get currentDonorProfile => _currentDonorProfile;
   bool get hasDonorProfile => _currentDonorProfile != null;
 
@@ -128,6 +131,44 @@ class BloodStateController extends ChangeNotifier {
         isCreatedByCurrentUser: true,
       ),
     ]);
+
+    // Sample verified donation history
+    _donationHistory.addAll([
+      DonationHistoryRecord(
+        id: 'DON-2026-001',
+        recipientName: 'Rafiqul Islam',
+        recipientRelation: 'Father of requester',
+        hospitalName: 'Dhaka Medical College Hospital (DMCH)',
+        district: 'Dhaka',
+        area: 'Bakshibazar',
+        bloodGroup: 'O+',
+        unitsDonated: 1,
+        donationDate: now.subtract(const Duration(days: 12)),
+        purpose: 'Emergency Cardiovascular Surgery',
+        verifiedByHospital: 'DMCH Transfusion Medicine & Blood Bank',
+        certificateNumber: 'ARU-DON-2026-1042',
+        isCompleted: true,
+        thankYouNote:
+            'ধন্যবাদ ভাইয়া, আপনার এক ব্যাগ রক্তে আমার বাবার জরুরি হার্ট অপারেশন সফলভাবে সম্পন্ন হয়েছে। আপনার প্রতি চিরকৃতজ্ঞ।',
+      ),
+      DonationHistoryRecord(
+        id: 'DON-2026-002',
+        recipientName: 'Farhana Yasmin',
+        recipientRelation: 'Expectant Mother',
+        hospitalName: 'Square Hospital',
+        district: 'Dhaka',
+        area: 'Panthapath',
+        bloodGroup: 'O+',
+        unitsDonated: 1,
+        donationDate: now.subtract(const Duration(days: 95)),
+        purpose: 'Emergency Cesarean Delivery',
+        verifiedByHospital: 'Square Hospital Blood Bank Authority',
+        certificateNumber: 'ARU-DON-2026-0814',
+        isCompleted: true,
+        thankYouNote:
+            'সঠিক সময়ে রক্ত পেয়ে মা ও সন্তান উভয়ই সুস্থ আছে। অশেষ কৃতজ্ঞতা অরুণিভো এবং ডোনার ভাইয়ের প্রতি।',
+      ),
+    ]);
   }
 
   // 1. Create Blood Request (starts as Pending Review)
@@ -148,6 +189,48 @@ class BloodStateController extends ChangeNotifier {
   // 3. Save Donor Profile
   void saveDonorProfile(DonorProfileModel profile) {
     _currentDonorProfile = profile;
+    notifyListeners();
+  }
+
+  // 3b. Update existing Donor Profile
+  void updateDonorProfile({
+    String? fullName,
+    String? phone,
+    String? district,
+    String? area,
+    String? bloodGroup,
+    bool? willingToBeContacted,
+    String? lastDonationDate,
+    String? preferredArea,
+  }) {
+    if (_currentDonorProfile != null) {
+      _currentDonorProfile = _currentDonorProfile!.copyWith(
+        fullName: fullName,
+        phone: phone,
+        district: district,
+        area: area,
+        bloodGroup: bloodGroup,
+        willingToBeContacted: willingToBeContacted,
+        lastDonationDate: lastDonationDate,
+        preferredArea: preferredArea,
+      );
+      notifyListeners();
+    }
+  }
+
+  // 3c. Toggle Willingness to Donate
+  void setWillingnessToDonate(bool isWilling) {
+    if (_currentDonorProfile != null) {
+      _currentDonorProfile = _currentDonorProfile!.copyWith(
+        willingToBeContacted: isWilling,
+      );
+      notifyListeners();
+    }
+  }
+
+  // 3d. Add a donation history record
+  void addDonationHistory(DonationHistoryRecord record) {
+    _donationHistory.insert(0, record);
     notifyListeners();
   }
 
@@ -309,6 +392,7 @@ class BloodStateController extends ChangeNotifier {
   void resetDemoState() {
     _requests.clear();
     _offers.clear();
+    _donationHistory.clear();
     _currentDonorProfile = null;
     _initSampleData();
     notifyListeners();

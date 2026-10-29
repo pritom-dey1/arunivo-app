@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../shared/widgets/glass_card.dart';
 import '../../data/models/blood_request_model.dart';
 
 /// Clean, privacy-conscious card representing a blood request in the feed.
@@ -46,24 +47,9 @@ class BloodRequestCard extends StatelessWidget {
     final isExpired = request.status == BloodRequestStatus.expired;
     final isCancelled = request.status == BloodRequestStatus.cancelled;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: isUrgent
-              ? AppColors.bloodRed.withValues(alpha: 0.25)
-              : AppColors.border,
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
+    return GlassCard(
+      borderRadius: 20,
+      accentColor: isUrgent ? AppColors.bloodRed : AppColors.primary,
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

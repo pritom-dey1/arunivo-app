@@ -218,4 +218,65 @@ class DonorProfileModel {
     this.preferredArea,
     required this.registeredAt,
   });
+
+  DonorProfileModel copyWith({
+    String? fullName,
+    String? phone,
+    String? district,
+    String? area,
+    String? bloodGroup,
+    String? lastDonationDate,
+    bool? hasNotDonatedBefore,
+    bool? willingToBeContacted,
+    String? preferredArea,
+    DateTime? registeredAt,
+  }) {
+    return DonorProfileModel(
+      fullName: fullName ?? this.fullName,
+      phone: phone ?? this.phone,
+      district: district ?? this.district,
+      area: area ?? this.area,
+      bloodGroup: bloodGroup ?? this.bloodGroup,
+      lastDonationDate: lastDonationDate ?? this.lastDonationDate,
+      hasNotDonatedBefore: hasNotDonatedBefore ?? this.hasNotDonatedBefore,
+      willingToBeContacted: willingToBeContacted ?? this.willingToBeContacted,
+      preferredArea: preferredArea ?? this.preferredArea,
+      registeredAt: registeredAt ?? this.registeredAt,
+    );
+  }
+}
+
+/// Model representing a verified past or active blood donation made by the user.
+class DonationHistoryRecord {
+  final String id;
+  final String recipientName;
+  final String recipientRelation;
+  final String hospitalName;
+  final String district;
+  final String area;
+  final String bloodGroup;
+  final int unitsDonated;
+  final DateTime donationDate;
+  final String purpose;
+  final String verifiedByHospital;
+  final String certificateNumber;
+  final bool isCompleted;
+  final String? thankYouNote;
+
+  const DonationHistoryRecord({
+    required this.id,
+    required this.recipientName,
+    this.recipientRelation = 'Patient',
+    required this.hospitalName,
+    required this.district,
+    required this.area,
+    required this.bloodGroup,
+    this.unitsDonated = 1,
+    required this.donationDate,
+    required this.purpose,
+    required this.verifiedByHospital,
+    required this.certificateNumber,
+    this.isCompleted = true,
+    this.thankYouNote,
+  });
 }

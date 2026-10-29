@@ -152,7 +152,7 @@ void main() {
 
       expect(find.text('Appointment Details'), findsOneWidget);
       expect(find.text('Status Timeline'), findsOneWidget);
-      expect(find.text('Cancel appointment (Demo preview)'), findsOneWidget);
+      expect(find.text('Join Consultation'), findsOneWidget);
 
       // Close modal
       await tester.tap(find.byIcon(Icons.close_rounded));

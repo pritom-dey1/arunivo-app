@@ -33,10 +33,14 @@ class AppointmentsStateController extends ChangeNotifier {
       appointmentId: 'ARN-APT-2026-042',
       doctorName: 'Dr. Nusrat Jahan',
       doctorSpecialty: 'Pediatrics & Family Wellness',
-      doctorBmdc: 'BMDC #A-58210 (Demo)',
+      doctorDesignation: 'Assistant Professor & Specialist, MBBS, FCPS (Pediatrics)',
+      doctorHospital: 'Dhaka Medical College Hospital',
+      doctorBmdc: 'BMDC Reg #A-58210',
       patientName: 'Patient Guest',
       patientAge: '29 Yrs',
       patientGender: 'Male',
+      patientSymptoms: 'Seasonal allergic rhinitis with throat irritation and frequent sneezing during weather transition.',
+      patientVitals: 'BP: 118/76 mmHg • Pulse: 72 bpm • Weight: 66 kg • Temp: 98.4°F',
       appointmentDate: now.subtract(const Duration(days: 4)),
       prescriptionDate: now.subtract(const Duration(days: 4)),
       status: PrescriptionStatus.finalized,
@@ -48,14 +52,14 @@ class AppointmentsStateController extends ChangeNotifier {
           dosageForm: 'Tablet 120mg',
           instructions: '1 + 0 + 1 (After meals)',
           duration: '7 days',
-          note: 'Non-clinical demo placeholder',
+          note: 'Non-drowsy antihistamine for allergic rhinitis',
         ),
         PrescriptionMedicationItem(
           medicineName: 'Montelukast Sodium',
           dosageForm: 'Tablet 10mg',
           instructions: '0 + 0 + 1 (At bedtime)',
           duration: '14 days',
-          note: 'Non-clinical demo placeholder',
+          note: 'Reduces nighttime airway inflammation',
         ),
         PrescriptionMedicationItem(
           medicineName: 'Saline Nasal Rinse',
@@ -67,10 +71,11 @@ class AppointmentsStateController extends ChangeNotifier {
       ],
       clinicalAdvice: const [
         'Drink adequate clean, warm water throughout the day.',
-        'Avoid abrupt exposure to cold environments and dusty outdoor air.',
-        'Wear a protective mask outdoors during dry or smoggy days in Bangladesh.',
+        'Avoid abrupt exposure to cold air conditioning and dusty outdoor air.',
+        'Wear a protective mask outdoors during smoggy or dry dusty days.',
       ],
       followUpNote: 'Review consultation recommended in 2 weeks if allergic congestion persists.',
+      nextFollowUp: '2 Weeks (or SOS if nasal symptoms persist)',
     );
 
     final rxAmended = PrescriptionModel(
@@ -79,10 +84,14 @@ class AppointmentsStateController extends ChangeNotifier {
       appointmentId: 'ARN-APT-2026-015',
       doctorName: 'Dr. Tanvir Hasan',
       doctorSpecialty: 'Cardiology',
-      doctorBmdc: 'BMDC #A-42190 (Demo)',
+      doctorDesignation: 'Associate Professor & Cardiologist, MBBS, MD (Cardiology)',
+      doctorHospital: 'National Institute of Cardiovascular Diseases (NICVD)',
+      doctorBmdc: 'BMDC Reg #A-42190',
       patientName: 'Patient Guest',
       patientAge: '29 Yrs',
       patientGender: 'Male',
+      patientSymptoms: 'Occasional mild chest tightness on exertion and routine hypertension monitoring.',
+      patientVitals: 'BP: 130/84 mmHg • Pulse: 76 bpm • Weight: 74 kg • Temp: 98.6°F',
       appointmentDate: now.subtract(const Duration(days: 18)),
       prescriptionDate: now.subtract(const Duration(days: 14)),
       status: PrescriptionStatus.amended,
@@ -96,7 +105,7 @@ class AppointmentsStateController extends ChangeNotifier {
           dosageForm: 'Tablet 40mg',
           instructions: '1 + 0 + 0 (Morning after breakfast)',
           duration: '30 days',
-          note: 'Non-clinical demo placeholder',
+          note: 'Blood pressure control and cardiovascular protection',
         ),
       ],
       clinicalAdvice: const [
@@ -105,6 +114,7 @@ class AppointmentsStateController extends ChangeNotifier {
         'Record home blood pressure readings in the morning and evening.',
       ],
       followUpNote: 'Follow-up video consultation in 4 weeks with home blood pressure logs.',
+      nextFollowUp: '4 Weeks with home BP monitoring chart',
     );
 
     _prescriptions.addAll([rxCompleted, rxAmended]);

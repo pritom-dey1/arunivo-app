@@ -1253,11 +1253,22 @@ class _AppointmentDetailsModalState extends State<_AppointmentDetailsModal> {
         AppSpacing.xl,
       ),
       child: SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+        child: Theme(
+          data: Theme.of(context).copyWith(
+            scrollbarTheme: const ScrollbarThemeData(
+              thumbVisibility: WidgetStatePropertyAll(false),
+              trackVisibility: WidgetStatePropertyAll(false),
+              thickness: WidgetStatePropertyAll(0),
+            ),
+          ),
+          child: ScrollConfiguration(
+            behavior: const _NoScrollbarBehavior(),
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
               // Drag Handle
               Center(
                 child: Container(
@@ -1513,8 +1524,10 @@ class _AppointmentDetailsModalState extends State<_AppointmentDetailsModal> {
           ),
         ),
       ),
-    );
-  }
+    ),
+  ),
+);
+}
 
   Widget _buildTimeline(AppointmentModel appointment) {
     final isCancelled = appointment.isCancelled;
@@ -1613,5 +1626,28 @@ class _AppointmentDetailsModalState extends State<_AppointmentDetailsModal> {
         ),
       ],
     );
+  }
+}
+
+/// Custom scroll behavior that completely removes scrollbars and overscroll indicators.
+class _NoScrollbarBehavior extends ScrollBehavior {
+  const _NoScrollbarBehavior();
+
+  @override
+  Widget buildScrollbar(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
   }
 }

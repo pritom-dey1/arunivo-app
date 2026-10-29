@@ -25,10 +25,14 @@ class PrescriptionModel {
   final String appointmentId;
   final String doctorName;
   final String doctorSpecialty;
+  final String doctorDesignation;
+  final String doctorHospital;
   final String doctorBmdc;
   final String patientName;
   final String patientAge;
   final String patientGender;
+  final String patientSymptoms;
+  final String? patientVitals;
   final DateTime appointmentDate;
   final DateTime prescriptionDate;
   final PrescriptionStatus status;
@@ -38,6 +42,7 @@ class PrescriptionModel {
   final List<PrescriptionMedicationItem> medications;
   final List<String> clinicalAdvice;
   final String followUpNote;
+  final String? nextFollowUp;
 
   const PrescriptionModel({
     required this.id,
@@ -45,10 +50,14 @@ class PrescriptionModel {
     required this.appointmentId,
     required this.doctorName,
     required this.doctorSpecialty,
+    this.doctorDesignation = 'Senior Consultant & Specialist',
+    this.doctorHospital = 'Dhaka Medical College Hospital',
     required this.doctorBmdc,
     required this.patientName,
     required this.patientAge,
     required this.patientGender,
+    this.patientSymptoms = 'Reported symptoms reviewed during video consultation',
+    this.patientVitals = 'BP: 120/80 mmHg • Pulse: 72 bpm',
     required this.appointmentDate,
     required this.prescriptionDate,
     required this.status,
@@ -58,5 +67,6 @@ class PrescriptionModel {
     required this.medications,
     required this.clinicalAdvice,
     required this.followUpNote,
+    this.nextFollowUp = '2 Weeks (or SOS if condition worsens)',
   });
 }
