@@ -8,9 +8,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty_state.dart';
-import '../../../../shared/widgets/glass_card.dart';
 import '../../../donors/presentation/widgets/donor_onboarding_sheet.dart';
-import '../../../donors/presentation/widgets/donor_profile_edit_sheet.dart';
 import '../../../donors/presentation/widgets/donor_profile_sheet.dart';
 import '../../../home/presentation/widgets/home_header.dart';
 import '../../data/blood_state_controller.dart';
@@ -19,13 +17,12 @@ import '../widgets/blood_filter_sheet.dart';
 import '../widgets/blood_hero_section.dart';
 import '../widgets/blood_request_bottom_sheet.dart';
 import '../widgets/blood_request_card.dart';
-import '../widgets/donation_history_card.dart';
 import '../widgets/donation_offer_bottom_sheet.dart';
 import 'donation_tracking_screen.dart';
 import 'request_details_screen.dart';
 
 /// Ultra-Premium Blood Support screen featuring frosted glass styling,
-/// segmented tabs for Requests, Donor Profile, and verified Donation History.
+/// emergency blood request feed, verified donor discovery, and direct coordination.
 class BloodSupportScreen extends StatefulWidget {
   const BloodSupportScreen({super.key});
 
@@ -36,9 +33,6 @@ class BloodSupportScreen extends StatefulWidget {
 class _BloodSupportScreenState extends State<BloodSupportScreen>
     with SingleTickerProviderStateMixin {
   late final BloodStateController _controller;
-
-  // Primary section tab: 0 = Requests, 1 = Donor Profile, 2 = Donation History
-  int _activeMainSectionTab = 0;
 
   // Filter state for Requests tab
   BloodFilterCriteria _filterCriteria = const BloodFilterCriteria();
@@ -203,22 +197,6 @@ class _BloodSupportScreenState extends State<BloodSupportScreen>
     }
   }
 
-  Future<void> _handleEditProfile() async {
-    final profile = _controller.currentDonorProfile;
-    if (profile == null) return;
-
-    final updated = await DonorProfileEditSheet.show(context, profile: profile);
-    if (updated == true && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Donor profile updated successfully!'),
-          backgroundColor: AppColors.primary,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final requests = _getFilteredRequests();
@@ -278,36 +256,11 @@ class _BloodSupportScreenState extends State<BloodSupportScreen>
                       ),
 
                       const SliverToBoxAdapter(
-                        child: SizedBox(height: AppSpacing.lg),
-                      ),
-
-                      // 2. Primary 3-Segment Glass Tab Bar (Requests | Donor Profile | History)
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.lg,
-                          ),
-                          child: FadeTransition(
-                            opacity: _controlsFade,
-                            child: SlideTransition(
-                              position: _controlsSlide,
-                              child: _buildMainSectionTabs(),
-                            ),
-                          ),
-                        ),
-                      ),
-
-                      const SliverToBoxAdapter(
                         child: SizedBox(height: AppSpacing.md),
                       ),
 
-                      // 3. Tab-Specific Content
-                      if (_activeMainSectionTab == 0)
-                        ..._buildRequestsSlivers(requests)
-                      else if (_activeMainSectionTab == 1)
-                        ..._buildDonorProfileSlivers()
-                      else
-                        ..._buildDonationHistorySlivers(),
+                      // Blood Requests Feed
+                      ..._buildRequestsSlivers(requests),
                     ],
                   ),
                 ),
@@ -327,155 +280,6 @@ class _BloodSupportScreenState extends State<BloodSupportScreen>
     );
   }
 
-  /// Primary 3-Segment Glass Tab Bar
-  Widget _buildMainSectionTabs() {
-    final donorProfile = _controller.currentDonorProfile;
-    final historyCount = _controller.donationHistory.length;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9).withValues(alpha: 0.90),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.all(4),
-      child: Row(
-        children: [
-          Expanded(
-            child: _buildSectionTabButton(
-              index: 0,
-              icon: Icons.water_drop_rounded,
-              label: 'Requests',
-              countBadge: '${_controller.requests.length}',
-              isSelected: _activeMainSectionTab == 0,
-            ),
-          ),
-          const SizedBox(width: 4),
-          Expanded(
-            child: _buildSectionTabButton(
-              index: 1,
-              icon: Icons.person_rounded,
-              label: 'Donor Profile',
-              statusDotColor: donorProfile != null
-                  ? (donorProfile.willingToBeContacted
-                      ? const Color(0xFF16A34A)
-                      : const Color(0xFF94A3B8))
-                  : null,
-              isSelected: _activeMainSectionTab == 1,
-            ),
-          ),
-          const SizedBox(width: 4),
-          Expanded(
-            child: _buildSectionTabButton(
-              index: 2,
-              icon: Icons.history_rounded,
-              label: 'History',
-              countBadge: '$historyCount',
-              isSelected: _activeMainSectionTab == 2,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSectionTabButton({
-    required int index,
-    required IconData icon,
-    required String label,
-    String? countBadge,
-    Color? statusDotColor,
-    required bool isSelected,
-  }) {
-    return GestureDetector(
-      onTap: () => setState(() => _activeMainSectionTab = index),
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
-        decoration: BoxDecoration(
-          color: isSelected ? Colors.white : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: const Color(0xFF0F172A).withValues(alpha: 0.06),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 15,
-              color: isSelected ? AppColors.bloodRed : AppColors.textSecondary,
-            ),
-            const SizedBox(width: 5),
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                  color: isSelected ? AppColors.navy : AppColors.textSecondary,
-                ),
-              ),
-            ),
-            if (countBadge != null) ...[
-              const SizedBox(width: 4),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? AppColors.bloodRedContainer
-                      : const Color(0xFFE2E8F0),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  countBadge,
-                  style: TextStyle(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w800,
-                    color: isSelected
-                        ? AppColors.bloodRed
-                        : AppColors.textSecondary,
-                  ),
-                ),
-              ),
-            ],
-            if (statusDotColor != null) ...[
-              const SizedBox(width: 5),
-              Container(
-                width: 7,
-                height: 7,
-                decoration: BoxDecoration(
-                  color: statusDotColor,
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ==========================================
-  // TAB 0: BLOOD REQUESTS
-  // ==========================================
   List<Widget> _buildRequestsSlivers(List<BloodRequestModel> requests) {
     return [
       // Feed Section Heading & Tab Switcher

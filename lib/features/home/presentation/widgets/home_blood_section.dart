@@ -3,11 +3,12 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../shared/widgets/glass_card.dart';
 
 /// Concise, supportive blood-support highlight section on the Home screen.
 ///
 /// Provides "Need blood?" and "Become a donor" actions linking to
-/// voluntary donor coordination and donor registration.
+/// voluntary donor coordination and donor registration, styled with frosted glassmorphism.
 class HomeBloodSection extends StatelessWidget {
   final VoidCallback onOpenBlood;
 
@@ -95,27 +96,9 @@ class HomeBloodSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: AppSpacing.roundedLg,
-        border: Border.all(
-          color: AppColors.bloodRed.withValues(alpha: 0.16),
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.bloodRed.withValues(alpha: 0.04),
-            offset: const Offset(0, 4),
-            blurRadius: 16,
-          ),
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            offset: const Offset(0, 1),
-            blurRadius: 4,
-          ),
-        ],
-      ),
+    return GlassCard(
+      borderRadius: 24,
+      accentColor: AppColors.bloodRed,
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -124,21 +107,35 @@ class HomeBloodSection extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: 46,
+                height: 46,
                 decoration: BoxDecoration(
-                  color: AppColors.bloodRedContainer,
+                  gradient: const LinearGradient(
+                    colors: [
+                      Color(0xFFFFEEEE),
+                      Color(0xFFFFDADA),
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: AppColors.bloodRed.withValues(alpha: 0.20),
-                    width: 1,
+                    color: AppColors.bloodRed.withValues(alpha: 0.28),
+                    width: 1.2,
                   ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.bloodRed.withValues(alpha: 0.18),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
                 ),
                 alignment: Alignment.center,
                 child: const Icon(
                   Icons.water_drop_rounded,
                   color: AppColors.bloodRed,
-                  size: 22,
+                  size: 24,
                 ),
               ),
               const SizedBox(width: AppSpacing.md),
@@ -151,9 +148,10 @@ class HomeBloodSection extends StatelessWidget {
                       style: AppTypography.titleMedium.copyWith(
                         color: AppColors.navy,
                         fontWeight: FontWeight.w700,
+                        letterSpacing: -0.2,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 3),
                     Text(
                       'Connect with voluntary blood donors across Bangladesh or register as a donor.',
                       style: AppTypography.bodySmall.copyWith(

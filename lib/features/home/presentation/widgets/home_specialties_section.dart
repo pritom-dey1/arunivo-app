@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -121,51 +122,104 @@ class _SpecialtyTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(18);
+
     return Semantics(
       label: '${item.name} specialty filter',
       button: true,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          key: Key('specialty_${item.name}'),
-          onTap: onTap,
-          borderRadius: AppSpacing.roundedMd,
-          child: Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.xs,
-              vertical: AppSpacing.sm,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF1E293B).withValues(alpha: 0.05),
+              blurRadius: 16,
+              offset: const Offset(0, 4),
+              spreadRadius: -2,
             ),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: AppSpacing.roundedMd,
-              border: Border.all(color: AppColors.border),
+            BoxShadow(
+              color: item.iconColor.withValues(alpha: 0.08),
+              blurRadius: 10,
+              offset: const Offset(0, 2),
             ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: item.bgColor,
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: Icon(item.icon, size: 22, color: item.iconColor),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: radius,
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: radius,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Colors.white.withValues(alpha: 0.92),
+                    Colors.white.withValues(alpha: 0.76),
+                    Color.lerp(Colors.white, item.iconColor, 0.06)!
+                        .withValues(alpha: 0.70),
+                  ],
+                  stops: const [0.0, 0.6, 1.0],
                 ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  item.name,
-                  style: AppTypography.labelSmall.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
-                    fontSize: 11,
-                  ),
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.95),
+                  width: 1.5,
                 ),
-              ],
+              ),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  key: Key('specialty_${item.name}'),
+                  onTap: onTap,
+                  borderRadius: radius,
+                  splashColor: item.iconColor.withValues(alpha: 0.12),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xs,
+                      vertical: AppSpacing.sm,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: item.bgColor,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: item.iconColor.withValues(alpha: 0.20),
+                              width: 1,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: item.iconColor.withValues(alpha: 0.15),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          alignment: Alignment.center,
+                          child: Icon(item.icon, size: 22, color: item.iconColor),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          item.name,
+                          style: AppTypography.labelSmall.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.navy,
+                            fontSize: 11,
+                          ),
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         ),

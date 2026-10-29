@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -340,202 +341,223 @@ class HomeCommunitySection extends StatelessWidget {
               const SizedBox(height: AppSpacing.md),
           itemBuilder: (context, index) {
             final post = _kSampleHealthPosts[index];
+            final cardRadius = BorderRadius.circular(22);
             return Container(
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: AppSpacing.roundedLg,
-                border: Border.all(color: AppColors.border, width: 1),
+                borderRadius: cardRadius,
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.03),
-                    offset: const Offset(0, 3),
+                    color: post.categoryColor.withValues(alpha: 0.08),
+                    blurRadius: 18,
+                    offset: const Offset(0, 6),
+                    spreadRadius: -2,
+                  ),
+                  BoxShadow(
+                    color: const Color(0xFF1E293B).withValues(alpha: 0.04),
                     blurRadius: 10,
+                    offset: const Offset(0, 2),
                   ),
                 ],
               ),
-              clipBehavior: Clip.antiAlias,
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: () => _showPostDetailModal(context, post),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Featured Cover Photo with Category & Time overlay
-                      if (post.coverImageAsset != null)
-                        SizedBox(
-                          height: 148,
-                          width: double.infinity,
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              Image.asset(
-                                post.coverImageAsset!,
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) =>
-                                    Container(
-                                      color: post.categoryBg,
-                                      alignment: Alignment.center,
-                                      child: Icon(
-                                        post.isDoctor
-                                            ? Icons.favorite_rounded
-                                            : Icons.water_drop_rounded,
-                                        size: 36,
-                                        color: post.categoryColor,
-                                      ),
-                                    ),
-                              ),
-                              // Subtle gradient overlay for contrast
-                              Positioned.fill(
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                      colors: [
-                                        Colors.black.withValues(alpha: 0.25),
-                                        Colors.transparent,
-                                        Colors.black.withValues(alpha: 0.35),
-                                      ],
-                                      stops: const [0.0, 0.5, 1.0],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              // Category Pill (Top Left)
-                              Positioned(
-                                top: 10,
-                                left: 10,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 9,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.95),
-                                    borderRadius: AppSpacing.roundedFull,
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.black.withValues(
-                                          alpha: 0.12,
-                                        ),
-                                        blurRadius: 4,
-                                      ),
-                                    ],
-                                  ),
-                                  child: Text(
-                                    post.category,
-                                    style: AppTypography.labelSmall.copyWith(
-                                      color: post.categoryColor,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              // Reading time (Top Right)
-                              Positioned(
-                                top: 10,
-                                right: 10,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.black.withValues(alpha: 0.60),
-                                    borderRadius: AppSpacing.roundedFull,
-                                  ),
-                                  child: Text(
-                                    post.timeAgo,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                      // Card Body
-                      Padding(
-                        padding: const EdgeInsets.all(AppSpacing.md),
+              child: ClipRRect(
+                borderRadius: cardRadius,
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.88),
+                      borderRadius: cardRadius,
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.95),
+                        width: 1.4,
+                      ),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: () => _showPostDetailModal(context, post),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              post.title,
-                              style: AppTypography.titleMedium.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.navy,
-                                height: 1.35,
-                                fontSize: 15,
-                              ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              post.excerpt,
-                              style: AppTypography.bodySmall.copyWith(
-                                color: AppColors.textSecondary,
-                                height: 1.4,
-                                fontSize: 12.5,
-                              ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: AppSpacing.md),
-                            // Clean Author & Read More Row
-                            Row(
-                              children: [
-                                if (post.avatarAsset != null)
-                                  ClipOval(
-                                    child: Image.asset(
-                                      post.avatarAsset!,
-                                      width: 24,
-                                      height: 24,
+                            // Featured Cover Photo with Category & Time overlay
+                            if (post.coverImageAsset != null)
+                              SizedBox(
+                                height: 148,
+                                width: double.infinity,
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    Image.asset(
+                                      post.coverImageAsset!,
                                       fit: BoxFit.cover,
-                                      errorBuilder: (
-                                        context,
-                                        error,
-                                        stackTrace,
-                                      ) => _buildAuthorBadge(post),
+                                      errorBuilder: (context, error, stackTrace) =>
+                                          Container(
+                                            color: post.categoryBg,
+                                            alignment: Alignment.center,
+                                            child: Icon(
+                                              post.isDoctor
+                                                  ? Icons.favorite_rounded
+                                                  : Icons.water_drop_rounded,
+                                              size: 36,
+                                              color: post.categoryColor,
+                                            ),
+                                          ),
                                     ),
-                                  )
-                                else
-                                  _buildAuthorBadge(post),
-                                const SizedBox(width: AppSpacing.xs + 2),
-                                Expanded(
-                                  child: Text(
-                                    '${post.authorName} • ${post.authorRole}',
-                                    style: AppTypography.labelSmall.copyWith(
-                                      color: AppColors.textPrimary,
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 11.5,
+                                    // Subtle gradient overlay for contrast
+                                    Positioned.fill(
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                            colors: [
+                                              Colors.black.withValues(alpha: 0.25),
+                                              Colors.transparent,
+                                              Colors.black.withValues(alpha: 0.35),
+                                            ],
+                                            stops: const [0.0, 0.5, 1.0],
+                                          ),
+                                        ),
+                                      ),
                                     ),
-                                    maxLines: 1,
+                                    // Category Pill (Top Left)
+                                    Positioned(
+                                      top: 10,
+                                      left: 10,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 9,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white.withValues(alpha: 0.95),
+                                          borderRadius: AppSpacing.roundedFull,
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: Colors.black.withValues(
+                                                alpha: 0.12,
+                                              ),
+                                              blurRadius: 4,
+                                            ),
+                                          ],
+                                        ),
+                                        child: Text(
+                                          post.category,
+                                          style: AppTypography.labelSmall.copyWith(
+                                            color: post.categoryColor,
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 11,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    // Reading time (Top Right)
+                                    Positioned(
+                                      top: 10,
+                                      right: 10,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 3,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: Colors.black.withValues(alpha: 0.60),
+                                          borderRadius: AppSpacing.roundedFull,
+                                        ),
+                                        child: Text(
+                                          post.timeAgo,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+
+                            // Card Body
+                            Padding(
+                              padding: const EdgeInsets.all(AppSpacing.md),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    post.title,
+                                    style: AppTypography.titleMedium.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.navy,
+                                      height: 1.35,
+                                      fontSize: 15,
+                                    ),
+                                    maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                   ),
-                                ),
-                                const SizedBox(width: AppSpacing.xs),
-                                Text(
-                                  'Read →',
-                                  style: AppTypography.labelSmall.copyWith(
-                                    color: AppColors.primary,
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 11.5,
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    post.excerpt,
+                                    style: AppTypography.bodySmall.copyWith(
+                                      color: AppColors.textSecondary,
+                                      height: 1.4,
+                                      fontSize: 12.5,
+                                    ),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(height: AppSpacing.md),
+                                  // Clean Author & Read More Row
+                                  Row(
+                                    children: [
+                                      if (post.avatarAsset != null)
+                                        ClipOval(
+                                          child: Image.asset(
+                                            post.avatarAsset!,
+                                            width: 24,
+                                            height: 24,
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (
+                                              context,
+                                              error,
+                                              stackTrace,
+                                            ) => _buildAuthorBadge(post),
+                                          ),
+                                        )
+                                      else
+                                        _buildAuthorBadge(post),
+                                      const SizedBox(width: AppSpacing.xs + 2),
+                                      Expanded(
+                                        child: Text(
+                                          '${post.authorName} • ${post.authorRole}',
+                                          style: AppTypography.labelSmall.copyWith(
+                                            color: AppColors.textPrimary,
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: 11.5,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      const SizedBox(width: AppSpacing.xs),
+                                      Text(
+                                        'Read →',
+                                        style: AppTypography.labelSmall.copyWith(
+                                          color: AppColors.primary,
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 11.5,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
                             ),
                           ],
                         ),
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),

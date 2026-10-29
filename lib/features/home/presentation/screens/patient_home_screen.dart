@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../widgets/home_blood_section.dart';
 import '../widgets/home_community_section.dart';
@@ -164,6 +165,65 @@ class _PatientHomeScreenState extends State<PatientHomeScreen>
           constraints: const BoxConstraints(maxWidth: 600),
           child: Stack(
             children: [
+              // Ambient atmospheric glowing background orbs for frosted glass refraction
+              Positioned(
+                top: 40,
+                right: -60,
+                child: IgnorePointer(
+                  child: Container(
+                    width: 260,
+                    height: 260,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          AppColors.primary.withValues(alpha: 0.14),
+                          AppColors.primary.withValues(alpha: 0.0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 520,
+                left: -70,
+                child: IgnorePointer(
+                  child: Container(
+                    width: 280,
+                    height: 280,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          AppColors.bloodRed.withValues(alpha: 0.09),
+                          AppColors.bloodRed.withValues(alpha: 0.0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: 120,
+                right: -50,
+                child: IgnorePointer(
+                  child: Container(
+                    width: 240,
+                    height: 240,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          const Color(0xFF0EA5E9).withValues(alpha: 0.08),
+                          const Color(0xFF0EA5E9).withValues(alpha: 0.0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
               // Main Home Scrollable Content
               CustomScrollView(
                 physics: const AlwaysScrollableScrollPhysics(

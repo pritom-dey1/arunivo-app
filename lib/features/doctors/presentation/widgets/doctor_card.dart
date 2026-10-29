@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -7,7 +8,7 @@ import '../../../../shared/widgets/app_badge.dart';
 import '../../data/models/doctor_model.dart';
 
 /// Reusable doctor card displaying professional summary, chamber area, consultation fee,
-/// next available slot, and a clear "View profile" action.
+/// next available slot, and a clear "View profile" action, styled with frosted glassmorphism.
 class DoctorCard extends StatelessWidget {
   final DoctorModel doctor;
   final VoidCallback onTap;
@@ -17,33 +18,61 @@ class DoctorCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isToday = doctor.nextAvailable.toLowerCase().contains('today');
+    final radius = BorderRadius.circular(22);
 
     return Semantics(
       button: true,
       label: 'View ${doctor.name} profile',
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(20),
-          splashColor: AppColors.primary.withValues(alpha: 0.08),
-          highlightColor: AppColors.primary.withValues(alpha: 0.04),
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.borderLight, width: 1.2),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF0F172A).withValues(alpha: 0.04),
-                  blurRadius: 14,
-                  offset: const Offset(0, 3),
-                  spreadRadius: -1,
-                ),
-              ],
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF1E293B).withValues(alpha: 0.06),
+              blurRadius: 22,
+              offset: const Offset(0, 6),
+              spreadRadius: -3,
             ),
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
+            BoxShadow(
+              color: AppColors.primary.withValues(alpha: 0.05),
+              blurRadius: 14,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: radius,
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: radius,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Colors.white.withValues(alpha: 0.92),
+                    Colors.white.withValues(alpha: 0.74),
+                    Color.lerp(Colors.white, AppColors.primary, 0.04)!
+                        .withValues(alpha: 0.68),
+                  ],
+                  stops: const [0.0, 0.6, 1.0],
+                ),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.95),
+                  width: 1.5,
+                ),
+              ),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: onTap,
+                  borderRadius: radius,
+                  splashColor: AppColors.primary.withValues(alpha: 0.08),
+                  highlightColor: AppColors.primary.withValues(alpha: 0.04),
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // 1. Doctor Identity Header
@@ -283,11 +312,15 @@ class DoctorCard extends StatelessWidget {
                   ],
                 ),
               ],
+                  ),
+                ),
+              ),
             ),
           ),
         ),
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildInitialsAvatar() {

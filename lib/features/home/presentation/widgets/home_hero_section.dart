@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -6,7 +7,7 @@ import '../../../../core/theme/app_typography.dart';
 import 'hero_vector_illustration.dart';
 
 /// Compact, mobile-native hero section featuring brand headline, supporting text,
-/// custom animated vector artwork, and primary/secondary action buttons.
+/// custom animated vector artwork, and primary/secondary action buttons with a premium dark glass card aesthetic.
 class HomeHeroSection extends StatelessWidget {
   final VoidCallback onFindDoctor;
   final VoidCallback onBloodSupport;
@@ -21,28 +22,49 @@ class HomeHeroSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const borderRadius = BorderRadius.all(Radius.circular(26));
+
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.navy, Color(0xFF162A45)],
-        ),
-        borderRadius: AppSpacing.roundedXl,
-        border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.2),
-          width: 1,
-        ),
+        borderRadius: borderRadius,
         boxShadow: [
           BoxShadow(
-            color: AppColors.navy.withValues(alpha: 0.12),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
+            color: const Color(0xFF0F172A).withValues(alpha: 0.18),
+            blurRadius: 28,
+            offset: const Offset(0, 10),
+            spreadRadius: -2,
+          ),
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.16),
+            blurRadius: 20,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
+      child: ClipRRect(
+        borderRadius: borderRadius,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: borderRadius,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  const Color(0xFF0C192C).withValues(alpha: 0.94),
+                  const Color(0xFF132742).withValues(alpha: 0.88),
+                  const Color(0xFF0E2B45).withValues(alpha: 0.85),
+                ],
+                stops: const [0.0, 0.55, 1.0],
+              ),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.22),
+                width: 1.4,
+              ),
+            ),
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Platform Badge & 3D Artwork Row
@@ -187,6 +209,9 @@ class HomeHeroSection extends StatelessWidget {
           ),
         ],
       ),
-    );
+    ),
+  ),
+),
+);
   }
 }

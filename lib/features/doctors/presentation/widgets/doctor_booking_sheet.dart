@@ -1,9 +1,9 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../shared/widgets/app_card.dart';
 import '../../data/models/doctor_model.dart';
 
 enum BookingStep { form, payment, success }
@@ -205,47 +205,68 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.90,
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(
+        top: Radius.circular(28),
       ),
-      padding: EdgeInsets.only(bottom: bottomInset),
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AppSpacing.radiusXl),
-        ),
-      ),
-      child: SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Handle Bar
-            const SizedBox(height: AppSpacing.sm),
-            Container(
-              width: 38,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.border,
-                borderRadius: AppSpacing.roundedFull,
-              ),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+        child: Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.90,
+          ),
+          padding: EdgeInsets.only(bottom: bottomInset),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.92),
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(28),
             ),
-            const SizedBox(height: AppSpacing.xs),
-
-            // Scrollable Content
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 200),
-                  child: _buildCurrentStepContent(),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.95),
+              width: 1.5,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF0F172A).withValues(alpha: 0.14),
+                blurRadius: 30,
+                offset: const Offset(0, -8),
+              ),
+            ],
+          ),
+          child: SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Handle Bar
+                const SizedBox(height: AppSpacing.sm),
+                Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.border,
+                    borderRadius: AppSpacing.roundedFull,
+                  ),
                 ),
-              ),
-            ),
+                const SizedBox(height: AppSpacing.xs),
 
-            // Sticky Bottom Action Bar (No 'Understood' button)
-            _buildBottomActionBar(),
-          ],
+                // Scrollable Content
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xl,
+                    ),
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 200),
+                      child: _buildCurrentStepContent(),
+                    ),
+                  ),
+                ),
+
+                // Sticky Bottom Action Bar
+                _buildBottomActionBar(),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -307,9 +328,19 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
         Container(
           padding: const EdgeInsets.all(AppSpacing.md),
           decoration: BoxDecoration(
-            color: AppColors.surfaceVariant,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.borderLight),
+            color: Colors.white.withValues(alpha: 0.75),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.95),
+              width: 1.2,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.navy.withValues(alpha: 0.04),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
           ),
           child: Row(
             children: [
@@ -454,12 +485,19 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
                     width: 64,
                     padding: const EdgeInsets.symmetric(vertical: 6),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceVariant,
+                      color: Colors.white.withValues(alpha: 0.72),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: AppColors.borderLight,
+                        color: Colors.white.withValues(alpha: 0.95),
                         width: 1.2,
                       ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.navy.withValues(alpha: 0.03),
+                          blurRadius: 6,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
                     ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -497,23 +535,31 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
                   width: 58,
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   decoration: BoxDecoration(
-                    color: isSelected ? AppColors.primary : Colors.white,
+                    color: isSelected
+                        ? AppColors.primary
+                        : Colors.white.withValues(alpha: 0.72),
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
                       color: isSelected
                           ? AppColors.primary
-                          : AppColors.borderLight,
+                          : Colors.white.withValues(alpha: 0.95),
                       width: 1.2,
                     ),
                     boxShadow: isSelected
                         ? [
                             BoxShadow(
-                              color: AppColors.primary.withValues(alpha: 0.25),
+                              color: AppColors.primary.withValues(alpha: 0.28),
                               blurRadius: 8,
                               offset: const Offset(0, 3),
                             ),
                           ]
-                        : null,
+                        : [
+                            BoxShadow(
+                              color: AppColors.navy.withValues(alpha: 0.03),
+                              blurRadius: 6,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -603,23 +649,31 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
                 duration: const Duration(milliseconds: 200),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: isSelected ? AppColors.primary : Colors.white,
+                  color: isSelected
+                      ? AppColors.primary
+                      : Colors.white.withValues(alpha: 0.75),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: isSelected
                         ? AppColors.primary
-                        : AppColors.borderLight,
+                        : Colors.white.withValues(alpha: 0.95),
                     width: 1.2,
                   ),
                   boxShadow: isSelected
                       ? [
                           BoxShadow(
-                            color: AppColors.primary.withValues(alpha: 0.25),
+                            color: AppColors.primary.withValues(alpha: 0.28),
                             blurRadius: 8,
                             offset: const Offset(0, 3),
                           ),
                         ]
-                      : null,
+                      : [
+                          BoxShadow(
+                            color: AppColors.navy.withValues(alpha: 0.03),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -770,8 +824,23 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
         const SizedBox(height: AppSpacing.sm),
 
         // Consultation Summary Card
-        AppCard(
+        Container(
           padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.85),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.95),
+              width: 1.4,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.navy.withValues(alpha: 0.05),
+                blurRadius: 16,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -960,8 +1029,23 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
         ),
         const SizedBox(height: AppSpacing.md),
 
-        AppCard(
+        Container(
           padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.85),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.95),
+              width: 1.4,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.navy.withValues(alpha: 0.05),
+                blurRadius: 16,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
           child: Column(
             children: [
               _buildSummaryRow(
@@ -1152,12 +1236,25 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
           vertical: 10,
         ),
         decoration: BoxDecoration(
-          color: isSelected ? brandColor.withValues(alpha: 0.05) : Colors.white,
+          color: isSelected
+              ? brandColor.withValues(alpha: 0.08)
+              : Colors.white.withValues(alpha: 0.78),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: isSelected ? brandColor : AppColors.borderLight,
+            color: isSelected
+                ? brandColor
+                : Colors.white.withValues(alpha: 0.95),
             width: isSelected ? 1.8 : 1.2,
           ),
+          boxShadow: [
+            BoxShadow(
+              color: isSelected
+                  ? brandColor.withValues(alpha: 0.16)
+                  : const Color(0xFF1E293B).withValues(alpha: 0.03),
+              blurRadius: isSelected ? 10 : 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
         child: Row(
           children: [

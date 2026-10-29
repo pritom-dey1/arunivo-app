@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../dashboard/data/user_profile_controller.dart';
 import '../../../dashboard/presentation/screens/patient_dashboard_screen.dart';
 
 /// Floating pill header with frosted glassmorphism displaying the official Arunivo logo on the left,
@@ -179,13 +180,11 @@ class HomeHeader extends StatelessWidget {
                                   width: 1.5,
                                 ),
                               ),
-                              child: ClipOval(
-                                child: Image.asset(
-                                  'assets/images/patient_avatar.jpg',
-                                  width: 34,
-                                  height: 34,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) {
+                              child: ListenableBuilder(
+                                listenable: UserProfileController(),
+                                builder: (context, _) {
+                                  final userCtrl = UserProfileController();
+                                  if (!userCtrl.hasAvatar) {
                                     return Container(
                                       decoration: const BoxDecoration(
                                         color: AppColors.primaryContainer,
@@ -193,7 +192,7 @@ class HomeHeader extends StatelessWidget {
                                       ),
                                       alignment: Alignment.center,
                                       child: Text(
-                                        'JD',
+                                        userCtrl.initials,
                                         style: AppTypography.labelMedium
                                             .copyWith(
                                               color: AppColors.primary,
@@ -201,8 +200,34 @@ class HomeHeader extends StatelessWidget {
                                             ),
                                       ),
                                     );
-                                  },
-                                ),
+                                  }
+                                  return ClipOval(
+                                    child: Image.asset(
+                                      userCtrl.avatarPath,
+                                      width: 34,
+                                      height: 34,
+                                      fit: BoxFit.cover,
+                                      errorBuilder:
+                                          (context, error, stackTrace) {
+                                        return Container(
+                                          decoration: const BoxDecoration(
+                                            color: AppColors.primaryContainer,
+                                            shape: BoxShape.circle,
+                                          ),
+                                          alignment: Alignment.center,
+                                          child: Text(
+                                            userCtrl.initials,
+                                            style: AppTypography.labelMedium
+                                                .copyWith(
+                                                  color: AppColors.primary,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  );
+                                },
                               ),
                             ),
                           ),
