@@ -195,6 +195,25 @@ class AppointmentsStateController extends ChangeNotifier {
     }
   }
 
+  /// Records a patient review and rating for a completed appointment.
+  void addAppointmentReview({
+    required String appointmentId,
+    required double rating,
+    String? comment,
+    List<String>? tags,
+  }) {
+    final index = _appointments.indexWhere((a) => a.id == appointmentId);
+    if (index != -1) {
+      _appointments[index] = _appointments[index].copyWith(
+        rating: rating,
+        reviewComment: comment,
+        reviewTags: tags,
+        reviewedAt: DateTime.now(),
+      );
+      notifyListeners();
+    }
+  }
+
   /// Resets sample appointments for testing or state clearing.
   void resetSampleData() {
     _appointments.clear();

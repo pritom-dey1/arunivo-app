@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../shared/widgets/glass_card.dart';
 import '../../../appointments/data/models/appointment_model.dart';
 
 /// Interactive Calendar Agenda Strip for Patient Dashboard.
@@ -85,20 +86,10 @@ class _AppointmentCalendarStripState extends State<AppointmentCalendarStrip> {
     final today = DateTime(now.year, now.month, now.day);
     final selectedAppointments = _getAppointmentsForDate(_selectedDate);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.borderSubtle),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.04),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.all(AppSpacing.md),
+    return GlassCard(
+      accentColor: AppColors.primary,
+      borderRadius: 24,
+      padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -191,14 +182,18 @@ class _AppointmentCalendarStripState extends State<AppointmentCalendarStrip> {
                               ],
                             )
                           : null,
-                      color: isSelected ? null : AppColors.surfaceVariant,
-                      borderRadius: BorderRadius.circular(14),
+                      color: isSelected
+                          ? null
+                          : (isToday
+                              ? AppColors.primaryContainer.withValues(alpha: 0.6)
+                              : Colors.white.withValues(alpha: 0.72)),
+                      borderRadius: BorderRadius.circular(16),
                       border: Border.all(
                         color: isSelected
                             ? AppColors.primary
                             : (isToday
-                                  ? AppColors.primary.withValues(alpha: 0.4)
-                                  : AppColors.borderSubtle),
+                                ? AppColors.primary.withValues(alpha: 0.4)
+                                : Colors.white.withValues(alpha: 0.90)),
                         width: isToday && !isSelected ? 1.5 : 1.0,
                       ),
                       boxShadow: isSelected
@@ -292,9 +287,19 @@ class _AppointmentCalendarStripState extends State<AppointmentCalendarStrip> {
       key: ValueKey('apt_${apt.id}'),
       padding: const EdgeInsets.all(AppSpacing.sm + 2),
       decoration: BoxDecoration(
-        color: AppColors.primaryContainer.withValues(alpha: 0.65),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.20)),
+        color: Colors.white.withValues(alpha: 0.75),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.90),
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -367,9 +372,12 @@ class _AppointmentCalendarStripState extends State<AppointmentCalendarStrip> {
         vertical: 10,
       ),
       decoration: BoxDecoration(
-        color: AppColors.surfaceVariant,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.borderSubtle),
+        color: Colors.white.withValues(alpha: 0.65),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.85),
+          width: 1,
+        ),
       ),
       child: Row(
         children: [

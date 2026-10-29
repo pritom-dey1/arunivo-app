@@ -17,6 +17,10 @@ class AppointmentModel {
   final double consultationFee;
   final String? prescriptionId;
   final String? cancellationReason;
+  final double? rating;
+  final String? reviewComment;
+  final List<String>? reviewTags;
+  final DateTime? reviewedAt;
 
   const AppointmentModel({
     required this.id,
@@ -33,6 +37,10 @@ class AppointmentModel {
     required this.consultationFee,
     this.prescriptionId,
     this.cancellationReason,
+    this.rating,
+    this.reviewComment,
+    this.reviewTags,
+    this.reviewedAt,
   });
 
   bool get hasPrescription =>
@@ -42,6 +50,7 @@ class AppointmentModel {
       status == AppointmentStatus.pending;
   bool get isCompleted => status == AppointmentStatus.completed;
   bool get isCancelled => status == AppointmentStatus.cancelled;
+  bool get isReviewed => rating != null && rating! > 0;
 
   AppointmentModel copyWith({
     String? id,
@@ -58,6 +67,10 @@ class AppointmentModel {
     double? consultationFee,
     String? prescriptionId,
     String? cancellationReason,
+    double? rating,
+    String? reviewComment,
+    List<String>? reviewTags,
+    DateTime? reviewedAt,
   }) {
     return AppointmentModel(
       id: id ?? this.id,
@@ -74,6 +87,10 @@ class AppointmentModel {
       consultationFee: consultationFee ?? this.consultationFee,
       prescriptionId: prescriptionId ?? this.prescriptionId,
       cancellationReason: cancellationReason ?? this.cancellationReason,
+      rating: rating ?? this.rating,
+      reviewComment: reviewComment ?? this.reviewComment,
+      reviewTags: reviewTags ?? this.reviewTags,
+      reviewedAt: reviewedAt ?? this.reviewedAt,
     );
   }
 }

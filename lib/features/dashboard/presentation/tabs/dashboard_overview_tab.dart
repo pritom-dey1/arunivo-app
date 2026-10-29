@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../shared/widgets/app_card.dart';
+import '../../../../shared/widgets/glass_card.dart';
 import '../../../appointments/data/appointments_state_controller.dart';
 import '../../../appointments/data/models/appointment_model.dart';
 import '../../../blood_requests/data/blood_state_controller.dart';
@@ -206,7 +206,9 @@ class DashboardOverviewTab extends StatelessWidget {
   }
 
   Widget _buildNoUpcomingCard(BuildContext context) {
-    return AppCard(
+    return GlassCard(
+      accentColor: AppColors.primary,
+      borderRadius: 20,
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Row(
         children: [
@@ -257,8 +259,10 @@ class DashboardOverviewTab extends StatelessWidget {
     BuildContext context,
     AppointmentModel appointment,
   ) {
-    return AppCard(
+    return GlassCard(
       onTap: () => onSwitchTab(1),
+      accentColor: AppColors.primary,
+      borderRadius: 20,
       padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -358,7 +362,7 @@ class DashboardOverviewTab extends StatelessWidget {
   }) {
     if (activeRequests.isNotEmpty) {
       final request = activeRequests.first;
-      return AppCard(
+      return GlassCard(
         onTap: () {
           Navigator.push(
             context,
@@ -367,6 +371,8 @@ class DashboardOverviewTab extends StatelessWidget {
             ),
           );
         },
+        accentColor: AppColors.bloodRed,
+        borderRadius: 20,
         padding: const EdgeInsets.all(AppSpacing.md),
         child: Row(
           children: [
@@ -441,7 +447,9 @@ class DashboardOverviewTab extends StatelessWidget {
       );
     }
 
-    return AppCard(
+    return GlassCard(
+      accentColor: AppColors.bloodRed,
+      borderRadius: 20,
       padding: const EdgeInsets.all(AppSpacing.md),
       child: Row(
         children: [
