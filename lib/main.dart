@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import 'core/config/supabase_config.dart';
 import 'core/theme/app_theme.dart';
 import 'features/splash/presentation/screens/splash_screen.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SupabaseConfig.initialize();
   runApp(const ArunivoApp());
 }
 

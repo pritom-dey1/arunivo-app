@@ -25,6 +25,17 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
 
+    // Verify it transitioned to the AuthScreen
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Sign In'), findsWidgets);
+
+    // Tap Sign In to enter MainShell
+    final signInButton = find.byKey(const Key('auth_sign_in_submit_button'));
+    await tester.ensureVisible(signInButton);
+    await tester.tap(signInButton);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+
     // Verify it transitioned to the redesigned home screen
     expect(find.text('Care starts with a connection.'), findsOneWidget);
   });

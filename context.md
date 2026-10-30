@@ -150,15 +150,13 @@ The following items are tracked as open questions, not permanently excluded and 
 ### Current Foundation:
 - **Language**: Dart (SDK constraint matching Flutter installation)
 - **Framework**: Flutter (cross-platform mobile)
+- **Backend SDK**: `supabase_flutter` (installed & initialized via `SupabaseConfig` in `lib/core/config/supabase_config.dart`)
 - **Tooling**: Standard `flutter_lints` and `flutter_test`
 
 ### Planned Future Stack (Not installed yet):
-- **Backend / Database / Auth**: `supabase_flutter`
 - **State Management**: `flutter_riverpod`
 - **Navigation / Routing**: `go_router`
 - **Localization & Formatting**: `intl`
-
-> **Note**: No third-party packages, code generators, or dependency injection frameworks are installed during this phase.
 
 ---
 

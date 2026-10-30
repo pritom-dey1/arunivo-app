@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../../app/main_shell.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../auth/presentation/screens/auth_screen.dart';
 
 /// Premium animated splash screen for Arunivo.
 ///
@@ -14,10 +14,12 @@ import '../../../../core/theme/app_typography.dart';
 /// transition to the main navigation shell upon resource initialization.
 class SplashScreen extends StatefulWidget {
   final Duration minDisplayDuration;
+  final Widget? targetScreen;
 
   const SplashScreen({
     super.key,
     this.minDisplayDuration = const Duration(milliseconds: 3000),
+    this.targetScreen,
   });
 
   @override
@@ -148,7 +150,7 @@ class _SplashScreenState extends State<SplashScreen>
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 450),
         pageBuilder: (context, animation, secondaryAnimation) =>
-            const MainShell(),
+            widget.targetScreen ?? const AuthScreen(),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return FadeTransition(
             opacity: CurvedAnimation(
