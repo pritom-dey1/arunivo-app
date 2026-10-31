@@ -37,58 +37,58 @@ function renderArunivoEmailHtml({
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <title>${title}</title>
 </head>
-<body style="margin: 0; padding: 0; background-color: #030a1a; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased;">
-  <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #030a1a; min-height: 100vh; padding: 40px 16px;">
+<body style="margin: 0; padding: 0; background-color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased;">
+  <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f1f5f9; min-height: 100vh; padding: 40px 16px;">
     <tr>
       <td align="center" valign="top">
-        <!-- Main Card Container -->
-        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width: 520px; background: #0c162d; border-radius: 24px; border: 1px solid #1e2c4f; box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45); overflow: hidden;">
+        <!-- Main Card Container (Clean White Theme) -->
+        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width: 520px; background-color: #ffffff; border-radius: 20px; border: 1px solid #e2e8f0; box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04); overflow: hidden;">
           
           <!-- Top Accent Banner -->
           <tr>
             <td style="background: linear-gradient(90deg, #2563eb 0%, #0d9488 100%); height: 5px; line-height: 5px; font-size: 5px;">&nbsp;</td>
           </tr>
 
-          <!-- Header with Logo -->
+          <!-- Header with Arunivo Logo -->
           <tr>
-            <td align="center" style="padding: 40px 32px 24px 32px;">
+            <td align="center" style="padding: 36px 32px 18px 32px;">
               <table role="presentation" border="0" cellspacing="0" cellpadding="0">
                 <tr>
-                  <td align="center" style="background: linear-gradient(135deg, #1d4ed8 0%, #0f766e 100%); width: 52px; height: 52px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.15);">
-                    <span style="font-size: 26px; line-height: 52px; color: #ffffff; display: block;">✚</span>
+                  <td align="center">
+                    <img src="https://tomywhdsvtgwtrnzpnob.supabase.co/storage/v1/object/public/branding/arunivo_logo.png" alt="Arunivo Logo" width="150" style="display: block; width: 150px; max-width: 150px; height: auto; border: 0; outline: none; margin: 0 auto;" />
                   </td>
                 </tr>
               </table>
-              <h1 style="margin: 16px 0 0 0; color: #ffffff; font-size: 24px; font-weight: 800; letter-spacing: 0.5px;">ARUNIVO</h1>
-              <p style="margin: 4px 0 0 0; color: #64748b; font-size: 13px; font-weight: 500; text-transform: uppercase; letter-spacing: 1.5px;">Healthcare Platform • Bangladesh</p>
+              <p style="margin: 10px 0 0 0; color: #64748b; font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px;">Healthcare Platform • Bangladesh</p>
             </td>
           </tr>
 
           <!-- Badge & Content -->
           <tr>
             <td align="center" style="padding: 0 36px;">
-              <div style="display: inline-block; background-color: rgba(37, 99, 235, 0.15); border: 1px solid rgba(37, 99, 235, 0.35); border-radius: 20px; padding: 6px 16px; margin-bottom: 20px;">
-                <span style="color: #60a5fa; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;">${badgeText}</span>
+              <div style="display: inline-block; background-color: #eff6ff; border: 1px solid #bfdbfe; border-radius: 20px; padding: 5px 16px; margin-bottom: 18px;">
+                <span style="color: #1d4ed8; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px;">${badgeText}</span>
               </div>
-              <h2 style="margin: 0 0 12px 0; color: #f8fafc; font-size: 20px; font-weight: 700; line-height: 1.3;">${title}</h2>
-              <p style="margin: 0 0 28px 0; color: #94a3b8; font-size: 14.5px; line-height: 1.6;">${subtext}</p>
+              <h2 style="margin: 0 0 10px 0; color: #0f172a; font-size: 22px; font-weight: 700; line-height: 1.3;">${title}</h2>
+              <p style="margin: 0 0 24px 0; color: #475569; font-size: 14.5px; line-height: 1.6;">${subtext}</p>
             </td>
           </tr>
 
           <!-- Verification OTP Box -->
           <tr>
             <td align="center" style="padding: 0 36px;">
-              <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background: #060e22; border-radius: 18px; border: 1px dashed #2a3c6b; padding: 24px 16px;">
+              <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f8fafc; border-radius: 16px; border: 1px dashed #cbd5e1; padding: 22px 16px;">
                 <tr>
                   <td align="center">
-                    <p style="margin: 0 0 8px 0; color: #64748b; font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px;">Your One-Time Code</p>
-                    <div style="font-family: 'Courier New', Courier, monospace; font-size: 34px; font-weight: 800; color: #38bdf8; letter-spacing: 6px; text-shadow: 0 0 20px rgba(56, 189, 248, 0.35); padding: 8px 0;">
+                    <p style="margin: 0 0 8px 0; color: #64748b; font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px;">Your Verification Code</p>
+                    <div style="font-family: 'Courier New', Courier, monospace, -apple-system; font-size: 36px; font-weight: 800; color: #1e40af; letter-spacing: 8px; padding: 6px 0;">
                       ${formattedOtp}
                     </div>
-                    <p style="margin: 8px 0 0 0; color: #94a3b8; font-size: 12.5px;">
-                      ⏱ Expires in <strong style="color: #f1f5f9;">10 minutes</strong>
+                    <p style="margin: 8px 0 0 0; color: #64748b; font-size: 12.5px;">
+                      ⏱ Expires in <strong style="color: #0f172a;">10 minutes</strong>
                     </p>
                   </td>
                 </tr>
@@ -98,12 +98,12 @@ function renderArunivoEmailHtml({
 
           <!-- Security Note / Disclaimer -->
           <tr>
-            <td style="padding: 28px 36px 36px 36px;">
-              <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: rgba(15, 23, 42, 0.6); border-radius: 12px; border-left: 3px solid #f59e0b; padding: 14px 16px;">
+            <td style="padding: 24px 36px 32px 36px;">
+              <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #fefce8; border-radius: 12px; border-left: 4px solid #eab308; border: 1px solid #fef08a; padding: 14px 16px;">
                 <tr>
                   <td>
-                    <p style="margin: 0; color: #cbd5e1; font-size: 12.5px; line-height: 1.5;">
-                      🔒 <strong style="color: #fbbf24;">Security Notice:</strong> ${noteText}
+                    <p style="margin: 0; color: #854d0e; font-size: 12.5px; line-height: 1.5;">
+                      🔒 <strong style="color: #713f12;">Security Notice:</strong> ${noteText}
                     </p>
                   </td>
                 </tr>
@@ -113,12 +113,12 @@ function renderArunivoEmailHtml({
 
           <!-- Footer -->
           <tr>
-            <td align="center" style="background-color: #080f20; border-top: 1px solid #16223d; padding: 24px 32px;">
-              <p style="margin: 0 0 8px 0; color: #64748b; font-size: 12px; line-height: 1.5;">
+            <td align="center" style="background-color: #f8fafc; border-top: 1px solid #f1f5f9; padding: 22px 32px;">
+              <p style="margin: 0 0 6px 0; color: #64748b; font-size: 12px; line-height: 1.5;">
                 This automated email was sent securely by <strong>Arunivo</strong>.<br>
                 Connecting Patients, Doctors & Blood Donors across Bangladesh.
               </p>
-              <p style="margin: 0; color: #475569; font-size: 11px;">
+              <p style="margin: 0; color: #94a3b8; font-size: 11px;">
                 © ${new Date().getFullYear()} Arunivo Healthcare. All rights reserved.
               </p>
             </td>
