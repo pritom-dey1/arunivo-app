@@ -1,0 +1,320 @@
+import 'package:flutter/foundation.dart';
+import '../../domain/models/auth_user.dart';
+import '../../data/auth_session_storage.dart';
+import '../../data/custom_auth_service.dart';
+
+enum AuthStatus {
+  initial,
+  unauthenticated,
+  pendingVerification,
+  authenticated,
+}
+
+class AuthController extends ChangeNotifier {
+  static final AuthController instance = AuthController._internal();
+
+  final CustomAuthService _authService;
+  final AuthSessionStorage _sessionStorage;
+
+  AuthController._internal({
+    CustomAuthService? authService,
+    AuthSessionStorage? sessionStorage,
+  })  : _authService = authService ?? CustomAuthService(),
+        _sessionStorage = sessionStorage ?? const AuthSessionStorage();
+
+  // Test factory
+  @visibleForTesting
+  factory AuthController.forTesting({
+    required CustomAuthService authService,
+    required AuthSessionStorage sessionStorage,
+  }) {
+    return AuthController._internal(
+      authService: authService,
+      sessionStorage: sessionStorage,
+    );
+  }
+
+  AuthStatus _status = AuthStatus.initial;
+  AuthUser? _currentUser;
+  String? _accessToken;
+  String? _refreshToken;
+
+  bool _isLoading = false;
+  String? _errorMessage;
+
+  String? _pendingUserId;
+  String? _pendingUserEmailMasked;
+  int _pendingResendCooldown = 60;
+  bool _pendingEmailDeliveryFailed = false;
+
+  AuthStatus get status => _status;
+  AuthUser? get currentUser => _currentUser;
+  String? get accessToken => _accessToken;
+  bool get isAuthenticated => _status == AuthStatus.authenticated && _currentUser != null;
+  bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
+
+  String? get pendingUserId => _pendingUserId;
+  String? get pendingUserEmailMasked => _pendingUserEmailMasked;
+  int get pendingResendCooldown => _pendingResendCooldown;
+  bool get pendingEmailDeliveryFailed => _pendingEmailDeliveryFailed;
+
+  /// Verifies stored session and validates status with the server on startup.
+  Future<void> initialize() async {
+    try {
+      final session = await _sessionStorage.getSession();
+      if (session == null) {
+        _status = AuthStatus.unauthenticated;
+        notifyListeners();
+        return;
+      }
+
+      String token = session.accessToken;
+
+      // Refresh if access token is expired
+      if (session.isAccessExpired) {
+        try {
+          final refreshed = await _authService.refreshTokens(
+            refreshToken: session.refreshToken,
+          );
+          token = refreshed.accessToken;
+          _refreshToken = refreshed.refreshToken;
+          await _sessionStorage.updateTokens(
+            accessToken: refreshed.accessToken,
+            refreshToken: refreshed.refreshToken,
+            accessExpiresAt: refreshed.accessExpiresAt,
+          );
+        } catch (_) {
+          await _sessionStorage.clearSession();
+          _status = AuthStatus.unauthenticated;
+          notifyListeners();
+          return;
+        }
+      }
+
+      // Validate session with auth-me on the server
+      try {
+        final serverUser = await _authService.getMe(accessToken: token);
+        _currentUser = serverUser;
+        _accessToken = token;
+        _status = AuthStatus.authenticated;
+      } catch (_) {
+        // If server reports revoked / invalid, sign out
+        await _sessionStorage.clearSession();
+        _status = AuthStatus.unauthenticated;
+      }
+    } catch (_) {
+      _status = AuthStatus.unauthenticated;
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  /// Registers user and transitions to OTP verification.
+  Future<SignUpResult> signUp({
+    required String fullName,
+    required String email,
+    required String phone,
+    required String password,
+    required UserRole role,
+    required bool termsAccepted,
+  }) async {
+    _setLoading(true);
+    _errorMessage = null;
+
+    try {
+      final result = await _authService.signUp(
+        fullName: fullName,
+        email: email,
+        phone: phone,
+        password: password,
+        role: role,
+        termsAccepted: termsAccepted,
+      );
+
+      _pendingUserId = result.userId;
+      _pendingUserEmailMasked = result.maskedEmail;
+      _pendingResendCooldown = result.resendCooldownSeconds;
+      _pendingEmailDeliveryFailed = result.emailDeliveryFailed;
+      _status = AuthStatus.pendingVerification;
+
+      return result;
+    } on AuthApiException catch (e) {
+      _errorMessage = e.message;
+      rethrow;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  /// Verifies 6-digit OTP code to complete registration and enter app.
+  Future<void> verifyOtp(String otpCode) async {
+    final userId = _pendingUserId;
+    if (userId == null) {
+      throw const AuthApiException('No pending verification found. Please register again.');
+    }
+
+    _setLoading(true);
+    _errorMessage = null;
+
+    try {
+      final result = await _authService.verifySignUp(
+        userId: userId,
+        otpCode: otpCode,
+      );
+
+      await _sessionStorage.saveSession(
+        accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
+        accessExpiresAt: result.accessExpiresAt,
+        user: result.user,
+      );
+
+      _currentUser = result.user;
+      _accessToken = result.accessToken;
+      _refreshToken = result.refreshToken;
+      _pendingUserId = null;
+      _pendingUserEmailMasked = null;
+      _status = AuthStatus.authenticated;
+    } on AuthApiException catch (e) {
+      _errorMessage = e.message;
+      rethrow;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  /// Resends verification code for the pending account.
+  Future<SignUpResult> resendOtp() async {
+    final userId = _pendingUserId;
+    if (userId == null) {
+      throw const AuthApiException('No pending verification found. Please register again.');
+    }
+
+    _setLoading(true);
+    _errorMessage = null;
+
+    try {
+      final result = await _authService.resendSignUpOtp(userId: userId);
+      _pendingResendCooldown = result.resendCooldownSeconds;
+      _pendingEmailDeliveryFailed = result.emailDeliveryFailed;
+      return result;
+    } on AuthApiException catch (e) {
+      _errorMessage = e.message;
+      rethrow;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  /// Signs in user with email and password.
+  Future<void> signIn({
+    required String email,
+    required String password,
+  }) async {
+    _setLoading(true);
+    _errorMessage = null;
+
+    try {
+      final result = await _authService.signIn(
+        email: email,
+        password: password,
+      );
+
+      await _sessionStorage.saveSession(
+        accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
+        accessExpiresAt: result.accessExpiresAt,
+        user: result.user,
+      );
+
+      _currentUser = result.user;
+      _accessToken = result.accessToken;
+      _refreshToken = result.refreshToken;
+      _status = AuthStatus.authenticated;
+    } on AuthApiException catch (e) {
+      if (e.isUnverified && e.userId != null) {
+        _pendingUserId = e.userId;
+        _pendingUserEmailMasked = e.maskedEmail ?? email;
+        _status = AuthStatus.pendingVerification;
+      }
+      _errorMessage = e.message;
+      rethrow;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  /// Signs out and revokes active session on the backend.
+  Future<void> signOut() async {
+    _setLoading(true);
+    try {
+      await _authService.signOut(
+        accessToken: _accessToken,
+        refreshToken: _refreshToken,
+      );
+    } finally {
+      await _sessionStorage.clearSession();
+      _currentUser = null;
+      _accessToken = null;
+      _refreshToken = null;
+      _status = AuthStatus.unauthenticated;
+      _setLoading(false);
+    }
+  }
+
+  /// Sends a 6-digit password recovery OTP to the user's email address.
+  Future<PasswordResetOtpResult> sendPasswordResetOtp({
+    required String email,
+  }) async {
+    return _authService.sendPasswordResetOtp(email: email);
+  }
+
+  /// Verifies the 6-digit recovery OTP and returns a short-lived reset token.
+  Future<String> verifyPasswordResetOtp({
+    required String email,
+    required String otpCode,
+  }) async {
+    return _authService.verifyPasswordResetOtp(
+      email: email,
+      otpCode: otpCode,
+    );
+  }
+
+  /// Resets the user's password in the database using the verified reset token.
+  Future<String> resetPassword({
+    required String email,
+    required String resetToken,
+    required String newPassword,
+  }) async {
+    return _authService.resetPassword(
+      email: email,
+      resetToken: resetToken,
+      newPassword: newPassword,
+    );
+  }
+
+  void setPendingVerification({
+    required String userId,
+    required String maskedEmail,
+    int cooldownSeconds = 60,
+  }) {
+    _pendingUserId = userId;
+    _pendingUserEmailMasked = maskedEmail;
+    _pendingResendCooldown = cooldownSeconds;
+    _status = AuthStatus.pendingVerification;
+    notifyListeners();
+  }
+
+  void clearPendingVerification() {
+    _pendingUserId = null;
+    _pendingUserEmailMasked = null;
+    _status = AuthStatus.unauthenticated;
+    notifyListeners();
+  }
+
+  void _setLoading(bool loading) {
+    _isLoading = loading;
+    notifyListeners();
+  }
+}

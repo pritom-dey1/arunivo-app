@@ -8,6 +8,7 @@ import '../../data/user_profile_controller.dart';
 import '../widgets/avatar_picker_sheet.dart';
 import '../widgets/location_edit_sheet.dart';
 import '../widgets/profile_edit_sheet.dart';
+import '../../../auth/presentation/controllers/auth_controller.dart';
 
 /// Tab 4: Settings and preferences for Patient Dashboard.
 ///
@@ -925,6 +926,7 @@ class _SettingsDashboardTabState extends State<SettingsDashboardTab> {
               final navigator = Navigator.of(context);
 
               Navigator.pop(dialogContext);
+              AuthController.instance.signOut();
 
               messenger.showSnackBar(
                 const SnackBar(

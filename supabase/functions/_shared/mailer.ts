@@ -42,6 +42,37 @@ export async function sendVerificationEmail(toEmail: string, otpCode: string): P
   });
 }
 
+/**
+ * Sends a 6-digit password recovery OTP email using Gmail SMTP via port 465 (Implicit TLS).
+ */
+export async function sendPasswordResetEmail(toEmail: string, otpCode: string): Promise<MailDeliveryResult> {
+  const user = Deno.env.get("GMAIL_SMTP_USER");
+  const password = Deno.env.get("GMAIL_SMTP_APP_PASSWORD");
+  const from = Deno.env.get("MAIL_FROM") || user || "no-reply@arunivo.com";
+
+  if (!user || !password) {
+    const msg = "GMAIL_SMTP_USER or GMAIL_SMTP_APP_PASSWORD secret is not configured in Supabase.";
+    console.error(msg);
+    return { success: false, error: msg };
+  }
+
+  const subject = "Reset your Arunivo password";
+  const body =
+    `Your Arunivo password recovery code is: ${otpCode}\n\n` +
+    `This 6-digit code expires in 10 minutes.\n` +
+    `Do not share this code with anyone.\n` +
+    `If you did not request a password reset, you can safely ignore this email.`;
+
+  return await sendSmtpOverTls({
+    to: toEmail,
+    subject,
+    text: body,
+    from,
+    user,
+    password,
+  });
+}
+
 interface SmtpSessionOptions {
   to: string;
   subject: string;

@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../../app/main_shell.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../auth/presentation/screens/auth_screen.dart';
 
 /// Premium animated splash screen for Arunivo.
@@ -140,17 +142,23 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   Future<void> _initializeResources() async {
-    // Background resource pre-load (lightweight for fast startup)
-    await Future.delayed(const Duration(milliseconds: 300));
+    try {
+      await AuthController.instance.initialize();
+    } catch (_) {
+      // Offline or network error gracefully defaults to unauthenticated
+    }
   }
 
   void _navigateToHome() {
     _isNavigating = true;
+    final isAuth = AuthController.instance.isAuthenticated;
+    final destination =
+        widget.targetScreen ?? (isAuth ? const MainShell() : const AuthScreen());
+
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 450),
-        pageBuilder: (context, animation, secondaryAnimation) =>
-            widget.targetScreen ?? const AuthScreen(),
+        pageBuilder: (context, animation, secondaryAnimation) => destination,
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return FadeTransition(
             opacity: CurvedAnimation(

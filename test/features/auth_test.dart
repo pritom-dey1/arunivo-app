@@ -109,7 +109,7 @@ void main() {
       expect(find.text('Close'), findsOneWidget);
     });
 
-    testWidgets('5. Forgot password sheet opens and simulates link dispatch', (
+    testWidgets('5. Forgot password sheet opens with email-only recovery OTP input', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(buildTestWidget());
@@ -119,18 +119,14 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Reset Password'), findsOneWidget);
-      expect(find.text('Send Recovery Link'), findsOneWidget);
+      expect(find.byKey(const Key('forgot_password_email_field')), findsOneWidget);
+      expect(find.text('Send Recovery OTP'), findsOneWidget);
 
-      // Type email and submit
-      await tester.enterText(
-        find.widgetWithText(TextFormField, '').first,
-        'patient@arunivo.com',
-      );
-      await tester.tap(find.text('Send Recovery Link'));
-      await tester.pump(const Duration(milliseconds: 700));
+      // Submitting invalid email shows inline validation error
+      await tester.tap(find.text('Send Recovery OTP'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Recovery Link Sent!'), findsOneWidget);
+      expect(find.text('Please enter a valid email address.'), findsOneWidget);
     });
 
     testWidgets('6. Password visibility toggle works correctly', (

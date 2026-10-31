@@ -1,0 +1,111 @@
+enum UserRole {
+  patient,
+  doctor;
+
+  static UserRole fromString(String? value) {
+    if (value?.toLowerCase() == 'doctor') return UserRole.doctor;
+    return UserRole.patient;
+  }
+}
+
+enum AccountStatus {
+  pending,
+  active,
+  suspended;
+
+  static AccountStatus fromString(String? value) {
+    switch (value?.toLowerCase()) {
+      case 'active':
+        return AccountStatus.active;
+      case 'suspended':
+        return AccountStatus.suspended;
+      default:
+        return AccountStatus.pending;
+    }
+  }
+}
+
+enum DoctorApprovalStatus {
+  pending,
+  approved,
+  rejected;
+
+  static DoctorApprovalStatus? fromString(String? value) {
+    switch (value?.toLowerCase()) {
+      case 'pending':
+        return DoctorApprovalStatus.pending;
+      case 'approved':
+        return DoctorApprovalStatus.approved;
+      case 'rejected':
+        return DoctorApprovalStatus.rejected;
+      default:
+        return null;
+    }
+  }
+}
+
+/// Domain model representing an authenticated Arunivo user.
+class AuthUser {
+  final String id;
+  final String fullName;
+  final String email;
+  final String phone;
+  final UserRole role;
+  final AccountStatus accountStatus;
+  final DoctorApprovalStatus? doctorApprovalStatus;
+  final String termsVersion;
+  final String privacyPolicyVersion;
+  final DateTime? createdAt;
+
+  const AuthUser({
+    required this.id,
+    required this.fullName,
+    required this.email,
+    required this.phone,
+    required this.role,
+    required this.accountStatus,
+    this.doctorApprovalStatus,
+    this.termsVersion = '1.0',
+    this.privacyPolicyVersion = '1.0',
+    this.createdAt,
+  });
+
+  bool get isDoctor => role == UserRole.doctor;
+  bool get isDoctorApproved =>
+      isDoctor && doctorApprovalStatus == DoctorApprovalStatus.approved;
+  bool get isDoctorPendingReview =>
+      isDoctor && doctorApprovalStatus == DoctorApprovalStatus.pending;
+
+  factory AuthUser.fromMap(Map<String, dynamic> map) {
+    return AuthUser(
+      id: map['id'] as String? ?? '',
+      fullName: map['full_name'] as String? ?? '',
+      email: map['email'] as String? ?? '',
+      phone: map['phone'] as String? ?? '',
+      role: UserRole.fromString(map['role'] as String?),
+      accountStatus: AccountStatus.fromString(map['account_status'] as String?),
+      doctorApprovalStatus:
+          DoctorApprovalStatus.fromString(map['doctor_approval_status'] as String?),
+      termsVersion: map['terms_version'] as String? ?? '1.0',
+      privacyPolicyVersion: map['privacy_policy_version'] as String? ?? '1.0',
+      createdAt: map['created_at'] != null
+          ? DateTime.tryParse(map['created_at'] as String)
+          : null,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'full_name': fullName,
+      'email': email,
+      'phone': phone,
+      'role': role.name,
+      'account_status': accountStatus.name,
+      'doctor_approval_status': doctorApprovalStatus?.name,
+      'terms_version': termsVersion,
+      'privacy_policy_version': privacyPolicyVersion,
+      'created_at': createdAt?.toIso8601String(),
+    };
+  }
+}
