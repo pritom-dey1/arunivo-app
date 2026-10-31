@@ -4,6 +4,7 @@ import 'package:arunivo_app/core/theme/app_theme.dart';
 import 'package:arunivo_app/features/auth/domain/models/auth_user.dart';
 import 'package:arunivo_app/features/auth/data/auth_session_storage.dart';
 import 'package:arunivo_app/features/auth/presentation/screens/otp_verification_screen.dart';
+import 'package:arunivo_app/features/auth/presentation/widgets/email_verification_sheet.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -177,6 +178,62 @@ void main() {
         find.textContaining('SMTP delivery pending configuration'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('6. EmailVerificationSheet renders modal bottom sheet with 6-digit OTP fields', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) {
+                return ElevatedButton(
+                  onPressed: () {
+                    EmailVerificationSheet.show(
+                      context,
+                      userId: 'usr-modal-test',
+                      maskedEmail: 'p***x@example.com',
+                      initialCooldownSeconds: 60,
+                    );
+                  },
+                  child: const Text('Open Modal'),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Open Modal'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Verify Email Address'), findsOneWidget);
+      expect(find.textContaining('p***x@example.com'), findsOneWidget);
+      expect(find.text('Verify & Continue'), findsOneWidget);
+      expect(find.textContaining('Resend code in'), findsOneWidget);
+
+      final digit0 = find.byKey(const Key('verify_email_otp_digit_0'));
+      expect(digit0, findsOneWidget);
+
+      // Enter digits
+      for (var i = 0; i < 6; i++) {
+        await tester.enterText(
+          find.byKey(Key('verify_email_otp_digit_$i')),
+          '${i + 1}',
+        );
+      }
+      await tester.pumpAndSettle();
+
+      expect(find.text('1'), findsOneWidget);
+      expect(find.text('6'), findsOneWidget);
     });
   });
 }

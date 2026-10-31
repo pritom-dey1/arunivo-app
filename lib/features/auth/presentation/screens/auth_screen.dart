@@ -8,11 +8,11 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../widgets/auth_tab_selector.dart';
 import '../widgets/auth_text_field.dart';
+import '../widgets/email_verification_sheet.dart';
 import '../widgets/forgot_password_sheet.dart';
 import '../../domain/models/auth_user.dart';
 import '../../data/custom_auth_service.dart';
 import '../controllers/auth_controller.dart';
-import 'otp_verification_screen.dart';
 
 /// Supported persona roles during registration.
 enum SignUpRole { patient, doctor }
@@ -204,13 +204,14 @@ class _AuthScreenState extends State<AuthScreen>
       _navigateToHome(welcomeMessage: 'Welcome back to Arunivo!');
     } on AuthApiException catch (e) {
       if (!mounted) return;
+      setState(() => _isSigningIn = false);
       if (e.isUnverified && e.userId != null) {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => OtpVerificationScreen(
-              userId: e.userId!,
-              maskedEmail: e.maskedEmail ?? email,
-            ),
+        EmailVerificationSheet.show(
+          context,
+          userId: e.userId!,
+          maskedEmail: e.maskedEmail ?? email,
+          onVerified: (user) => _navigateToHome(
+            welcomeMessage: 'Account verified! Welcome to Arunivo.',
           ),
         );
       } else {
@@ -357,19 +358,21 @@ class _AuthScreenState extends State<AuthScreen>
       );
 
       if (!mounted) return;
+      setState(() => _isSigningUp = false);
 
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => OtpVerificationScreen(
-            userId: result.userId,
-            maskedEmail: result.maskedEmail,
-            initialCooldownSeconds: result.resendCooldownSeconds,
-            emailDeliveryFailed: result.emailDeliveryFailed,
-          ),
+      EmailVerificationSheet.show(
+        context,
+        userId: result.userId,
+        maskedEmail: result.maskedEmail,
+        initialCooldownSeconds: result.resendCooldownSeconds,
+        emailDeliveryFailed: result.emailDeliveryFailed,
+        onVerified: (user) => _navigateToHome(
+          welcomeMessage: 'Account created and verified! Welcome to Arunivo.',
         ),
       );
     } on AuthApiException catch (e) {
       if (!mounted) return;
+      setState(() => _isSigningUp = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(e.message),
