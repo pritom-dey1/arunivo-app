@@ -37,10 +37,16 @@ export function normalizeEmail(email: string): string {
 
 export function normalizeBangladeshPhone(phone: string): string {
   let cleaned = phone.replace(/[\s\-()]/g, "");
+  if (cleaned.startsWith("+880")) {
+    cleaned = cleaned.substring(4);
+  } else if (cleaned.startsWith("880")) {
+    cleaned = cleaned.substring(3);
+  }
+  if (!cleaned.startsWith("0") && cleaned.startsWith("1")) {
+    cleaned = "0" + cleaned;
+  }
   if (cleaned.startsWith("01")) {
-    cleaned = "+88" + cleaned;
-  } else if (cleaned.startsWith("8801")) {
-    cleaned = "+" + cleaned;
+    return "+88" + cleaned;
   }
   return cleaned;
 }

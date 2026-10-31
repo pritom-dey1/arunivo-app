@@ -26,6 +26,8 @@ class AuthSessionStorage {
   static const String _keyRefreshToken = 'arunivo_refresh_token';
   static const String _keyAccessExpiresAt = 'arunivo_access_expires_at';
   static const String _keyUserData = 'arunivo_user_data';
+  static const String _keyRememberMe = 'arunivo_remember_me';
+  static const String _keyRememberedEmail = 'arunivo_remembered_email';
 
   // In-memory backing for test environments where native keychain is unavailable
   static final Map<String, String> _testMemoryStorage = {};
@@ -169,6 +171,44 @@ class AuthSessionStorage {
       return _testMemoryStorage[_keyRefreshToken];
     }
     return await _storage.read(key: _keyRefreshToken);
+  }
+
+  Future<void> saveRememberMe({
+    required bool rememberMe,
+    required String email,
+  }) async {
+    if (isTestEnvironment) {
+      _testMemoryStorage[_keyRememberMe] = rememberMe ? 'true' : 'false';
+      if (rememberMe && email.isNotEmpty) {
+        _testMemoryStorage[_keyRememberedEmail] = email;
+      } else {
+        _testMemoryStorage.remove(_keyRememberedEmail);
+      }
+      return;
+    }
+
+    await _storage.write(
+      key: _keyRememberMe,
+      value: rememberMe ? 'true' : 'false',
+    );
+    if (rememberMe && email.isNotEmpty) {
+      await _storage.write(key: _keyRememberedEmail, value: email);
+    } else {
+      await _storage.delete(key: _keyRememberedEmail);
+    }
+  }
+
+  Future<Map<String, dynamic>> getRememberMeSettings() async {
+    if (isTestEnvironment) {
+      final remember = _testMemoryStorage[_keyRememberMe] != 'false';
+      final email = _testMemoryStorage[_keyRememberedEmail];
+      return {'rememberMe': remember, 'email': email};
+    }
+
+    final rememberStr = await _storage.read(key: _keyRememberMe);
+    final email = await _storage.read(key: _keyRememberedEmail);
+    final remember = rememberStr != 'false';
+    return {'rememberMe': remember, 'email': email};
   }
 
   Future<void> clearSession() async {

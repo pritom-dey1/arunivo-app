@@ -211,6 +211,7 @@ class AuthController extends ChangeNotifier {
   Future<void> signIn({
     required String email,
     required String password,
+    bool rememberMe = true,
   }) async {
     _setLoading(true);
     _errorMessage = null;
@@ -226,6 +227,11 @@ class AuthController extends ChangeNotifier {
         refreshToken: result.refreshToken,
         accessExpiresAt: result.accessExpiresAt,
         user: result.user,
+      );
+
+      await _sessionStorage.saveRememberMe(
+        rememberMe: rememberMe,
+        email: email,
       );
 
       _currentUser = result.user;
@@ -312,6 +318,8 @@ class AuthController extends ChangeNotifier {
     _status = AuthStatus.unauthenticated;
     notifyListeners();
   }
+
+  AuthSessionStorage get sessionStorage => _sessionStorage;
 
   void _setLoading(bool loading) {
     _isLoading = loading;

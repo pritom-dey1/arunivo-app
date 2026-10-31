@@ -66,6 +66,7 @@ class _AuthScreenState extends State<AuthScreen>
   void initState() {
     super.initState();
     _activeTab = widget.initialTab;
+    _loadRememberedCredentials();
     _sheetAnimationController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 550),
@@ -80,6 +81,20 @@ class _AuthScreenState extends State<AuthScreen>
       ),
     );
     _sheetAnimationController.forward();
+  }
+
+  Future<void> _loadRememberedCredentials() async {
+    try {
+      final settings = await AuthController.instance.sessionStorage.getRememberMeSettings();
+      if (!mounted) return;
+      setState(() {
+        _rememberMe = settings['rememberMe'] as bool? ?? true;
+        final savedEmail = settings['email'] as String?;
+        if (_rememberMe && savedEmail != null && savedEmail.isNotEmpty) {
+          _signInEmailController.text = savedEmail;
+        }
+      });
+    } catch (_) {}
   }
 
   @override
@@ -180,7 +195,11 @@ class _AuthScreenState extends State<AuthScreen>
     setState(() => _isSigningIn = true);
 
     try {
-      await AuthController.instance.signIn(email: email, password: password);
+      await AuthController.instance.signIn(
+        email: email,
+        password: password,
+        rememberMe: _rememberMe,
+      );
       if (!mounted) return;
       _navigateToHome(welcomeMessage: 'Welcome back to Arunivo!');
     } on AuthApiException catch (e) {
@@ -217,6 +236,31 @@ class _AuthScreenState extends State<AuthScreen>
         setState(() => _isSigningIn = false);
       }
     }
+  }
+
+  /// Normalizes Bangladesh mobile numbers so both 10-digit inputs without leading 0
+  /// (e.g. `1712345678` after the `+880` UI prefix) and 11-digit inputs with leading 0
+  /// (e.g. `01712345678`) resolve to an 11-digit local number (`01XXXXXXXXX`)
+  /// and E.164 format (`+8801XXXXXXXXX`).
+  String? _normalizeBangladeshPhone(String rawPhone) {
+    var digits = rawPhone.replaceAll(RegExp(r'[\s\-()]'), '');
+    if (digits.startsWith('+880')) {
+      digits = digits.substring(4);
+    } else if (digits.startsWith('880')) {
+      digits = digits.substring(3);
+    }
+
+    // If user did not enter leading 0 (e.g. 1712345678), prepend '0' to make 11 digits.
+    // If user already entered leading 0 (e.g. 01712345678), do not add another '0'.
+    if (!digits.startsWith('0') && digits.startsWith('1')) {
+      digits = '0$digits';
+    }
+
+    // Total local number must be 11 digits starting with 01[3-9]
+    if (RegExp(r'^01[3-9][0-9]{8}$').hasMatch(digits)) {
+      return '+88$digits';
+    }
+    return null;
   }
 
   Future<void> _handleSignUp() async {
@@ -268,11 +312,13 @@ class _AuthScreenState extends State<AuthScreen>
       return;
     }
 
-    final cleanedPhone = phone.replaceAll(RegExp(r'[\s\-()]'), '');
-    if (!RegExp(r'^(?:\+8801|8801|01)[3-9][0-9]{8}$').hasMatch(cleanedPhone)) {
+    final normalizedPhone = _normalizeBangladeshPhone(phone);
+    if (normalizedPhone == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please enter a valid Bangladesh mobile number (e.g. 01712-345678).'),
+          content: Text(
+            'Please enter a valid 11-digit Bangladesh mobile number (e.g. 018********).',
+          ),
           backgroundColor: AppColors.error,
           behavior: SnackBarBehavior.floating,
         ),
@@ -304,7 +350,7 @@ class _AuthScreenState extends State<AuthScreen>
       final result = await AuthController.instance.signUp(
         fullName: name,
         email: email,
-        phone: phone,
+        phone: normalizedPhone,
         password: password,
         role: role,
         termsAccepted: _agreeToTerms,
@@ -687,6 +733,7 @@ class _AuthScreenState extends State<AuthScreen>
                   height: 24,
                   width: 24,
                   child: Checkbox(
+                    key: const Key('auth_remember_me_checkbox'),
                     value: _rememberMe,
                     activeColor: AppColors.primary,
                     shape: RoundedRectangleBorder(
@@ -837,7 +884,7 @@ class _AuthScreenState extends State<AuthScreen>
         AuthTextField(
           controller: _signUpPhoneController,
           label: 'Mobile Number (Bangladesh)',
-          hintText: '01712-345678',
+          hintText: '018********',
           keyboardType: TextInputType.phone,
           prefixWidget: Container(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
