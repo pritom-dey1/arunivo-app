@@ -62,6 +62,14 @@ class AuthController extends ChangeNotifier {
   /// Verifies stored session and validates status with the server on startup.
   Future<void> initialize() async {
     try {
+      final rememberSettings = await _sessionStorage.getRememberMeSettings();
+      if (rememberSettings['rememberMe'] == false) {
+        await _sessionStorage.clearSession();
+        _status = AuthStatus.unauthenticated;
+        notifyListeners();
+        return;
+      }
+
       final session = await _sessionStorage.getSession();
       if (session == null) {
         _status = AuthStatus.unauthenticated;
@@ -242,6 +250,8 @@ class AuthController extends ChangeNotifier {
       if (e.isUnverified && e.userId != null) {
         _pendingUserId = e.userId;
         _pendingUserEmailMasked = e.maskedEmail ?? email;
+        _pendingResendCooldown = e.retryAfterSeconds ?? 60;
+        _pendingEmailDeliveryFailed = e.emailDeliveryFailed;
         _status = AuthStatus.pendingVerification;
       }
       _errorMessage = e.message;

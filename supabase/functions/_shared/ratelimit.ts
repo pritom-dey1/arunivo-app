@@ -8,7 +8,7 @@ export interface RateLimitResult {
 }
 
 /**
- * Atomic persistent rate limiter utilizing custom_auth.auth_rate_limits.
+ * Atomic persistent rate limiter utilizing custom_auth.increment_rate_limit RPC.
  *
  * @param key Unique identifier (e.g. `ip:${ip}:signup`, `email:${email}:login`)
  * @param maxPoints Maximum allowed actions in the window
@@ -21,9 +21,43 @@ export async function checkRateLimit(
 ): Promise<RateLimitResult> {
   const db = getServiceClient();
   const now = new Date();
-  const expireAt = new Date(now.getTime() + windowSeconds * 1000);
 
-  // Clean up expired entry if it exists, or fetch active
+  const { data: rpcRows, error: rpcError } = await db.rpc(
+    "increment_rate_limit",
+    {
+      p_key: key,
+      p_window_seconds: windowSeconds,
+    },
+  );
+
+  if (!rpcError && Array.isArray(rpcRows) && rpcRows.length > 0) {
+    const row = rpcRows[0];
+    const currentPoints = Number(row.current_points ?? 1);
+    const expireAt = new Date(row.expire_at);
+    const remainingSeconds = Math.max(
+      1,
+      Math.ceil((expireAt.getTime() - now.getTime()) / 1000),
+    );
+
+    if (currentPoints > maxPoints) {
+      return {
+        allowed: false,
+        currentPoints,
+        remainingPoints: 0,
+        retryAfterSeconds: remainingSeconds,
+      };
+    }
+
+    return {
+      allowed: true,
+      currentPoints,
+      remainingPoints: Math.max(0, maxPoints - currentPoints),
+      retryAfterSeconds: 0,
+    };
+  }
+
+  // Fallback if RPC is unavailable
+  const expireAt = new Date(now.getTime() + windowSeconds * 1000);
   const { data: existing } = await db
     .from("auth_rate_limits")
     .select("points, expire_at")
@@ -31,7 +65,6 @@ export async function checkRateLimit(
     .maybeSingle();
 
   if (!existing || new Date(existing.expire_at) < now) {
-    // Fresh window
     await db.from("auth_rate_limits").upsert(
       {
         key,
@@ -65,7 +98,6 @@ export async function checkRateLimit(
     };
   }
 
-  // Update points within existing window
   await db
     .from("auth_rate_limits")
     .update({ points: currentPoints })
@@ -80,13 +112,18 @@ export async function checkRateLimit(
 }
 
 export function extractClientIp(req: Request): string {
+  // Prioritize Cloudflare's verified connecting IP header to prevent X-Forwarded-For spoofing
+  const cfConnectingIp = req.headers.get("cf-connecting-ip");
+  if (cfConnectingIp && cfConnectingIp.trim().length > 0) {
+    return cfConnectingIp.trim();
+  }
+  const xRealIp = req.headers.get("x-real-ip");
+  if (xRealIp && xRealIp.trim().length > 0) {
+    return xRealIp.trim();
+  }
   const xForwardedFor = req.headers.get("x-forwarded-for");
   if (xForwardedFor) {
     return xForwardedFor.split(",")[0].trim();
-  }
-  const cfConnectingIp = req.headers.get("cf-connecting-ip");
-  if (cfConnectingIp) {
-    return cfConnectingIp.trim();
   }
   return "unknown-ip";
 }

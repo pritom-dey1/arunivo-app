@@ -171,14 +171,20 @@ class CustomAuthService {
       throw const AuthApiException(
         'Unable to connect to Arunivo servers. Please check your internet connection.',
       );
+    } on http.ClientException {
+      throw const AuthApiException(
+        'Unable to connect to Arunivo servers. Please check your internet connection and try again.',
+      );
     } on TimeoutException {
       throw const AuthApiException(
         'Connection timed out. Please try again.',
       );
     } on AuthApiException {
       rethrow;
-    } catch (e) {
-      throw AuthApiException('An unexpected error occurred: $e');
+    } catch (_) {
+      throw const AuthApiException(
+        'Something went wrong while communicating with the server. Please try again.',
+      );
     }
   }
 
@@ -276,6 +282,8 @@ class CustomAuthService {
         isUnverified: true,
         userId: data['user_id'] as String?,
         maskedEmail: data['email_masked'] as String?,
+        retryAfterSeconds: data['resend_cooldown_seconds'] as int? ?? 60,
+        emailDeliveryFailed: data['email_delivery_failed'] == true,
       );
     }
 

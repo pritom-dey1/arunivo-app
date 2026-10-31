@@ -168,7 +168,6 @@ Deno.serve(async (req: Request) => {
         return new Response(
           JSON.stringify({
             error: "Failed to deliver recovery email. Please try again shortly.",
-            smtp_error: mailResult.error,
           }),
           { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
         );

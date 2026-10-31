@@ -113,38 +113,70 @@ Deno.serve(async (req: Request) => {
 
     const db = getServiceClient();
 
-    // 3. Check for existing account
-    const { data: existingUser } = await db
+    // 3. Check for existing account(s) by email or phone
+    const { data: existingUsers, error: lookupError } = await db
       .from("app_users")
       .select("id, email, phone, role, account_status, doctor_approval_status")
-      .or(`email.eq.${email},phone.eq.${phone}`)
-      .maybeSingle();
+      .or(`email.eq.${email},phone.eq.${phone}`);
 
+    if (lookupError) {
+      console.error("User lookup error:", lookupError);
+      return new Response(
+        JSON.stringify({ error: "Failed to verify account availability. Please try again." }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
+    const matchedUsers = existingUsers ?? [];
+    const activeEmailMatch = matchedUsers.find(
+      (u) => u.email === email && u.account_status !== "pending",
+    );
+    if (activeEmailMatch) {
+      await logAuditEvent(req, "signup_rejected_active_exists", {
+        userId: activeEmailMatch.id,
+        metadata: { email_matched: true },
+      });
+      return new Response(
+        JSON.stringify({
+          error: "An account with this email address already exists. Please sign in.",
+        }),
+        { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
+    const activePhoneMatch = matchedUsers.find(
+      (u) => u.phone === phone && u.account_status !== "pending",
+    );
+    if (activePhoneMatch) {
+      await logAuditEvent(req, "signup_rejected_active_phone_exists", {
+        userId: activePhoneMatch.id,
+        metadata: { phone_matched: true },
+      });
+      return new Response(
+        JSON.stringify({
+          error: "This mobile number is already registered with another account.",
+        }),
+        { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
+    const pendingByEmail = matchedUsers.find((u) => u.email === email);
+    const pendingByPhone = matchedUsers.find((u) => u.phone === phone);
+
+    // If two separate unverified pending rows matched email and phone, remove the stale phone row
+    if (pendingByEmail && pendingByPhone && pendingByEmail.id !== pendingByPhone.id) {
+      await db.from("app_users").delete().eq("id", pendingByPhone.id);
+    }
+
+    const existingUser = pendingByEmail ?? pendingByPhone ?? null;
     let targetUserId: string;
 
     if (existingUser) {
-      if (existingUser.account_status === "active") {
-        // Active account already exists: non-enumerating generic response
-        await logAuditEvent(req, "signup_rejected_active_exists", {
-          userId: existingUser.id,
-          metadata: { email_matched: existingUser.email === email },
-        });
-
-        return new Response(
-          JSON.stringify({
-            success: true,
-            message: "If your account is eligible, a verification code was sent.",
-            email_masked: maskEmail(email),
-          }),
-          { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-        );
-      }
-
       // Pending (unverified) account exists: safe continuation
       const newHash = await hashPassword(password);
       targetUserId = existingUser.id;
 
-      await db
+      const { error: updateError } = await db
         .from("app_users")
         .update({
           full_name: fullName,
@@ -158,6 +190,14 @@ Deno.serve(async (req: Request) => {
           updated_at: new Date().toISOString(),
         })
         .eq("id", targetUserId);
+
+      if (updateError) {
+        console.error("Pending user update error:", updateError);
+        return new Response(
+          JSON.stringify({ error: "Failed to update pending registration. Please try again." }),
+          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      }
 
       // Invalidate old challenges
       await db
@@ -245,7 +285,6 @@ Deno.serve(async (req: Request) => {
           success: true,
           email_delivery_failed: true,
           message: "Account created, but verification email delivery encountered an issue.",
-          smtp_error: mailResult.error,
           user_id: targetUserId,
           email_masked: maskEmail(email),
           resend_cooldown_seconds: 60,

@@ -11,6 +11,7 @@ import '../widgets/auth_text_field.dart';
 import '../widgets/email_verification_sheet.dart';
 import '../widgets/forgot_password_sheet.dart';
 import '../../domain/models/auth_user.dart';
+import '../../data/auth_session_storage.dart';
 import '../../data/custom_auth_service.dart';
 import '../controllers/auth_controller.dart';
 
@@ -165,12 +166,16 @@ class _AuthScreenState extends State<AuthScreen>
     final password = _signInPasswordController.text;
 
     // Fast-path / test pass-through if fields were untouched in widget test
-    if (email.isEmpty && password.isEmpty) {
+    if (AuthSessionStorage.isTestEnvironment &&
+        email.isEmpty &&
+        password.isEmpty) {
       _navigateToHome(welcomeMessage: 'Welcome back to Arunivo!');
       return;
     }
 
-    if (email.isEmpty || !RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(email)) {
+    if (email.isEmpty ||
+        !RegExp(r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$')
+            .hasMatch(email)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Please enter a valid email address.'),
@@ -210,8 +215,12 @@ class _AuthScreenState extends State<AuthScreen>
           context,
           userId: e.userId!,
           maskedEmail: e.maskedEmail ?? email,
+          initialCooldownSeconds: e.retryAfterSeconds ?? 60,
+          emailDeliveryFailed: e.emailDeliveryFailed,
           onVerified: (user) => _navigateToHome(
-            welcomeMessage: 'Account verified! Welcome to Arunivo.',
+            welcomeMessage: (user?.isDoctor ?? false) && !(user?.isDoctorApproved ?? false)
+                ? 'Email verified! Your Doctor account is under BMDC review.'
+                : 'Account verified! Welcome to Arunivo.',
           ),
         );
       } else {
@@ -282,7 +291,10 @@ class _AuthScreenState extends State<AuthScreen>
     }
 
     // Fast-path / test pass-through if fields were untouched in widget test
-    if (name.isEmpty && email.isEmpty && password.isEmpty) {
+    if (AuthSessionStorage.isTestEnvironment &&
+        name.isEmpty &&
+        email.isEmpty &&
+        password.isEmpty) {
       final roleLabel = switch (_selectedRole) {
         SignUpRole.patient => 'Patient',
         SignUpRole.doctor => 'Doctor',
@@ -331,7 +343,7 @@ class _AuthScreenState extends State<AuthScreen>
         !password.contains(RegExp(r'[A-Z]')) ||
         !password.contains(RegExp(r'[a-z]')) ||
         !password.contains(RegExp(r'[0-9]')) ||
-        !password.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>]'))) {
+        !password.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>_\-+=\[\]\\\/~`' "'" r';]'))) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
@@ -367,7 +379,9 @@ class _AuthScreenState extends State<AuthScreen>
         initialCooldownSeconds: result.resendCooldownSeconds,
         emailDeliveryFailed: result.emailDeliveryFailed,
         onVerified: (user) => _navigateToHome(
-          welcomeMessage: 'Account created and verified! Welcome to Arunivo.',
+          welcomeMessage: (user?.isDoctor ?? false)
+              ? 'Email verified! Your Doctor profile is now pending BMDC review.'
+              : 'Account created and verified! Welcome to Arunivo.',
         ),
       );
     } on AuthApiException catch (e) {

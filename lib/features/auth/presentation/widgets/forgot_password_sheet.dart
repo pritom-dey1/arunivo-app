@@ -123,7 +123,7 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
     if (!RegExp(r'[0-9]').hasMatch(password)) {
       return 'Password must contain at least one number.';
     }
-    if (!RegExp(r'[!@#$%^&*(),.?":{}|<>]').hasMatch(password)) {
+    if (!RegExp(r'[!@#$%^&*(),.?":{}|<>_\-+=\[\]\\\/~`' "'" r';]').hasMatch(password)) {
       return 'Password must contain at least one special character.';
     }
     return null;

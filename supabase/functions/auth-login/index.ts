@@ -4,10 +4,13 @@ import {
   verifyPassword,
   generateOpaqueToken,
   hashToken,
+  generateSixDigitOtp,
+  computeOtpDigest,
 } from "./_shared/crypto.ts";
-import { normalizeEmail, maskEmail, isValidEmail } from "./_shared/auth.ts";
+import { normalizeEmail, maskEmail, isValidEmail, getHmacSecret } from "./_shared/auth.ts";
 import { checkRateLimit, extractClientIp } from "./_shared/ratelimit.ts";
 import { logAuditEvent } from "./_shared/audit.ts";
+import { sendVerificationEmail } from "./_shared/mailer.ts";
 
 Deno.serve(async (req: Request) => {
   const corsResponse = handleCors(req);
@@ -109,16 +112,70 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    // If account is pending (unverified), guide to verification without issuing session
+    // If account is pending (unverified), ensure a fresh OTP is sent if not on cooldown
     if (user.account_status === "pending") {
-      await logAuditEvent(req, "login_unverified_redirect", { userId: user.id });
+      let cooldownSeconds = 60;
+      let emailDeliveryFailed = false;
+
+      const { data: latestChallenge } = await db
+        .from("signup_verification_challenges")
+        .select("created_at, expires_at, consumed_at, invalidated_at")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      const nowMs = Date.now();
+      const recentElapsed = latestChallenge
+        ? (nowMs - new Date(latestChallenge.created_at).getTime()) / 1000
+        : 999;
+
+      if (recentElapsed < 60 && !latestChallenge?.consumed_at && !latestChallenge?.invalidated_at) {
+        cooldownSeconds = Math.max(1, Math.ceil(60 - recentElapsed));
+      } else {
+        const nowIso = new Date(nowMs).toISOString();
+        await db
+          .from("signup_verification_challenges")
+          .update({ invalidated_at: nowIso })
+          .eq("user_id", user.id)
+          .is("consumed_at", null)
+          .is("invalidated_at", null);
+
+        const otpCode = generateSixDigitOtp();
+        const challengeId = crypto.randomUUID();
+        const purpose = "signup_email_verification";
+        const hmacSecret = getHmacSecret();
+        const otpDigest = await computeOtpDigest(challengeId, purpose, otpCode, hmacSecret);
+        const expiresAt = new Date(nowMs + 10 * 60 * 1000).toISOString();
+
+        await db.from("signup_verification_challenges").insert({
+          id: challengeId,
+          user_id: user.id,
+          purpose,
+          otp_digest: otpDigest,
+          failed_attempts: 0,
+          expires_at: expiresAt,
+          created_at: nowIso,
+        });
+
+        const mailResult = await sendVerificationEmail(user.email, otpCode);
+        emailDeliveryFailed = !mailResult.success;
+      }
+
+      await logAuditEvent(req, "login_unverified_redirect", {
+        userId: user.id,
+        metadata: { email_delivery_failed: emailDeliveryFailed },
+      });
+
       return new Response(
         JSON.stringify({
           success: false,
           unverified: true,
           user_id: user.id,
           email_masked: maskEmail(user.email),
-          message: "Please verify your email address to complete registration.",
+          resend_cooldown_seconds: cooldownSeconds,
+          email_delivery_failed: emailDeliveryFailed,
+          message: "Please verify your email address. A 6-digit verification code has been sent to your email.",
         }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );

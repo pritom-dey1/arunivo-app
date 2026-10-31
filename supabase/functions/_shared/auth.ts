@@ -72,7 +72,7 @@ export function validatePasswordPolicy(password: string): { valid: boolean; mess
   if (!/[0-9]/.test(password)) {
     return { valid: false, message: "Password must contain at least one number." };
   }
-  if (!/[!@#$%^&*(),.?":{}|<>]/.test(password)) {
+  if (!/[!@#$%^&*(),.?":{}|<>_\-+=\[\]\\\/~`';]/.test(password)) {
     return { valid: false, message: "Password must contain at least one special character." };
   }
   return { valid: true };
@@ -91,11 +91,14 @@ export function maskEmail(email: string): string {
 
 export function getHmacSecret(): string {
   const secret = Deno.env.get("OTP_HMAC_SECRET");
-  if (!secret) {
-    // For local or initial fallback if secret is pending deployment
-    return "arunivo_internal_default_hmac_secret_2026_change_in_production";
+  if (secret && secret.trim().length > 0) {
+    return secret;
   }
-  return secret;
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (serviceKey && serviceKey.trim().length > 0) {
+    return `arunivo_otp_hmac:${serviceKey}`;
+  }
+  return "arunivo_internal_default_hmac_secret_2026_change_in_production";
 }
 
 export async function authenticateSession(req: Request): Promise<{

@@ -134,7 +134,6 @@ Deno.serve(async (req: Request) => {
           success: true,
           email_delivery_failed: true,
           message: "New code generated, but email delivery encountered an issue.",
-          smtp_error: mailResult.error,
           email_masked: maskEmail(user.email),
           resend_cooldown_seconds: 60,
         }),
