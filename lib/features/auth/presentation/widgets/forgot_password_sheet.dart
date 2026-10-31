@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../data/auth_session_storage.dart';
 import '../../data/custom_auth_service.dart';
 import '../controllers/auth_controller.dart';
 import 'auth_text_field.dart';
@@ -24,15 +25,41 @@ enum _ForgotPasswordStep {
 /// 4. Success confirmation
 class ForgotPasswordSheet extends StatefulWidget {
   final String? initialValue;
+  final bool restoreVerifyOtp;
+  final String? initialMaskedEmail;
+  final int initialCooldownSeconds;
+  final String? initialResetToken;
 
-  const ForgotPasswordSheet({super.key, this.initialValue});
+  const ForgotPasswordSheet({
+    super.key,
+    this.initialValue,
+    this.restoreVerifyOtp = false,
+    this.initialMaskedEmail,
+    this.initialCooldownSeconds = 0,
+    this.initialResetToken,
+  });
 
-  static Future<void> show(BuildContext context, {String? initialValue}) {
+  static Future<void> show(
+    BuildContext context, {
+    String? initialValue,
+    bool restoreVerifyOtp = false,
+    String? initialMaskedEmail,
+    int initialCooldownSeconds = 0,
+    String? initialResetToken,
+  }) {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      isDismissible: false,
+      enableDrag: false,
       backgroundColor: Colors.transparent,
-      builder: (context) => ForgotPasswordSheet(initialValue: initialValue),
+      builder: (context) => ForgotPasswordSheet(
+        initialValue: initialValue,
+        restoreVerifyOtp: restoreVerifyOtp,
+        initialMaskedEmail: initialMaskedEmail,
+        initialCooldownSeconds: initialCooldownSeconds,
+        initialResetToken: initialResetToken,
+      ),
     );
   }
 
@@ -40,7 +67,8 @@ class ForgotPasswordSheet extends StatefulWidget {
   State<ForgotPasswordSheet> createState() => _ForgotPasswordSheetState();
 }
 
-class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
+class _ForgotPasswordSheetState extends State<ForgotPasswordSheet>
+    with WidgetsBindingObserver {
   _ForgotPasswordStep _step = _ForgotPasswordStep.enterEmail;
 
   late final TextEditingController _emailController;
@@ -62,16 +90,43 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
   String? _resetToken;
 
   int _cooldownSeconds = 0;
+  DateTime? _cooldownEndsAt;
   Timer? _cooldownTimer;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _emailController = TextEditingController(text: widget.initialValue ?? '');
+    if (widget.initialResetToken != null &&
+        widget.initialResetToken!.isNotEmpty) {
+      _maskedEmail = widget.initialMaskedEmail;
+      _resetToken = widget.initialResetToken;
+      _step = _ForgotPasswordStep.resetPassword;
+    } else if (widget.restoreVerifyOtp) {
+      _maskedEmail = widget.initialMaskedEmail;
+      _step = _ForgotPasswordStep.verifyOtp;
+      if (widget.initialCooldownSeconds > 0) {
+        _startCooldown(widget.initialCooldownSeconds);
+      }
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        mounted &&
+        _cooldownEndsAt != null) {
+      final remaining = _cooldownEndsAt!.difference(DateTime.now()).inSeconds;
+      setState(() {
+        _cooldownSeconds = remaining > 0 ? remaining : 0;
+      });
+    }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _cooldownTimer?.cancel();
     _emailController.dispose();
     for (final c in _otpControllers) {
@@ -87,6 +142,7 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
 
   void _startCooldown(int seconds) {
     _cooldownTimer?.cancel();
+    _cooldownEndsAt = DateTime.now().add(Duration(seconds: seconds));
     setState(() => _cooldownSeconds = seconds);
     if (seconds <= 0) return;
 
@@ -95,12 +151,35 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
         timer.cancel();
         return;
       }
-      if (_cooldownSeconds > 0) {
-        setState(() => _cooldownSeconds--);
+      final remaining =
+          _cooldownEndsAt?.difference(DateTime.now()).inSeconds ?? 0;
+      if (remaining > 0) {
+        setState(() => _cooldownSeconds = remaining);
       } else {
+        setState(() => _cooldownSeconds = 0);
         timer.cancel();
       }
     });
+  }
+
+  Future<void> _savePendingResetState({String? resetToken}) async {
+    final email = _emailController.text.trim().toLowerCase();
+    await AuthController.instance.sessionStorage.savePendingOtpState(
+      PendingOtpState(
+        flowType: 'password_reset',
+        email: email,
+        maskedEmail: _maskedEmail ?? email,
+        expiresAt: DateTime.now().add(const Duration(minutes: 10)),
+        cooldownEndsAt: _cooldownEndsAt ?? DateTime.now(),
+        resetToken: resetToken,
+      ),
+    );
+  }
+
+  Future<void> _handleCloseSheet() async {
+    await AuthController.instance.sessionStorage.clearPendingOtpState();
+    if (!mounted) return;
+    Navigator.of(context).pop();
   }
 
   String get _enteredOtp => _otpControllers.map((c) => c.text.trim()).join();
@@ -161,6 +240,7 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
         _step = _ForgotPasswordStep.verifyOtp;
       });
       _startCooldown(result.resendCooldownSeconds);
+      await _savePendingResetState();
 
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
@@ -205,6 +285,8 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
         _maskedEmail = result.maskedEmail;
       });
       _startCooldown(result.resendCooldownSeconds);
+      await _savePendingResetState();
+      if (!mounted) return;
       _otpFocusNodes[0].requestFocus();
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -287,6 +369,7 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
         _resetToken = token;
         _step = _ForgotPasswordStep.resetPassword;
       });
+      await _savePendingResetState(resetToken: token);
     } on AuthApiException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -341,6 +424,7 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
         resetToken: resetToken,
         newPassword: newPassword,
       );
+      await AuthController.instance.sessionStorage.clearPendingOtpState();
       if (!mounted) return;
 
       setState(() {
@@ -480,6 +564,14 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
                 ],
               ),
             ),
+            IconButton(
+              onPressed: _isLoading ? null : _handleCloseSheet,
+              icon: const Icon(
+                Icons.close_rounded,
+                color: AppColors.textSecondary,
+              ),
+              tooltip: 'Close',
+            ),
           ],
         ),
         const SizedBox(height: AppSpacing.xl),
@@ -544,7 +636,10 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
             IconButton(
               onPressed: _isLoading
                   ? null
-                  : () {
+                  : () async {
+                      await AuthController.instance.sessionStorage
+                          .clearPendingOtpState();
+                      if (!mounted) return;
                       setState(() {
                         _errorMessage = null;
                         _step = _ForgotPasswordStep.enterEmail;
@@ -572,6 +667,14 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
                   ),
                 ],
               ),
+            ),
+            IconButton(
+              onPressed: _isLoading ? null : _handleCloseSheet,
+              icon: const Icon(
+                Icons.close_rounded,
+                color: AppColors.textSecondary,
+              ),
+              tooltip: 'Close',
             ),
           ],
         ),
@@ -710,6 +813,14 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
                   ),
                 ],
               ),
+            ),
+            IconButton(
+              onPressed: _isLoading ? null : _handleCloseSheet,
+              icon: const Icon(
+                Icons.close_rounded,
+                color: AppColors.textSecondary,
+              ),
+              tooltip: 'Close',
             ),
           ],
         ),

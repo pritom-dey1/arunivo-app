@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../data/auth_session_storage.dart';
 import '../../data/custom_auth_service.dart';
 import '../../domain/models/auth_user.dart';
 import '../controllers/auth_controller.dart';
@@ -40,6 +41,8 @@ class EmailVerificationSheet extends StatefulWidget {
     return showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
+      isDismissible: false,
+      enableDrag: false,
       backgroundColor: Colors.transparent,
       builder: (context) => EmailVerificationSheet(
         userId: userId,
@@ -55,7 +58,8 @@ class EmailVerificationSheet extends StatefulWidget {
   State<EmailVerificationSheet> createState() => _EmailVerificationSheetState();
 }
 
-class _EmailVerificationSheetState extends State<EmailVerificationSheet> {
+class _EmailVerificationSheetState extends State<EmailVerificationSheet>
+    with WidgetsBindingObserver {
   final List<TextEditingController> _otpControllers =
       List.generate(6, (_) => TextEditingController());
   final List<FocusNode> _otpFocusNodes = List.generate(6, (_) => FocusNode());
@@ -66,6 +70,7 @@ class _EmailVerificationSheetState extends State<EmailVerificationSheet> {
   String? _successNotice;
 
   late int _cooldownSeconds;
+  late DateTime _cooldownEndsAt;
   Timer? _cooldownTimer;
 
   String get _enteredOtp =>
@@ -74,14 +79,43 @@ class _EmailVerificationSheetState extends State<EmailVerificationSheet> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _cooldownSeconds = widget.initialCooldownSeconds;
+    _cooldownEndsAt =
+        DateTime.now().add(Duration(seconds: widget.initialCooldownSeconds));
+    _persistPendingState();
     if (_cooldownSeconds > 0) {
       _startCooldownTimer();
     }
   }
 
+  Future<void> _persistPendingState() async {
+    await AuthController.instance.sessionStorage.savePendingOtpState(
+      PendingOtpState(
+        flowType: 'signup_verification',
+        userId: widget.userId,
+        email: widget.maskedEmail,
+        maskedEmail: widget.maskedEmail,
+        expiresAt: DateTime.now().add(const Duration(minutes: 10)),
+        cooldownEndsAt: _cooldownEndsAt,
+        emailDeliveryFailed: widget.emailDeliveryFailed,
+      ),
+    );
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      final remaining = _cooldownEndsAt.difference(DateTime.now()).inSeconds;
+      setState(() {
+        _cooldownSeconds = remaining > 0 ? remaining : 0;
+      });
+    }
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _cooldownTimer?.cancel();
     for (final c in _otpControllers) {
       c.dispose();
@@ -99,9 +133,11 @@ class _EmailVerificationSheetState extends State<EmailVerificationSheet> {
         timer.cancel();
         return;
       }
-      if (_cooldownSeconds > 0) {
-        setState(() => _cooldownSeconds--);
+      final remaining = _cooldownEndsAt.difference(DateTime.now()).inSeconds;
+      if (remaining > 0) {
+        setState(() => _cooldownSeconds = remaining);
       } else {
+        setState(() => _cooldownSeconds = 0);
         timer.cancel();
       }
     });
@@ -151,6 +187,7 @@ class _EmailVerificationSheetState extends State<EmailVerificationSheet> {
 
     try {
       await AuthController.instance.verifyOtp(code);
+      await AuthController.instance.sessionStorage.clearPendingOtpState();
       if (!mounted) return;
 
       final user = AuthController.instance.currentUser;
@@ -184,6 +221,11 @@ class _EmailVerificationSheetState extends State<EmailVerificationSheet> {
       final result = await AuthController.instance.resendOtp();
       if (!mounted) return;
 
+      _cooldownEndsAt =
+          DateTime.now().add(Duration(seconds: result.resendCooldownSeconds));
+      await _persistPendingState();
+      if (!mounted) return;
+
       setState(() {
         _isResending = false;
         _cooldownSeconds = result.resendCooldownSeconds;
@@ -207,6 +249,12 @@ class _EmailVerificationSheetState extends State<EmailVerificationSheet> {
         _errorMessage = e.toString().replaceAll('Exception: ', '');
       });
     }
+  }
+
+  Future<void> _handleClose() async {
+    await AuthController.instance.sessionStorage.clearPendingOtpState();
+    if (!mounted) return;
+    Navigator.of(context).pop(false);
   }
 
   @override
@@ -277,6 +325,14 @@ class _EmailVerificationSheetState extends State<EmailVerificationSheet> {
                       ),
                     ],
                   ),
+                ),
+                IconButton(
+                  onPressed: _isSubmitting ? null : _handleClose,
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    color: AppColors.textSecondary,
+                  ),
+                  tooltip: 'Close',
                 ),
               ],
             ),

@@ -122,19 +122,25 @@ class _SplashScreenState extends State<SplashScreen>
 
   Future<void> _startInitialization() async {
     final stopwatch = Stopwatch()..start();
+    bool hasPendingOtp = false;
 
     try {
       // Simulate/perform essential startup checks (session check, cached prefs)
       await _initializeResources();
+      final pendingOtp =
+          await AuthController.instance.sessionStorage.getPendingOtpState();
+      hasPendingOtp = pendingOtp != null;
     } catch (_) {
       // Initialization failures fall through gracefully to home shell
     }
 
-    final elapsed = stopwatch.elapsedMilliseconds;
-    final remaining = widget.minDisplayDuration.inMilliseconds - elapsed;
+    if (!hasPendingOtp) {
+      final elapsed = stopwatch.elapsedMilliseconds;
+      final remaining = widget.minDisplayDuration.inMilliseconds - elapsed;
 
-    if (remaining > 0) {
-      await Future.delayed(Duration(milliseconds: remaining));
+      if (remaining > 0) {
+        await Future.delayed(Duration(milliseconds: remaining));
+      }
     }
 
     if (!mounted || _isNavigating) return;

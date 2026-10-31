@@ -95,6 +95,44 @@ class _AuthScreenState extends State<AuthScreen>
           _signInEmailController.text = savedEmail;
         }
       });
+
+      final pendingOtp =
+          await AuthController.instance.sessionStorage.getPendingOtpState();
+      if (!mounted || pendingOtp == null) return;
+
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (pendingOtp.flowType == 'signup_verification' &&
+            pendingOtp.userId != null &&
+            pendingOtp.userId!.isNotEmpty) {
+          AuthController.instance.setPendingVerification(
+            userId: pendingOtp.userId!,
+            maskedEmail: pendingOtp.maskedEmail,
+            cooldownSeconds: pendingOtp.remainingCooldownSeconds,
+          );
+          EmailVerificationSheet.show(
+            context,
+            userId: pendingOtp.userId!,
+            maskedEmail: pendingOtp.maskedEmail,
+            initialCooldownSeconds: pendingOtp.remainingCooldownSeconds,
+            emailDeliveryFailed: pendingOtp.emailDeliveryFailed,
+            onVerified: (user) => _navigateToHome(
+              welcomeMessage: (user?.isDoctor ?? false)
+                  ? 'Email verified! Your Doctor profile is now pending BMDC review.'
+                  : 'Account verified! Welcome to Arunivo.',
+            ),
+          );
+        } else if (pendingOtp.flowType == 'password_reset') {
+          ForgotPasswordSheet.show(
+            context,
+            initialValue: pendingOtp.email,
+            restoreVerifyOtp: true,
+            initialMaskedEmail: pendingOtp.maskedEmail,
+            initialCooldownSeconds: pendingOtp.remainingCooldownSeconds,
+            initialResetToken: pendingOtp.resetToken,
+          );
+        }
+      });
     } catch (_) {}
   }
 

@@ -19,6 +19,63 @@ class AuthSessionData {
   bool get isAccessExpired => DateTime.now().isAfter(accessExpiresAt);
 }
 
+class PendingOtpState {
+  /// Either 'signup_verification' or 'password_reset'
+  final String flowType;
+  final String? userId;
+  final String email;
+  final String maskedEmail;
+  final DateTime expiresAt;
+  final DateTime cooldownEndsAt;
+  final bool emailDeliveryFailed;
+  final String? resetToken;
+
+  const PendingOtpState({
+    required this.flowType,
+    this.userId,
+    required this.email,
+    required this.maskedEmail,
+    required this.expiresAt,
+    required this.cooldownEndsAt,
+    this.emailDeliveryFailed = false,
+    this.resetToken,
+  });
+
+  bool get isExpired => DateTime.now().isAfter(expiresAt);
+
+  int get remainingCooldownSeconds {
+    final diff = cooldownEndsAt.difference(DateTime.now()).inSeconds;
+    return diff > 0 ? diff : 0;
+  }
+
+  Map<String, dynamic> toMap() => {
+        'flowType': flowType,
+        'userId': userId,
+        'email': email,
+        'maskedEmail': maskedEmail,
+        'expiresAt': expiresAt.toIso8601String(),
+        'cooldownEndsAt': cooldownEndsAt.toIso8601String(),
+        'emailDeliveryFailed': emailDeliveryFailed,
+        'resetToken': resetToken,
+      };
+
+  factory PendingOtpState.fromMap(Map<String, dynamic> map) {
+    return PendingOtpState(
+      flowType: map['flowType'] as String? ?? 'signup_verification',
+      userId: map['userId'] as String?,
+      email: map['email'] as String? ?? '',
+      maskedEmail: map['maskedEmail'] as String? ?? '',
+      expiresAt: DateTime.tryParse(map['expiresAt'] as String? ?? '') ??
+          DateTime.now().subtract(const Duration(minutes: 1)),
+      cooldownEndsAt:
+          DateTime.tryParse(map['cooldownEndsAt'] as String? ?? '') ??
+              DateTime.now(),
+      emailDeliveryFailed: map['emailDeliveryFailed'] == true,
+      resetToken: map['resetToken'] as String?,
+    );
+  }
+}
+
 class AuthSessionStorage {
   final FlutterSecureStorage _storage;
 
@@ -28,6 +85,7 @@ class AuthSessionStorage {
   static const String _keyUserData = 'arunivo_user_data';
   static const String _keyRememberMe = 'arunivo_remember_me';
   static const String _keyRememberedEmail = 'arunivo_remembered_email';
+  static const String _keyPendingOtpState = 'arunivo_pending_otp_state';
 
   // In-memory backing for test environments where native keychain is unavailable
   static final Map<String, String> _testMemoryStorage = {};
@@ -209,6 +267,47 @@ class AuthSessionStorage {
     final email = await _storage.read(key: _keyRememberedEmail);
     final remember = rememberStr != 'false';
     return {'rememberMe': remember, 'email': email};
+  }
+
+  Future<void> savePendingOtpState(PendingOtpState state) async {
+    final encoded = jsonEncode(state.toMap());
+    if (isTestEnvironment) {
+      _testMemoryStorage[_keyPendingOtpState] = encoded;
+      return;
+    }
+    await _storage.write(key: _keyPendingOtpState, value: encoded);
+  }
+
+  Future<PendingOtpState?> getPendingOtpState() async {
+    try {
+      String? raw;
+      if (isTestEnvironment) {
+        raw = _testMemoryStorage[_keyPendingOtpState];
+      } else {
+        raw = await _storage
+            .read(key: _keyPendingOtpState)
+            .timeout(const Duration(milliseconds: 500));
+      }
+      if (raw == null || raw.isEmpty) return null;
+
+      final map = jsonDecode(raw) as Map<String, dynamic>;
+      final state = PendingOtpState.fromMap(map);
+      if (state.isExpired) {
+        await clearPendingOtpState();
+        return null;
+      }
+      return state;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> clearPendingOtpState() async {
+    if (isTestEnvironment) {
+      _testMemoryStorage.remove(_keyPendingOtpState);
+      return;
+    }
+    await _storage.delete(key: _keyPendingOtpState);
   }
 
   Future<void> clearSession() async {
