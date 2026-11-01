@@ -189,7 +189,7 @@ void main() {
       expect(find.text('Care starts with a connection.'), findsOneWidget);
     });
 
-    testWidgets('9. Doctor role registration navigates to Doctor Dashboard', (
+    testWidgets('9. Doctor role registration lands on Home screen and avatar opens Doctor Dashboard', (
       WidgetTester tester,
     ) async {
       tester.view.physicalSize = const Size(1080, 2400);
@@ -210,10 +210,27 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();
 
+      // Verify lands on shared Home screen
+      expect(find.text('Care starts with a connection.'), findsOneWidget);
+
+      // Tap profile avatar in top header
+      final avatarBtn = find.byKey(const Key('home_profile_avatar'));
+      expect(avatarBtn, findsOneWidget);
+      await tester.tap(avatarBtn);
+      await tester.pumpAndSettle();
+
       // Verify DoctorDashboardScreen is opened
       expect(find.byType(DoctorDashboardScreen), findsOneWidget);
       expect(find.text('Doctor Dashboard'), findsOneWidget);
       expect(find.byKey(const Key('doctor_dashboard_logout_button')), findsOneWidget);
+
+      // Verify return to Home works via back button
+      final backBtn = find.byKey(const Key('doctor_dashboard_back_button'));
+      await tester.tap(backBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DoctorDashboardScreen), findsNothing);
+      expect(find.text('Care starts with a connection.'), findsOneWidget);
     });
 
     testWidgets('10. Doctor Dashboard logout button confirms and returns to AuthScreen', (

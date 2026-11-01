@@ -13,7 +13,6 @@ import '../widgets/forgot_password_sheet.dart';
 import '../../domain/models/auth_user.dart';
 import '../../data/auth_session_storage.dart';
 import '../../data/custom_auth_service.dart';
-import '../../../dashboard/presentation/screens/doctor_dashboard_screen.dart';
 import '../controllers/auth_controller.dart';
 
 /// Supported persona roles during registration.
@@ -121,7 +120,6 @@ class _AuthScreenState extends State<AuthScreen>
               welcomeMessage: (user?.isDoctor ?? false)
                   ? 'Email verified! Your Doctor profile is now pending BMDC review.'
                   : 'Account verified! Welcome to Arunivo.',
-              isDoctor: user?.isDoctor,
             ),
           );
         } else if (pendingOtp.flowType == 'password_reset') {
@@ -150,7 +148,7 @@ class _AuthScreenState extends State<AuthScreen>
     super.dispose();
   }
 
-  void _navigateToHome({String? welcomeMessage, bool? isDoctor}) {
+  void _navigateToHome({String? welcomeMessage}) {
     if (welcomeMessage != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -183,15 +181,11 @@ class _AuthScreenState extends State<AuthScreen>
       );
     }
 
-    final user = AuthController.instance.currentUser;
-    final doctorTarget = isDoctor ?? (user?.isDoctor ?? false);
-    final Widget destination =
-        doctorTarget ? const DoctorDashboardScreen() : const MainShell();
-
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 400),
-        pageBuilder: (context, animation, secondaryAnimation) => destination,
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            const MainShell(),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return FadeTransition(
             opacity: CurvedAnimation(
@@ -213,6 +207,18 @@ class _AuthScreenState extends State<AuthScreen>
     if (AuthSessionStorage.isTestEnvironment &&
         email.isEmpty &&
         password.isEmpty) {
+      AuthController.instance.setCurrentUser(
+        const AuthUser(
+          id: 'test-patient-id',
+          fullName: 'Tanvir Ahmed',
+          email: 'patient@arunivo.com',
+          phone: '+8801700000000',
+          role: UserRole.patient,
+          accountStatus: AccountStatus.active,
+          termsVersion: '1.0',
+          privacyPolicyVersion: '1.0',
+        ),
+      );
       _navigateToHome(welcomeMessage: 'Welcome back to Arunivo!');
       return;
     }
@@ -250,11 +256,7 @@ class _AuthScreenState extends State<AuthScreen>
         rememberMe: _rememberMe,
       );
       if (!mounted) return;
-      final signedInUser = AuthController.instance.currentUser;
-      _navigateToHome(
-        welcomeMessage: 'Welcome back to Arunivo!',
-        isDoctor: signedInUser?.isDoctor,
-      );
+      _navigateToHome(welcomeMessage: 'Welcome back to Arunivo!');
     } on AuthApiException catch (e) {
       if (!mounted) return;
       setState(() => _isSigningIn = false);
@@ -269,7 +271,6 @@ class _AuthScreenState extends State<AuthScreen>
             welcomeMessage: (user?.isDoctor ?? false) && !(user?.isDoctorApproved ?? false)
                 ? 'Email verified! Your Doctor account is under BMDC review.'
                 : 'Account verified! Welcome to Arunivo.',
-            isDoctor: user?.isDoctor,
           ),
         );
       } else {
@@ -344,12 +345,21 @@ class _AuthScreenState extends State<AuthScreen>
         name.isEmpty &&
         email.isEmpty &&
         password.isEmpty) {
-      final isDoctor = _selectedRole == SignUpRole.doctor;
-      final roleLabel = isDoctor ? 'Doctor' : 'Patient';
-      _navigateToHome(
-        welcomeMessage: 'Account created as $roleLabel! Welcome.',
-        isDoctor: isDoctor,
+      final role = _selectedRole == SignUpRole.doctor ? UserRole.doctor : UserRole.patient;
+      final roleLabel = role == UserRole.doctor ? 'Doctor' : 'Patient';
+      AuthController.instance.setCurrentUser(
+        AuthUser(
+          id: 'test-user-id',
+          fullName: 'Test $roleLabel',
+          email: 'test_$roleLabel@arunivo.com',
+          phone: '+8801700000000',
+          role: role,
+          accountStatus: AccountStatus.active,
+          termsVersion: '1.0',
+          privacyPolicyVersion: '1.0',
+        ),
       );
+      _navigateToHome(welcomeMessage: 'Account created as $roleLabel! Welcome.');
       return;
     }
 
@@ -432,7 +442,6 @@ class _AuthScreenState extends State<AuthScreen>
           welcomeMessage: (user?.isDoctor ?? false)
               ? 'Email verified! Your Doctor profile is now pending BMDC review.'
               : 'Account created and verified! Welcome to Arunivo.',
-          isDoctor: user?.isDoctor,
         ),
       );
     } on AuthApiException catch (e) {

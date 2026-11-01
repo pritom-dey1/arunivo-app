@@ -330,6 +330,13 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Sets or updates the active authenticated user in the controller.
+  void setCurrentUser(AuthUser? user) {
+    _currentUser = user;
+    _status = user != null ? AuthStatus.authenticated : AuthStatus.unauthenticated;
+    notifyListeners();
+  }
+
   AuthSessionStorage get sessionStorage => _sessionStorage;
 
   void _setLoading(bool loading) {

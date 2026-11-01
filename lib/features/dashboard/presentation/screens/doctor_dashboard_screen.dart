@@ -118,6 +118,12 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
         elevation: 0,
         scrolledUnderElevation: 1,
         centerTitle: false,
+        leading: IconButton(
+          key: const Key('doctor_dashboard_back_button'),
+          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.navy),
+          tooltip: 'Return to Home',
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
         actions: [
           IconButton(
             key: const Key('doctor_dashboard_header_logout_button'),

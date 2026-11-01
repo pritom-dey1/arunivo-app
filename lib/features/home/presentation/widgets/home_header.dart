@@ -7,6 +7,8 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../dashboard/data/user_profile_controller.dart';
 import '../../../dashboard/presentation/screens/patient_dashboard_screen.dart';
+import '../../../dashboard/presentation/screens/doctor_dashboard_screen.dart';
+import '../../../auth/presentation/controllers/auth_controller.dart';
 
 /// Floating pill header with frosted glassmorphism displaying the official Arunivo logo on the left,
 /// a notification bell button, and the tappable profile avatar on the right.
@@ -152,17 +154,24 @@ class HomeHeader extends StatelessWidget {
 
                       // Tappable Circular Profile Avatar with accessible semantics
                       Semantics(
-                        label: 'Open patient dashboard',
+                        label: AuthController.instance.currentUser?.isDoctor == true
+                            ? 'Open doctor dashboard'
+                            : 'Open patient dashboard',
                         button: true,
                         child: Material(
                           color: Colors.transparent,
                           child: InkWell(
                             key: const Key('home_profile_avatar'),
                             onTap: () async {
+                              final isDoctor =
+                                  AuthController.instance.currentUser?.isDoctor == true;
+                              final Widget targetDashboard = isDoctor
+                                  ? const DoctorDashboardScreen()
+                                  : const PatientDashboardScreen();
+
                               final result = await Navigator.of(context).push(
                                 MaterialPageRoute(
-                                  builder: (context) =>
-                                      const PatientDashboardScreen(),
+                                  builder: (context) => targetDashboard,
                                 ),
                               );
                               if (result == 'navigate_to_doctors') {

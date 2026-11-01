@@ -9,7 +9,6 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../domain/models/auth_user.dart';
-import '../../../dashboard/presentation/screens/doctor_dashboard_screen.dart';
 import '../controllers/auth_controller.dart';
 
 /// Premium 6-digit OTP verification screen for Arunivo.
@@ -192,14 +191,10 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   }
 
   void _navigateToHome() {
-    final user = AuthController.instance.currentUser;
-    final destination =
-        user?.isDoctor == true ? const DoctorDashboardScreen() : const MainShell();
-
     Navigator.of(context).pushAndRemoveUntil(
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 400),
-        pageBuilder: (context, animation, secondaryAnimation) => destination,
+        pageBuilder: (context, animation, secondaryAnimation) => const MainShell(),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return FadeTransition(
             opacity: CurvedAnimation(parent: animation, curve: Curves.easeInOut),
