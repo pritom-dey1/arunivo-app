@@ -8,6 +8,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../auth/presentation/screens/auth_screen.dart';
+import '../../../dashboard/presentation/screens/doctor_dashboard_screen.dart';
 
 /// Premium animated splash screen for Arunivo.
 ///
@@ -158,8 +159,13 @@ class _SplashScreenState extends State<SplashScreen>
   void _navigateToHome() {
     _isNavigating = true;
     final isAuth = AuthController.instance.isAuthenticated;
-    final destination =
-        widget.targetScreen ?? (isAuth ? const MainShell() : const AuthScreen());
+    final user = AuthController.instance.currentUser;
+    final defaultDestination = isAuth
+        ? (user?.isDoctor == true
+            ? const DoctorDashboardScreen()
+            : const MainShell())
+        : const AuthScreen();
+    final destination = widget.targetScreen ?? defaultDestination;
 
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
