@@ -11,6 +11,7 @@ import 'package:arunivo_app/features/dashboard/data/user_profile_controller.dart
 import 'package:arunivo_app/features/dashboard/presentation/screens/patient_dashboard_screen.dart';
 import 'package:arunivo_app/features/dashboard/presentation/widgets/dashboard_bottom_nav_bar.dart';
 import 'package:arunivo_app/features/doctors/presentation/screens/doctor_listing_screen.dart';
+import 'package:arunivo_app/features/auth/presentation/screens/auth_screen.dart';
 
 void main() {
   setUp(() {
@@ -474,7 +475,7 @@ void main() {
     );
 
     testWidgets(
-      '13. Setting tab logout dialog confirms and returns to Home screen',
+      '13. Setting tab logout dialog confirms and navigates to Login screen',
       (WidgetTester tester) async {
         configureTestSize(tester);
         await tester.pumpWidget(buildTestApp());
@@ -513,10 +514,12 @@ void main() {
         await tester.tap(dialogLogoutBtn);
         await tester.pumpAndSettle();
 
-        // Verify returned to main home screen
+        // Verify navigated to AuthScreen and removed from dashboard and home
         expect(find.byType(PatientDashboardScreen), findsNothing);
-        expect(find.byType(ArunivoBottomNavBar), findsOneWidget);
-        expect(find.text('Care starts with a connection.'), findsOneWidget);
+        expect(find.byType(MainShell), findsNothing);
+        expect(find.byType(ArunivoBottomNavBar), findsNothing);
+        expect(find.byType(AuthScreen), findsOneWidget);
+        expect(find.text('Welcome back'), findsOneWidget);
       },
     );
   });

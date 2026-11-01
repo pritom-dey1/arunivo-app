@@ -271,6 +271,7 @@ class AuthController extends ChangeNotifier {
       );
     } finally {
       await _sessionStorage.clearSession();
+      await _sessionStorage.clearPendingOtpState();
       _currentUser = null;
       _accessToken = null;
       _refreshToken = null;

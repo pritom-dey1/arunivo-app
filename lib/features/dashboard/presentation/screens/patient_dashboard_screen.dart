@@ -8,6 +8,7 @@ import '../tabs/dashboard_overview_tab.dart';
 import '../tabs/settings_dashboard_tab.dart';
 import '../widgets/dashboard_bottom_nav_bar.dart';
 import '../widgets/patient_dashboard_header.dart';
+import '../../../auth/presentation/screens/auth_screen.dart';
 
 /// Contextual Patient Dashboard Shell with its own 4-destination bottom navigation:
 /// 1. Dashboard (Overview)
@@ -46,6 +47,15 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
 
   void _returnToHome() {
     Navigator.of(context).pop();
+  }
+
+  void _handleLogout() {
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(
+        builder: (context) => const AuthScreen(),
+      ),
+      (route) => false,
+    );
   }
 
   @override
@@ -89,7 +99,7 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
 
                   // Tab 3: Setting
                   SettingsDashboardTab(
-                    onLogout: _returnToHome,
+                    onLogout: _handleLogout,
                   ),
                 ],
               ),

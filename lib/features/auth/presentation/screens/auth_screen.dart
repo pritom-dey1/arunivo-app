@@ -845,8 +845,9 @@ class _AuthScreenState extends State<AuthScreen>
 
         // Switch to Sign Up text prompt
         Center(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
                 "Don't have an account? ",
@@ -1096,8 +1097,9 @@ class _AuthScreenState extends State<AuthScreen>
 
         // Switch back to Sign In
         Center(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
                 'Already have an account? ',

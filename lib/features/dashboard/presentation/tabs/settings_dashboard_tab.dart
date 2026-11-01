@@ -9,6 +9,7 @@ import '../widgets/avatar_picker_sheet.dart';
 import '../widgets/location_edit_sheet.dart';
 import '../widgets/profile_edit_sheet.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
+import '../../../auth/presentation/screens/auth_screen.dart';
 
 /// Tab 4: Settings and preferences for Patient Dashboard.
 ///
@@ -939,7 +940,10 @@ class _SettingsDashboardTabState extends State<SettingsDashboardTab> {
               if (onLogout != null) {
                 onLogout();
               } else {
-                navigator.maybePop();
+                navigator.pushAndRemoveUntil(
+                  MaterialPageRoute(builder: (context) => const AuthScreen()),
+                  (route) => false,
+                );
               }
             },
             child: const Text('Log out'),
