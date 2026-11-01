@@ -9,7 +9,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../domain/models/auth_user.dart';
-import '../../dashboard/presentation/screens/doctor_dashboard_screen.dart';
+import '../../../dashboard/presentation/screens/doctor_dashboard_screen.dart';
 import '../controllers/auth_controller.dart';
 
 /// Premium 6-digit OTP verification screen for Arunivo.

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:arunivo_app/core/theme/app_theme.dart';
 import 'package:arunivo_app/features/auth/presentation/screens/auth_screen.dart';
 import 'package:arunivo_app/features/auth/presentation/widgets/auth_tab_selector.dart';
+import 'package:arunivo_app/features/dashboard/presentation/screens/doctor_dashboard_screen.dart';
 
 void main() {
   Widget buildTestWidget({AuthTab initialTab = AuthTab.signIn}) {
@@ -186,6 +187,78 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Care starts with a connection.'), findsOneWidget);
+    });
+
+    testWidgets('9. Doctor role registration navigates to Doctor Dashboard', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(buildTestWidget(initialTab: AuthTab.signUp));
+      await tester.pumpAndSettle();
+
+      // Select Doctor role
+      await tester.tap(find.byKey(const Key('role_choice_doctor')));
+      await tester.pumpAndSettle();
+
+      final signUpButton = find.byKey(const Key('auth_sign_up_submit_button'));
+      await tester.ensureVisible(signUpButton);
+      await tester.tap(signUpButton);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+
+      // Verify DoctorDashboardScreen is opened
+      expect(find.byType(DoctorDashboardScreen), findsOneWidget);
+      expect(find.text('Doctor Dashboard'), findsOneWidget);
+      expect(find.byKey(const Key('doctor_dashboard_logout_button')), findsOneWidget);
+    });
+
+    testWidgets('10. Doctor Dashboard logout button confirms and returns to AuthScreen', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const DoctorDashboardScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Verify doctor dashboard renders
+      expect(find.text('Doctor Dashboard'), findsOneWidget);
+
+      // Tap logout button
+      final logoutBtn = find.byKey(const Key('doctor_dashboard_logout_button'));
+      await tester.ensureVisible(logoutBtn);
+      await tester.tap(logoutBtn);
+      await tester.pumpAndSettle();
+
+      // Verify logout dialog
+      expect(find.text('Confirm Logout'), findsOneWidget);
+      expect(
+        find.text('Are you sure you want to log out of your Arunivo doctor session?'),
+        findsOneWidget,
+      );
+
+      // Confirm logout in dialog
+      final dialogLogoutBtn = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(FilledButton, 'Log out'),
+      );
+      await tester.tap(dialogLogoutBtn);
+      await tester.pumpAndSettle();
+
+      // Verify returned to AuthScreen
+      expect(find.byType(DoctorDashboardScreen), findsNothing);
+      expect(find.byType(AuthScreen), findsOneWidget);
     });
   });
 }

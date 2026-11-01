@@ -13,7 +13,7 @@ import '../widgets/forgot_password_sheet.dart';
 import '../../domain/models/auth_user.dart';
 import '../../data/auth_session_storage.dart';
 import '../../data/custom_auth_service.dart';
-import '../../dashboard/presentation/screens/doctor_dashboard_screen.dart';
+import '../../../dashboard/presentation/screens/doctor_dashboard_screen.dart';
 import '../controllers/auth_controller.dart';
 
 /// Supported persona roles during registration.

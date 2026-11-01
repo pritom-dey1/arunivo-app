@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../shared/widgets/app_button.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../auth/presentation/screens/auth_screen.dart';
 
@@ -274,14 +273,28 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
               const SizedBox(height: AppSpacing.xxl),
 
               // Bottom Log Out Button
-              AppButton(
-                key: const Key('doctor_dashboard_logout_button'),
-                label: 'Log out',
-                icon: Icons.logout_rounded,
-                isLoading: _isLoggingOut,
-                backgroundColor: AppColors.error,
-                foregroundColor: Colors.white,
-                onPressed: _handleLogout,
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: FilledButton.icon(
+                  key: const Key('doctor_dashboard_logout_button'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.error,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                    ),
+                  ),
+                  onPressed: _isLoggingOut ? null : _handleLogout,
+                  icon: const Icon(Icons.logout_rounded, size: 20),
+                  label: Text(
+                    _isLoggingOut ? 'Logging out...' : 'Log out',
+                    style: AppTypography.labelLarge.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
               ),
 
               const SizedBox(height: AppSpacing.lg),
