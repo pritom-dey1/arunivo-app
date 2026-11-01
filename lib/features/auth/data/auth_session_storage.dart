@@ -182,16 +182,16 @@ class AuthSessionStorage {
 
       final accessToken = await _storage
           .read(key: _keyAccessToken)
-          .timeout(const Duration(milliseconds: 500));
+          .timeout(const Duration(seconds: 3));
       final refreshToken = await _storage
           .read(key: _keyRefreshToken)
-          .timeout(const Duration(milliseconds: 500));
+          .timeout(const Duration(seconds: 3));
       final expiresStr = await _storage
           .read(key: _keyAccessExpiresAt)
-          .timeout(const Duration(milliseconds: 500));
+          .timeout(const Duration(seconds: 3));
       final userJson = await _storage
           .read(key: _keyUserData)
-          .timeout(const Duration(milliseconds: 500));
+          .timeout(const Duration(seconds: 3));
 
       if (accessToken == null ||
           refreshToken == null ||

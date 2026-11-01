@@ -77,6 +77,13 @@ class AuthController extends ChangeNotifier {
         return;
       }
 
+      // Immediately hydrate cached user and tokens so role and profile are instantly active
+      _currentUser = session.user;
+      _accessToken = session.accessToken;
+      _refreshToken = session.refreshToken;
+      _status = AuthStatus.authenticated;
+      notifyListeners();
+
       String token = session.accessToken;
 
       // Refresh if access token is expired
