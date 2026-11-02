@@ -4,6 +4,7 @@ import 'package:arunivo_app/core/theme/app_theme.dart';
 import 'package:arunivo_app/features/dashboard/presentation/screens/doctor_dashboard_screen.dart';
 import 'package:arunivo_app/features/dashboard/presentation/widgets/patient_dashboard_header.dart';
 import 'package:arunivo_app/features/dashboard/presentation/widgets/dashboard_bottom_nav_bar.dart';
+import 'package:arunivo_app/features/dashboard/presentation/widgets/doctor_practice_analytics_card.dart';
 
 void main() {
   group('Doctor Dashboard Layout & 3-Tab Bottom Navigation Tests', () {
@@ -37,7 +38,18 @@ void main() {
       // Verify Blood tab is NOT present in Doctor Dashboard
       expect(find.text('Blood'), findsNothing);
 
-      // Verify Tab 0 content
+      // Verify Tab 0 content: Practice Analytics & Graph Card
+      expect(find.byType(DoctorPracticeAnalyticsCard), findsOneWidget);
+      expect(find.text('Weekly Patient Flow'), findsOneWidget);
+      expect(find.text('Total Patients'), findsOneWidget);
+      expect(find.text('Care Satisfaction'), findsOneWidget);
+      expect(find.text('Consultation Modes'), findsOneWidget);
+
+      // Verify metric chip switcher
+      await tester.tap(find.text('Hours'));
+      await tester.pumpAndSettle();
+      expect(find.text('Clinical Practice Hours'), findsOneWidget);
+
       expect(find.text('Clinical Practice Tools'), findsOneWidget);
       expect(find.byKey(const Key('doctor_dashboard_logout_button')), findsOneWidget);
     });

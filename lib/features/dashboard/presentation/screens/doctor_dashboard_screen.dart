@@ -10,6 +10,7 @@ import '../../../home/presentation/widgets/doctor_practice_tools_section.dart';
 import '../tabs/doctor_appointments_dashboard_tab.dart';
 import '../tabs/doctor_settings_dashboard_tab.dart';
 import '../widgets/dashboard_bottom_nav_bar.dart';
+import '../widgets/doctor_practice_analytics_card.dart';
 import '../widgets/patient_dashboard_header.dart';
 
 /// Doctor Dashboard Screen for verified/registered doctors on Arunivo.
@@ -249,6 +250,11 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                   ],
                 ),
               ),
+
+              const SizedBox(height: AppSpacing.lg),
+
+              // Practice Analytics & Trend Graph Card
+              const DoctorPracticeAnalyticsCard(),
 
               const SizedBox(height: AppSpacing.xl),
 
