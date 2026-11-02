@@ -32,7 +32,6 @@ class DoctorHomeHeroSection extends StatelessWidget {
             ? currentUser.fullName
             : 'Dr. ${currentUser.fullName}')
         : 'Dr. Practitioner';
-    final isApproved = currentUser?.isDoctorApproved ?? false;
 
     return Container(
       decoration: BoxDecoration(
@@ -77,61 +76,46 @@ class DoctorHomeHeroSection extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Top row: BMDC status pill badge & stethoscope glyph
+                // Top row: Doctor Portal badge & stethoscope glyph
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Flexible(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.sm,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isApproved
-                              ? AppColors.secondary.withValues(alpha: 0.16)
-                              : const Color(0xFFF59E0B).withValues(alpha: 0.18),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: isApproved
-                                ? AppColors.secondary.withValues(alpha: 0.4)
-                                : const Color(0xFFF59E0B).withValues(alpha: 0.4),
-                            width: 1,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              isApproved
-                                  ? Icons.verified_rounded
-                                  : Icons.pending_actions_rounded,
-                              size: 13,
-                              color: isApproved
-                                  ? AppColors.secondary
-                                  : const Color(0xFFFBBF24),
-                            ),
-                            const SizedBox(width: 5),
-                            Flexible(
-                              child: Text(
-                                isApproved
-                                    ? 'BMDC Verified Practitioner'
-                                    : 'BMDC Verification In Review',
-                                style: AppTypography.labelSmall.copyWith(
-                                  color: isApproved
-                                      ? const Color(0xFF86EFAC)
-                                      : const Color(0xFFFDE68A),
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 11,
-                                ),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.sm,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: AppColors.primaryLight.withValues(alpha: 0.35),
+                          width: 1,
                         ),
                       ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF38BDF8),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Doctor Portal',
+                            style: AppTypography.labelSmall.copyWith(
+                              color: const Color(0xFFBAE6FD),
+                              fontWeight: FontWeight.w700,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(width: AppSpacing.xs),
                     Container(
                       width: 36,
                       height: 36,
