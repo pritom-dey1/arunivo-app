@@ -70,9 +70,7 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
   // --- STEP 3: Practice & Review ---
   final _workplaceController =
       TextEditingController(text: 'Labaid Specialized Hospital');
-  final _chamberAddressController =
-      TextEditingController(text: 'House 01, Road 04, Dhanmondi, Dhaka');
-  String? _selectedConsultationMode = 'Both';
+  String? _selectedConsultationMode = 'Online Video Consultation';
   bool _declarationAccepted = false;
 
   // Errors for Step 3
@@ -90,7 +88,6 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
     _institutionController.addListener(_markChanged);
     _specialtyController.addListener(_markChanged);
     _workplaceController.addListener(_markChanged);
-    _chamberAddressController.addListener(_markChanged);
   }
 
   void _markChanged() {
@@ -106,7 +103,6 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
     _institutionController.dispose();
     _specialtyController.dispose();
     _workplaceController.dispose();
-    _chamberAddressController.dispose();
     super.dispose();
   }
 
@@ -401,7 +397,8 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
           navigator.pop();
         }
       },
-      child: Center(
+      child: Align(
+        alignment: Alignment.bottomCenter,
         child: ConstrainedBox(
           constraints: BoxConstraints(
             maxWidth: 600,
@@ -823,32 +820,7 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // A. Workplace / Hospital / Clinic (Optional)
-        _buildTextField(
-          controller: _workplaceController,
-          label: 'Workplace / Hospital / Clinic',
-          isRequired: false,
-          placeholder: 'e.g. Labaid Specialized Hospital',
-          helperText: 'Current affiliated medical institution or hospital (optional).',
-          icon: Icons.local_hospital_outlined,
-        ),
-
-        const SizedBox(height: AppSpacing.md),
-
-        // B. Chamber Address (Optional, multiline)
-        _buildTextField(
-          controller: _chamberAddressController,
-          label: 'Chamber Address',
-          isRequired: false,
-          placeholder: 'Enter chamber location, road, and area details',
-          helperText: 'Physical consultation chamber address for patient visits.',
-          icon: Icons.place_outlined,
-          maxLines: 2,
-        ),
-
-        const SizedBox(height: AppSpacing.md),
-
-        // C. Consultation Mode (Required)
+        // A. Consultation Mode (100% Online Video Consultation)
         ConsultationModeSelector(
           selectedMode: _selectedConsultationMode,
           errorText: _consultationModeError,
@@ -861,9 +833,21 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
           },
         ),
 
+        const SizedBox(height: AppSpacing.md),
+
+        // B. Workplace / Affiliated Hospital (Optional)
+        _buildTextField(
+          controller: _workplaceController,
+          label: 'Current Hospital / Workplace',
+          isRequired: false,
+          placeholder: 'e.g. Labaid Specialized Hospital',
+          helperText: 'Affiliated hospital or medical institution (optional).',
+          icon: Icons.local_hospital_outlined,
+        ),
+
         const SizedBox(height: AppSpacing.lg),
 
-        // D. Review Summary
+        // C. Review Summary
         VerificationReviewSummary(
           legalName: _legalNameController.text.trim(),
           photoLabel: _selectedPhotoLabel,
@@ -876,8 +860,7 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
           primaryDegreeDoc: _primaryDegreeDoc,
           specialtyDoc: _specialtyDoc,
           workplace: _workplaceController.text.trim(),
-          chamberAddress: _chamberAddressController.text.trim(),
-          consultationMode: _selectedConsultationMode ?? 'Both',
+          consultationMode: _selectedConsultationMode ?? 'Online Video Consultation',
           onEditStep: (step) {
             setState(() => _currentStep = step);
           },

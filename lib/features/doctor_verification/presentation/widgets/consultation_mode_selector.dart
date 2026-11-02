@@ -4,7 +4,9 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 
-/// Selectable consultation mode cards: Online, In-person, Both.
+/// Dedicated Online Video Consultation mode selector for Doctor Verification.
+///
+/// Designed exclusively for 100% remote telemedicine video appointments with zero chamber requirements.
 class ConsultationModeSelector extends StatelessWidget {
   final String? selectedMode;
   final ValueChanged<String> onSelected;
@@ -19,22 +21,17 @@ class ConsultationModeSelector extends StatelessWidget {
 
   static const List<Map<String, dynamic>> modes = [
     {
-      'id': 'Online',
-      'title': 'Online Teleconsultation',
-      'subtitle': 'Secure video & voice consultations from anywhere',
-      'icon': Icons.videocam_outlined,
-    },
-    {
-      'id': 'In-person',
-      'title': 'In-Person Chamber',
-      'subtitle': 'Physical visits at hospital or private chamber',
-      'icon': Icons.local_hospital_outlined,
-    },
-    {
-      'id': 'Both',
-      'title': 'Both Modes (Recommended)',
-      'subtitle': 'Offer both physical chamber visits & online care',
-      'icon': Icons.sync_alt_rounded,
+      'id': 'Online Video Consultation',
+      'title': 'Online Video Consultation',
+      'badge': '100% Remote Care',
+      'subtitle':
+          'Conduct all patient consultations directly via secure, high-definition in-app video calls.',
+      'icon': Icons.videocam_rounded,
+      'features': [
+        'End-to-end encrypted in-app HD video sessions',
+        'Instant digital prescription (Rx) drafting & dispatch',
+        'Pre-session patient health history & vitals review',
+      ],
     },
   ];
 
@@ -60,7 +57,7 @@ class ConsultationModeSelector extends StatelessWidget {
         ),
         const SizedBox(height: 2),
         Text(
-          'Choose how you plan to conduct patient consultations on Arunivo',
+          'All patient consultations on Arunivo are conducted exclusively via Online Video Calling',
           style: AppTypography.bodySmall.copyWith(
             color: AppColors.textSecondary,
             fontSize: 11,
@@ -69,94 +66,154 @@ class ConsultationModeSelector extends StatelessWidget {
         const SizedBox(height: AppSpacing.sm),
         Column(
           children: modes.map((mode) {
-            final isSelected = selectedMode == mode['id'];
+            final isSelected = selectedMode == mode['id'] ||
+                selectedMode == 'Online' ||
+                selectedMode == 'Both';
 
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 8.0),
-              child: Material(
-                color: Colors.transparent,
-                borderRadius: BorderRadius.circular(14),
-                child: InkWell(
-                  onTap: () => onSelected(mode['id'] as String),
-                  borderRadius: BorderRadius.circular(14),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? AppColors.primaryContainer.withValues(alpha: 0.45)
-                          : const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: isSelected ? AppColors.primary : AppColors.borderLight,
-                        width: isSelected ? 2.0 : 1.0,
+            return Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(16),
+              child: InkWell(
+                onTap: () => onSelected('Online Video Consultation'),
+                borderRadius: BorderRadius.circular(16),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEFF6FF),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: isSelected ? AppColors.primary : AppColors.borderLight,
+                      width: 1.8,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primary.withValues(alpha: 0.08),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
                       ),
-                      boxShadow: isSelected
-                          ? [
-                              BoxShadow(
-                                color: AppColors.primary.withValues(alpha: 0.08),
-                                blurRadius: 6,
-                                offset: const Offset(0, 2),
-                              ),
-                            ]
-                          : null,
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: isSelected ? AppColors.primary : Colors.white,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Icon(
-                            mode['icon'] as IconData,
-                            size: 20,
-                            color: isSelected ? Colors.white : AppColors.primary,
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                mode['title'] as String,
-                                style: AppTypography.titleSmall.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: isSelected ? AppColors.navy : AppColors.textPrimary,
-                                  fontSize: 13,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                mode['subtitle'] as String,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: isSelected ? AppColors.primary : AppColors.textSecondary,
-                                  fontWeight: isSelected ? FontWeight.w500 : FontWeight.w400,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Container(
-                          width: 20,
-                          height: 20,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: isSelected ? AppColors.primary : AppColors.borderLight,
-                              width: 2,
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary,
+                              borderRadius: BorderRadius.circular(12),
                             ),
-                            color: isSelected ? AppColors.primary : Colors.transparent,
+                            child: const Icon(
+                              Icons.videocam_rounded,
+                              size: 22,
+                              color: Colors.white,
+                            ),
                           ),
-                          child: isSelected
-                              ? const Icon(Icons.check, size: 12, color: Colors.white)
-                              : null,
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        mode['title'] as String,
+                                        style: AppTypography.titleSmall.copyWith(
+                                          fontWeight: FontWeight.w800,
+                                          color: AppColors.navy,
+                                          fontSize: 14,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFDBEAFE),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        mode['badge'] as String,
+                                        style: const TextStyle(
+                                          color: Color(0xFF1D4ED8),
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  mode['subtitle'] as String,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.textSecondary,
+                                    height: 1.3,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            width: 22,
+                            height: 22,
+                            decoration: const BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: AppColors.primary,
+                            ),
+                            child: const Icon(
+                              Icons.check,
+                              size: 14,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFDBEAFE)),
                         ),
-                      ],
-                    ),
+                        child: Column(
+                          children: (mode['features'] as List<String>).map((feat) {
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 2),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.check_circle_rounded,
+                                    size: 14,
+                                    color: Color(0xFF16A34A),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      feat,
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                        color: Color(0xFF1E293B),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -186,4 +243,3 @@ class ConsultationModeSelector extends StatelessWidget {
     );
   }
 }
-

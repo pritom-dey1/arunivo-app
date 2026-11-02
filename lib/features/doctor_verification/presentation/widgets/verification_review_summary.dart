@@ -19,7 +19,6 @@ class VerificationReviewSummary extends StatelessWidget {
   final String? specialtyDoc;
 
   final String workplace;
-  final String chamberAddress;
   final String consultationMode;
 
   final ValueChanged<int> onEditStep;
@@ -37,7 +36,6 @@ class VerificationReviewSummary extends StatelessWidget {
     required this.primaryDegreeDoc,
     required this.specialtyDoc,
     required this.workplace,
-    required this.chamberAddress,
     required this.consultationMode,
     required this.onEditStep,
   });
@@ -155,13 +153,12 @@ class VerificationReviewSummary extends StatelessWidget {
         _buildSectionCard(
           title: 'Practice & Consultation',
           stepIndex: 2,
-          icon: Icons.local_hospital_outlined,
+          icon: Icons.videocam_rounded,
           children: [
             _buildDetailRow('Mode', consultationMode),
+            _buildDetailRow('Delivery', 'Direct In-App HD Video'),
             if (workplace.isNotEmpty)
-              _buildDetailRow('Workplace', workplace),
-            if (chamberAddress.isNotEmpty)
-              _buildDetailRow('Chamber Address', chamberAddress),
+              _buildDetailRow('Affiliated Hospital', workplace),
           ],
         ),
       ],
