@@ -196,34 +196,49 @@ class ArticleCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.asset(
-                    article.coverImageAsset,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
+                  if (article.coverImageBytes != null)
+                    Image.memory(
+                      article.coverImageBytes!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => Container(
                         color: AppColors.primaryContainer,
                         alignment: Alignment.center,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.article_rounded,
-                              size: 40,
-                              color: AppColors.primary,
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              article.topicBadge,
-                              style: AppTypography.bodySmall.copyWith(
-                                color: AppColors.primary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
+                        child: const Icon(
+                          Icons.broken_image_outlined,
+                          size: 36,
+                          color: AppColors.primary,
                         ),
-                      );
-                    },
-                  ),
+                      ),
+                    )
+                  else
+                    Image.asset(
+                      article.coverImageAsset,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          color: AppColors.primaryContainer,
+                          alignment: Alignment.center,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.article_rounded,
+                                size: 40,
+                                color: AppColors.primary,
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                article.topicBadge,
+                                style: AppTypography.bodySmall.copyWith(
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
                   // Topic Badge Pill Overlay
                   Positioned(
                     top: AppSpacing.md,

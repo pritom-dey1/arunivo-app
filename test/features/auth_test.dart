@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:arunivo_app/core/theme/app_theme.dart';
@@ -5,6 +7,7 @@ import 'package:arunivo_app/features/auth/presentation/screens/auth_screen.dart'
 import 'package:arunivo_app/features/auth/presentation/widgets/auth_tab_selector.dart';
 import 'package:arunivo_app/app/widgets/arunivo_bottom_nav_bar.dart';
 import 'package:arunivo_app/features/dashboard/presentation/screens/doctor_dashboard_screen.dart';
+import 'package:arunivo_app/features/community/presentation/widgets/create_community_post_sheet.dart';
 
 void main() {
   Widget buildTestWidget({AuthTab initialTab = AuthTab.signIn}) {
@@ -238,18 +241,23 @@ void main() {
       expect(find.text('Create Community Post'), findsOneWidget);
       expect(find.byKey(const Key('create_post_title_input')), findsOneWidget);
       expect(find.byKey(const Key('create_post_content_input')), findsOneWidget);
-      expect(find.byKey(const Key('create_post_select_file_button')), findsOneWidget);
+      expect(find.byKey(const Key('create_post_select_image_button')), findsOneWidget);
 
-      // Attach document file
-      await tester.ensureVisible(find.byKey(const Key('create_post_select_file_button')));
-      await tester.tap(find.byKey(const Key('create_post_select_file_button')));
+      // Select local image file
+      const transparentPngBase64 =
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+      CreateCommunityPostSheet.testImageBytes = base64Decode(transparentPngBase64);
+      CreateCommunityPostSheet.testImageName = 'clinical_case_photo.png';
+      addTearDown(() {
+        CreateCommunityPostSheet.testImageBytes = null;
+        CreateCommunityPostSheet.testImageName = null;
+      });
+
+      await tester.ensureVisible(find.byKey(const Key('create_post_select_image_button')));
+      await tester.tap(find.byKey(const Key('create_post_select_image_button')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Attach Medical Document'), findsOneWidget);
-      await tester.tap(find.text('Clinical_Case_Study_2026.pdf'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Clinical_Case_Study_2026.pdf'), findsOneWidget);
+      expect(find.text('clinical_case_photo.png'), findsOneWidget);
 
       // Enter title and content and publish
       await tester.enterText(

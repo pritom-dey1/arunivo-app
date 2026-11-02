@@ -389,19 +389,24 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                   borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
                   child: AspectRatio(
                     aspectRatio: 16 / 9,
-                    child: Image.asset(
-                      article.coverImageAsset,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) => Container(
-                        color: AppColors.primaryContainer,
-                        alignment: Alignment.center,
-                        child: const Icon(
-                          Icons.image_outlined,
-                          size: 48,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
+                    child: article.coverImageBytes != null
+                        ? Image.memory(
+                            article.coverImageBytes!,
+                            fit: BoxFit.cover,
+                          )
+                        : Image.asset(
+                            article.coverImageAsset,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) => Container(
+                              color: AppColors.primaryContainer,
+                              alignment: Alignment.center,
+                              child: const Icon(
+                                Icons.image_outlined,
+                                size: 48,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xl),

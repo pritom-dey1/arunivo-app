@@ -91,6 +91,7 @@ class CommunityArticleModel {
   final String publishedDate;
   final int readingTimeMinutes;
   final String coverImageAsset;
+  final Uint8List? coverImageBytes;
   final String intro;
   final List<ArticleSectionModel> sections;
   final String takeaway;
@@ -108,6 +109,7 @@ class CommunityArticleModel {
     required this.publishedDate,
     required this.readingTimeMinutes,
     required this.coverImageAsset,
+    this.coverImageBytes,
     required this.intro,
     required this.sections,
     required this.takeaway,
@@ -126,6 +128,7 @@ class CommunityArticleModel {
     String? publishedDate,
     int? readingTimeMinutes,
     String? coverImageAsset,
+    Uint8List? coverImageBytes,
     String? intro,
     List<ArticleSectionModel>? sections,
     String? takeaway,
@@ -143,6 +146,7 @@ class CommunityArticleModel {
       publishedDate: publishedDate ?? this.publishedDate,
       readingTimeMinutes: readingTimeMinutes ?? this.readingTimeMinutes,
       coverImageAsset: coverImageAsset ?? this.coverImageAsset,
+      coverImageBytes: coverImageBytes ?? this.coverImageBytes,
       intro: intro ?? this.intro,
       sections: sections ?? this.sections,
       takeaway: takeaway ?? this.takeaway,

@@ -1,4 +1,6 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -10,6 +12,11 @@ import '../../data/models/community_article_model.dart';
 /// Modal bottom sheet for creating and publishing a community post as a verified doctor.
 class CreateCommunityPostSheet extends StatefulWidget {
   const CreateCommunityPostSheet({super.key});
+
+  @visibleForTesting
+  static Uint8List? testImageBytes;
+  @visibleForTesting
+  static String? testImageName;
 
   static Future<bool?> show(BuildContext context) {
     return showModalBottomSheet<bool>(
@@ -31,17 +38,9 @@ class _CreateCommunityPostSheetState extends State<CreateCommunityPostSheet> {
   final _takeawayController = TextEditingController();
 
   CommunityTopic _selectedTopic = CommunityTopic.everydayWellness;
-  String? _selectedImage = 'assets/images/post_hydration.jpg';
-  String? _attachedFileName;
-  String? _attachedFileSize;
+  Uint8List? _pickedImageBytes;
+  String? _pickedImageName;
   bool _isSubmitting = false;
-
-  final List<Map<String, String>> _availableImages = [
-    {'label': 'Hydration & Water', 'asset': 'assets/images/post_hydration.jpg'},
-    {'label': 'Nutrition & Diet', 'asset': 'assets/images/post_nutrition.jpg'},
-    {'label': 'Blood Pressure', 'asset': 'assets/images/post_bp_habits.jpg'},
-    {'label': 'Sleep & Rest', 'asset': 'assets/images/post_sleep.jpg'},
-  ];
 
   @override
   void dispose() {
@@ -49,6 +48,42 @@ class _CreateCommunityPostSheetState extends State<CreateCommunityPostSheet> {
     _contentController.dispose();
     _takeawayController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickLocalImage() async {
+    if (CreateCommunityPostSheet.testImageBytes != null) {
+      setState(() {
+        _pickedImageBytes = CreateCommunityPostSheet.testImageBytes;
+        _pickedImageName = CreateCommunityPostSheet.testImageName ?? 'test_image.jpg';
+      });
+      return;
+    }
+
+    try {
+      final picker = ImagePicker();
+      final pickedFile = await picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1920,
+        maxHeight: 1080,
+        imageQuality: 85,
+      );
+      if (pickedFile != null) {
+        final bytes = await pickedFile.readAsBytes();
+        setState(() {
+          _pickedImageBytes = bytes;
+          _pickedImageName = pickedFile.name;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not select image: $e'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    }
   }
 
   void _handlePublish() {
@@ -102,18 +137,14 @@ class _CreateCommunityPostSheetState extends State<CreateCommunityPostSheet> {
       ),
       publishedDate: 'Just now',
       readingTimeMinutes: (content.split(' ').length / 100).ceil().clamp(1, 10),
-      coverImageAsset: _selectedImage ?? 'assets/images/post_hydration.jpg',
+      coverImageAsset: 'assets/images/post_hydration.jpg',
+      coverImageBytes: _pickedImageBytes,
       intro: content,
       sections: [
         ArticleSectionModel(
           heading: "Doctor's Clinical Insight",
           body: content,
         ),
-        if (_attachedFileName != null)
-          ArticleSectionModel(
-            heading: "Attached Clinical Document",
-            body: "📄 $_attachedFileName (${_attachedFileSize ?? 'Document'})",
-          ),
       ],
       takeaway: takeaway.isNotEmpty
           ? takeaway
@@ -143,151 +174,6 @@ class _CreateCommunityPostSheetState extends State<CreateCommunityPostSheet> {
         ),
         backgroundColor: AppColors.navy,
         behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
-
-  void _selectDocumentFile() {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) => Container(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(AppSpacing.radiusXl),
-          ),
-        ),
-        child: SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Attach Medical Document',
-                    style: AppTypography.titleMedium.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.navy,
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.pop(sheetContext),
-                    icon: const Icon(Icons.close_rounded),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                'Select a medical case summary, guideline, or test reference:',
-                style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              _buildFileOption(
-                name: 'Clinical_Case_Study_2026.pdf',
-                details: '1.4 MB • Medical Case File',
-                icon: Icons.picture_as_pdf_rounded,
-                color: Colors.redAccent,
-                onTap: () {
-                  setState(() {
-                    _attachedFileName = 'Clinical_Case_Study_2026.pdf';
-                    _attachedFileSize = '1.4 MB';
-                  });
-                  Navigator.pop(sheetContext);
-                },
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              _buildFileOption(
-                name: 'Patient_Health_Guideline.pdf',
-                details: '850 KB • Clinical Advisory',
-                icon: Icons.picture_as_pdf_rounded,
-                color: Colors.redAccent,
-                onTap: () {
-                  setState(() {
-                    _attachedFileName = 'Patient_Health_Guideline.pdf';
-                    _attachedFileSize = '850 KB';
-                  });
-                  Navigator.pop(sheetContext);
-                },
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              _buildFileOption(
-                name: 'Prescription_Template_General.docx',
-                details: '320 KB • Word Document',
-                icon: Icons.description_rounded,
-                color: Colors.blueAccent,
-                onTap: () {
-                  setState(() {
-                    _attachedFileName = 'Prescription_Template_General.docx';
-                    _attachedFileSize = '320 KB';
-                  });
-                  Navigator.pop(sheetContext);
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFileOption({
-    required String name,
-    required String details,
-    required IconData icon,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.borderLight),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Icon(icon, color: color, size: 22),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    style: AppTypography.titleSmall.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.navy,
-                      fontSize: 13,
-                    ),
-                  ),
-                  Text(
-                    details,
-                    style: AppTypography.labelSmall.copyWith(
-                      color: AppColors.textSecondary,
-                      fontSize: 11,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
-          ],
-        ),
       ),
     );
   }
@@ -555,177 +441,145 @@ class _CreateCommunityPostSheetState extends State<CreateCommunityPostSheet> {
 
                     const SizedBox(height: AppSpacing.lg),
 
-                    // Cover Photo / Media Attachment Section
+                    // Cover Photo / Local Image Selection Section
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Row(
-                          children: [
-                            const Icon(Icons.image_outlined, color: Color(0xFF10B981), size: 20),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Attach Cover Photo:',
-                              style: AppTypography.labelMedium.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.navy,
+                        const Expanded(
+                          child: Row(
+                            children: [
+                              Icon(Icons.add_photo_alternate_outlined, color: Color(0xFF10B981), size: 20),
+                              SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  'Attach Photo (Image only)',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.navy,
+                                    fontSize: 13,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                        if (_selectedImage != null)
+                        if (_pickedImageBytes != null)
                           TextButton(
-                            onPressed: () => setState(() => _selectedImage = null),
+                            key: const Key('create_post_remove_image_button'),
+                            onPressed: () => setState(() {
+                              _pickedImageBytes = null;
+                              _pickedImageName = null;
+                            }),
                             child: const Text('Remove Photo', style: TextStyle(color: AppColors.error, fontSize: 12)),
                           ),
                       ],
                     ),
-                    const SizedBox(height: 6),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: _availableImages.map((img) {
-                          final isSelected = _selectedImage == img['asset'];
-                          return GestureDetector(
-                            onTap: () => setState(() => _selectedImage = img['asset']),
-                            child: Container(
-                              margin: const EdgeInsets.only(right: 8),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: isSelected ? AppColors.primary : AppColors.borderLight,
-                                  width: isSelected ? 2.5 : 1.0,
-                                ),
-                              ),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(10),
-                                child: Stack(
-                                  children: [
-                                    Image.asset(
-                                      img['asset']!,
-                                      width: 80,
-                                      height: 60,
-                                      fit: BoxFit.cover,
-                                    ),
-                                    if (isSelected)
-                                      Positioned(
-                                        right: 4,
-                                        top: 4,
-                                        child: Container(
-                                          padding: const EdgeInsets.all(2),
-                                          decoration: const BoxDecoration(
-                                            color: AppColors.primary,
-                                            shape: BoxShape.circle,
-                                          ),
-                                          child: const Icon(Icons.check, color: Colors.white, size: 12),
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                    ),
+                    const SizedBox(height: 8),
 
-                    const SizedBox(height: AppSpacing.lg),
-
-                    // Document / File Attachment Section
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(Icons.attach_file_rounded, color: Color(0xFF6366F1), size: 20),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Attach Document / File:',
-                              style: AppTypography.labelMedium.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.navy,
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (_attachedFileName != null)
-                          TextButton(
-                            onPressed: () => setState(() {
-                              _attachedFileName = null;
-                              _attachedFileSize = null;
-                            }),
-                            child: const Text('Remove File', style: TextStyle(color: AppColors.error, fontSize: 12)),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    if (_attachedFileName == null)
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton.icon(
-                          key: const Key('create_post_select_file_button'),
-                          onPressed: _selectDocumentFile,
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                            side: const BorderSide(color: AppColors.borderLight),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                    if (_pickedImageBytes == null)
+                      InkWell(
+                        key: const Key('create_post_select_image_button'),
+                        onTap: _pickLocalImage,
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+                          decoration: BoxDecoration(
+                            color: AppColors.background.withValues(alpha: 0.6),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: AppColors.borderLight,
+                              width: 1.5,
                             ),
                           ),
-                          icon: const Icon(Icons.upload_file_rounded, color: Color(0xFF6366F1), size: 20),
-                          label: const Text(
-                            'Browse File (PDF, DOCX, Medical Report)',
-                            style: TextStyle(color: AppColors.navy, fontSize: 13, fontWeight: FontWeight.w600),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF10B981).withValues(alpha: 0.1),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.add_photo_alternate_rounded,
+                                  size: 30,
+                                  color: Color(0xFF10B981),
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                'Select Image from Computer / Device',
+                                style: AppTypography.titleSmall.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.navy,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Choose JPG, PNG, WEBP local image file',
+                                style: AppTypography.labelSmall.copyWith(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       )
                     else
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFEEF2FF),
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFC7D2FE)),
+                          border: Border.all(color: AppColors.borderLight),
                         ),
-                        child: Row(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: const Icon(Icons.picture_as_pdf_rounded, color: Colors.redAccent, size: 22),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    _attachedFileName!,
-                                    style: AppTypography.bodySmall.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.navy,
+                            ClipRRect(
+                              borderRadius: const BorderRadius.vertical(top: Radius.circular(11)),
+                              child: AspectRatio(
+                                aspectRatio: 16 / 9,
+                                child: Image.memory(
+                                  _pickedImageBytes!,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) => Container(
+                                    color: AppColors.primaryContainer,
+                                    alignment: Alignment.center,
+                                    child: const Icon(
+                                      Icons.broken_image_outlined,
+                                      size: 36,
+                                      color: AppColors.primary,
                                     ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                  Text(
-                                    _attachedFileSize ?? 'Attached file',
-                                    style: AppTypography.labelSmall.copyWith(
-                                      color: AppColors.textSecondary,
-                                      fontSize: 11,
+                                ),
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.image_rounded, size: 16, color: Color(0xFF10B981)),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      _pickedImageName ?? 'Selected Local Image',
+                                      style: AppTypography.labelMedium.copyWith(
+                                        color: AppColors.navy,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
                                     ),
+                                  ),
+                                  TextButton.icon(
+                                    key: const Key('create_post_change_image_button'),
+                                    onPressed: _pickLocalImage,
+                                    icon: const Icon(Icons.sync_rounded, size: 14),
+                                    label: const Text('Change', style: TextStyle(fontSize: 12)),
                                   ),
                                 ],
                               ),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.close_rounded, size: 18, color: AppColors.textMuted),
-                              onPressed: () => setState(() {
-                                _attachedFileName = null;
-                                _attachedFileSize = null;
-                              }),
                             ),
                           ],
                         ),
