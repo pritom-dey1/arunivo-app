@@ -1357,60 +1357,61 @@ class _DoctorAppointmentsDashboardTabState
               ),
             ],
           ),
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Patient Info Row
-              InkWell(
-                onTap: () => _showPatientProfile(apt),
-                borderRadius: BorderRadius.circular(12),
-                child: Row(
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
+              onTap: () => _showPatientProfile(apt),
+              borderRadius: BorderRadius.circular(16),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    CircleAvatar(
-                      radius: 20,
-                      backgroundColor: AppColors.primaryContainer,
-                      child: Text(
-                        (apt['patientName'] as String)
-                            .split(' ')
-                            .map((p) => p.isNotEmpty ? p[0] : '')
-                            .take(2)
-                            .join(),
-                        style: AppTypography.labelMedium.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            apt['patientName'] as String,
-                            style: AppTypography.titleSmall.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.navy,
-                              fontSize: 15,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            apt['patientDetails'] as String,
-                            style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.textSecondary,
-                              fontSize: 11,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
+                    // Patient Info Row
+                    Row(
                       children: [
+                        CircleAvatar(
+                          radius: 20,
+                          backgroundColor: AppColors.primaryContainer,
+                          child: Text(
+                            (apt['patientName'] as String)
+                                .split(' ')
+                                .map((p) => p.isNotEmpty ? p[0] : '')
+                                .take(2)
+                                .join(),
+                            style: AppTypography.labelMedium.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                apt['patientName'] as String,
+                                style: AppTypography.titleSmall.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.navy,
+                                  fontSize: 15,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                apt['patientDetails'] as String,
+                                style: AppTypography.bodySmall.copyWith(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 11,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
@@ -1429,152 +1430,136 @@ class _DoctorAppointmentsDashboardTabState
                             ),
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              'Profile',
-                              style: AppTypography.labelSmall.copyWith(
-                                color: AppColors.primary,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 11,
-                              ),
-                            ),
-                            const Icon(
-                              Icons.chevron_right_rounded,
-                              size: 14,
-                              color: AppColors.primary,
-                            ),
-                          ],
-                        ),
                       ],
                     ),
-                  ],
-                ),
-              ),
 
-              const SizedBox(height: 12),
+                    const SizedBox(height: 12),
 
-              // Clinical Context Capsule
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFF1F5F9)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          isOnline
-                              ? Icons.videocam_rounded
-                              : Icons.access_time_rounded,
-                          size: 14,
-                          color: isOnline
-                              ? const Color(0xFF6366F1)
-                              : AppColors.primary,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          apt['timeSlot'] as String,
-                          style: AppTypography.labelSmall.copyWith(
-                            color: isOnline
-                                ? const Color(0xFF6366F1)
-                                : AppColors.primary,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12,
+                    // Clinical Context Capsule
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFF1F5F9)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                isOnline
+                                    ? Icons.videocam_rounded
+                                    : Icons.access_time_rounded,
+                                size: 14,
+                                color: isOnline
+                                    ? const Color(0xFF6366F1)
+                                    : AppColors.primary,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                apt['timeSlot'] as String,
+                                style: AppTypography.labelSmall.copyWith(
+                                  color: isOnline
+                                      ? const Color(0xFF6366F1)
+                                      : AppColors.primary,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              Expanded(
+                                child: Text(
+                                  '  •  ${apt['visitType']}',
+                                  style: AppTypography.labelSmall.copyWith(
+                                    color: AppColors.textSecondary,
+                                    fontSize: 12,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                        Expanded(
-                          child: Text(
-                            '  •  ${apt['visitType']}',
-                            style: AppTypography.labelSmall.copyWith(
-                              color: AppColors.textSecondary,
+                          const SizedBox(height: 6),
+                          Text(
+                            apt['chiefComplaint'] as String,
+                            style: AppTypography.bodySmall.copyWith(
+                              color: const Color(0xFF334155),
                               fontSize: 12,
+                              height: 1.35,
                             ),
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    // Balanced 2-Button Action Row
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 9),
+                              foregroundColor: const Color(0xFF0F766E),
+                              side: const BorderSide(color: Color(0xFF99F6E4)),
+                              backgroundColor: const Color(0xFFF0FDFA),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                            onPressed: () => _showPrescriptionSheet(apt),
+                            icon: const Icon(Icons.edit_note_rounded, size: 18),
+                            label: const Text(
+                              'Prescribe',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 9),
+                              backgroundColor: isOnline
+                                  ? const Color(0xFF6366F1)
+                                  : AppColors.primary,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                            onPressed: () => _joinSession(apt),
+                            icon: Icon(
+                              isOnline
+                                  ? Icons.video_call_rounded
+                                  : Icons.meeting_room_rounded,
+                              size: 18,
+                            ),
+                            label: Text(
+                              isOnline ? 'Join Session' : 'Call Chamber',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
                         ),
                       ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      apt['chiefComplaint'] as String,
-                      style: AppTypography.bodySmall.copyWith(
-                        color: const Color(0xFF334155),
-                        fontSize: 12,
-                        height: 1.35,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
               ),
-
-              const SizedBox(height: 12),
-
-              // Balanced 2-Button Action Row
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 9),
-                        foregroundColor: const Color(0xFF0F766E),
-                        side: const BorderSide(color: Color(0xFF99F6E4)),
-                        backgroundColor: const Color(0xFFF0FDFA),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      onPressed: () => _showPrescriptionSheet(apt),
-                      icon: const Icon(Icons.edit_note_rounded, size: 18),
-                      label: const Text(
-                        'Prescribe',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 9),
-                        backgroundColor: isOnline
-                            ? const Color(0xFF6366F1)
-                            : AppColors.primary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      onPressed: () => _joinSession(apt),
-                      icon: Icon(
-                        isOnline
-                            ? Icons.video_call_rounded
-                            : Icons.meeting_room_rounded,
-                        size: 18,
-                      ),
-                      label: Text(
-                        isOnline ? 'Join Session' : 'Call Chamber',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+            ),
           ),
         );
       },
@@ -1613,60 +1598,61 @@ class _DoctorAppointmentsDashboardTabState
               ),
             ],
           ),
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Patient Info Row
-              InkWell(
-                onTap: () => _showPatientProfile(request),
-                borderRadius: BorderRadius.circular(12),
-                child: Row(
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
+              onTap: () => _showPatientProfile(request),
+              borderRadius: BorderRadius.circular(16),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    CircleAvatar(
-                      radius: 20,
-                      backgroundColor: const Color(0xFFFEF3C7),
-                      child: Text(
-                        (request['patientName'] as String)
-                            .split(' ')
-                            .map((p) => p.isNotEmpty ? p[0] : '')
-                            .take(2)
-                            .join(),
-                        style: AppTypography.labelMedium.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFFD97706),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            request['patientName'] as String,
-                            style: AppTypography.titleSmall.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.navy,
-                              fontSize: 15,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            request['patientDetails'] as String,
-                            style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.textSecondary,
-                              fontSize: 11,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
+                    // Patient Info Row
+                    Row(
                       children: [
+                        CircleAvatar(
+                          radius: 20,
+                          backgroundColor: const Color(0xFFFEF3C7),
+                          child: Text(
+                            (request['patientName'] as String)
+                                .split(' ')
+                                .map((p) => p.isNotEmpty ? p[0] : '')
+                                .take(2)
+                                .join(),
+                            style: AppTypography.labelMedium.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFFD97706),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                request['patientName'] as String,
+                                style: AppTypography.titleSmall.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.navy,
+                                  fontSize: 15,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                request['patientDetails'] as String,
+                                style: AppTypography.bodySmall.copyWith(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 11,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
@@ -1685,141 +1671,128 @@ class _DoctorAppointmentsDashboardTabState
                             ),
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              'Details',
-                              style: AppTypography.labelSmall.copyWith(
-                                color: AppColors.primary,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 11,
-                              ),
-                            ),
-                            const Icon(
-                              Icons.chevron_right_rounded,
-                              size: 14,
-                              color: AppColors.primary,
-                            ),
-                          ],
-                        ),
                       ],
                     ),
-                  ],
-                ),
-              ),
 
-              const SizedBox(height: 12),
+                    const SizedBox(height: 12),
 
-              // Clinical Context Capsule
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFFBEB),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFFEF3C7)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          isOnline
-                              ? Icons.videocam_rounded
-                              : Icons.calendar_today_rounded,
-                          size: 14,
-                          color: const Color(0xFFD97706),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          'Requested: ${request['requestedTime']}',
-                          style: AppTypography.labelSmall.copyWith(
-                            color: const Color(0xFFB45309),
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12,
+                    // Clinical Context Capsule
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFFBEB),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFFEF3C7)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                isOnline
+                                    ? Icons.videocam_rounded
+                                    : Icons.calendar_today_rounded,
+                                size: 14,
+                                color: const Color(0xFFD97706),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Requested: ${request['requestedTime']}',
+                                style: AppTypography.labelSmall.copyWith(
+                                  color: const Color(0xFFB45309),
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              Expanded(
+                                child: Text(
+                                  '  •  ${request['visitType']}',
+                                  style: AppTypography.labelSmall.copyWith(
+                                    color: AppColors.textSecondary,
+                                    fontSize: 12,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                        Expanded(
-                          child: Text(
-                            '  •  ${request['visitType']}',
-                            style: AppTypography.labelSmall.copyWith(
-                              color: AppColors.textSecondary,
+                          const SizedBox(height: 6),
+                          Text(
+                            request['chiefComplaint'] as String,
+                            style: AppTypography.bodySmall.copyWith(
+                              color: const Color(0xFF78350F),
                               fontSize: 12,
+                              height: 1.35,
                             ),
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    // 2 Balanced Action Buttons
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 9),
+                              foregroundColor: AppColors.error,
+                              side: const BorderSide(color: Color(0xFFFCA5A5)),
+                              backgroundColor: const Color(0xFFFEF2F2),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                            onPressed: () => _declineRequest(request),
+                            icon: const Icon(Icons.close_rounded, size: 16),
+                            label: const Text(
+                              'Decline',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 9),
+                              backgroundColor: const Color(0xFF10B981),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                            onPressed: () => _approveRequest(request),
+                            icon: const Icon(
+                              Icons.check_circle_rounded,
+                              size: 16,
+                            ),
+                            label: const Text(
+                              'Approve Patient',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
                         ),
                       ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      request['chiefComplaint'] as String,
-                      style: AppTypography.bodySmall.copyWith(
-                        color: const Color(0xFF78350F),
-                        fontSize: 12,
-                        height: 1.35,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
               ),
-
-              const SizedBox(height: 12),
-
-              // 2 Balanced Action Buttons
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 9),
-                        foregroundColor: AppColors.error,
-                        side: const BorderSide(color: Color(0xFFFCA5A5)),
-                        backgroundColor: const Color(0xFFFEF2F2),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      onPressed: () => _declineRequest(request),
-                      icon: const Icon(Icons.close_rounded, size: 16),
-                      label: const Text(
-                        'Decline',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 9),
-                        backgroundColor: const Color(0xFF10B981),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      onPressed: () => _approveRequest(request),
-                      icon: const Icon(Icons.check_circle_rounded, size: 16),
-                      label: const Text(
-                        'Approve Patient',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+            ),
           ),
         );
       },
@@ -1857,184 +1830,199 @@ class _DoctorAppointmentsDashboardTabState
               ),
             ],
           ),
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Patient Info Row
-              InkWell(
-                onTap: () => _showPatientProfile(record),
-                borderRadius: BorderRadius.circular(12),
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 20,
-                      backgroundColor: AppColors.primaryContainer,
-                      child: Text(
-                        (record['patientName'] as String)
-                            .split(' ')
-                            .map((p) => p.isNotEmpty ? p[0] : '')
-                            .take(2)
-                            .join(),
-                        style: AppTypography.labelMedium.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            record['patientName'] as String,
-                            style: AppTypography.titleSmall.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.navy,
-                              fontSize: 15,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            record['patientDetails'] as String,
-                            style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.textSecondary,
-                              fontSize: 11,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: record['statusBgColor'] as Color,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        record['status'] as String,
-                        style: AppTypography.labelSmall.copyWith(
-                          color: record['statusColor'] as Color,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 10,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 12),
-
-              // Clinical Context Capsule
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFF1F5F9)),
-                ),
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
+              onTap: () => _showPatientProfile(record),
+              borderRadius: BorderRadius.circular(16),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Patient Info Row
                     Row(
                       children: [
-                        const Icon(
-                          Icons.event_note_rounded,
-                          size: 14,
-                          color: AppColors.primary,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          record['consultationDate'] as String,
-                          style: AppTypography.labelSmall.copyWith(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12,
+                        CircleAvatar(
+                          radius: 20,
+                          backgroundColor: AppColors.primaryContainer,
+                          child: Text(
+                            (record['patientName'] as String)
+                                .split(' ')
+                                .map((p) => p.isNotEmpty ? p[0] : '')
+                                .take(2)
+                                .join(),
+                            style: AppTypography.labelMedium.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primary,
+                            ),
                           ),
                         ),
+                        const SizedBox(width: AppSpacing.sm),
                         Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                record['patientName'] as String,
+                                style: AppTypography.titleSmall.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.navy,
+                                  fontSize: 15,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                record['patientDetails'] as String,
+                                style: AppTypography.bodySmall.copyWith(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 11,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: record['statusBgColor'] as Color,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
                           child: Text(
-                            '  •  ${record['visitType']}',
+                            record['status'] as String,
                             style: AppTypography.labelSmall.copyWith(
-                              color: AppColors.textSecondary,
-                              fontSize: 12,
+                              color: record['statusColor'] as Color,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 10,
                             ),
-                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Diagnosis: ${record['diagnosis']}',
-                      style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.navy,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 12,
+
+                    const SizedBox(height: 12),
+
+                    // Clinical Context Capsule
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
                       ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFF1F5F9)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.event_note_rounded,
+                                size: 14,
+                                color: AppColors.primary,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                record['consultationDate'] as String,
+                                style: AppTypography.labelSmall.copyWith(
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              Expanded(
+                                child: Text(
+                                  '  •  ${record['visitType']}',
+                                  style: AppTypography.labelSmall.copyWith(
+                                    color: AppColors.textSecondary,
+                                    fontSize: 12,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Diagnosis: ${record['diagnosis']}',
+                            style: AppTypography.bodySmall.copyWith(
+                              color: AppColors.navy,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    // Balanced 2-Button Action Row
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 9),
+                              side: const BorderSide(color: Color(0xFFCBD5E1)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              foregroundColor: AppColors.navy,
+                            ),
+                            onPressed: () => _showPatientProfile(record),
+                            icon: const Icon(
+                              Icons.person_outline_rounded,
+                              size: 16,
+                            ),
+                            label: const Text(
+                              'View Record',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 9),
+                              backgroundColor: AppColors.primary,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                            onPressed: () => _showPrescriptionSheet(record),
+                            icon: const Icon(
+                              Icons.description_outlined,
+                              size: 16,
+                            ),
+                            label: const Text(
+                              'View / Rx',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
-
-              const SizedBox(height: 12),
-
-              // Balanced 2-Button Action Row
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 9),
-                        side: const BorderSide(color: Color(0xFFCBD5E1)),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        foregroundColor: AppColors.navy,
-                      ),
-                      onPressed: () => _showPatientProfile(record),
-                      icon: const Icon(Icons.person_outline_rounded, size: 16),
-                      label: const Text(
-                        'View Record',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 9),
-                        backgroundColor: AppColors.primary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      onPressed: () => _showPrescriptionSheet(record),
-                      icon: const Icon(Icons.description_outlined, size: 16),
-                      label: const Text(
-                        'View / Rx',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+            ),
           ),
         );
       },

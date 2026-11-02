@@ -132,8 +132,8 @@ void main() {
       await tester.tap(find.text('Mark In Consultation'));
       await tester.pumpAndSettle();
 
-      // Open Patient Profile sheet
-      await tester.tap(find.text('Profile').first);
+      // Open Patient Profile sheet by tapping on the patient card
+      await tester.tap(find.text('Nasreen Akter'));
       await tester.pumpAndSettle();
       expect(find.text('Clinical Baseline & Vitals'), findsOneWidget);
       expect(find.text('Chief Complaint & Appointment Reason'), findsOneWidget);
