@@ -212,8 +212,8 @@ void main() {
 
       // Verify lands on Doctor Home screen with clinical focus
       expect(find.text('Clinical Practice & Consultations Hub'), findsOneWidget);
-      expect(find.text("Today's Patient Queue"), findsOneWidget);
-      expect(find.text('Clinical Practice Tools'), findsOneWidget);
+      expect(find.text("Today's Patient Queue"), findsNothing);
+      expect(find.text('Clinical Practice Tools'), findsNothing);
 
       // Verify no patient-facing doctor appointment booking widgets exist
       expect(find.text('Top Verified Doctors'), findsNothing);
@@ -234,6 +234,7 @@ void main() {
       // Verify DoctorDashboardScreen is opened
       expect(find.byType(DoctorDashboardScreen), findsOneWidget);
       expect(find.text('Doctor Dashboard'), findsOneWidget);
+      expect(find.text("Today's Patient Queue"), findsOneWidget);
       expect(find.byKey(const Key('doctor_dashboard_logout_button')), findsOneWidget);
 
       // Verify return to Doctor Home works via back button

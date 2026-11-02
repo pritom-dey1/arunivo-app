@@ -5,9 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../widgets/doctor_consultations_section.dart';
 import '../widgets/doctor_home_hero_section.dart';
-import '../widgets/doctor_practice_tools_section.dart';
 import '../widgets/home_blood_section.dart';
 import '../widgets/home_community_section.dart';
 import '../widgets/home_header.dart';
@@ -41,12 +39,6 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
   late final Animation<double> _heroFade;
   late final Animation<Offset> _heroSlide;
 
-  late final Animation<double> _queueFade;
-  late final Animation<Offset> _queueSlide;
-
-  late final Animation<double> _toolsFade;
-  late final Animation<Offset> _toolsSlide;
-
   late final Animation<double> _bloodFade;
   late final Animation<Offset> _bloodSlide;
 
@@ -72,30 +64,6 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
           CurvedAnimation(
             parent: _entranceController,
             curve: const Interval(0.0, 0.40, curve: Curves.easeOutCubic),
-          ),
-        );
-
-    _queueFade = CurvedAnimation(
-      parent: _entranceController,
-      curve: const Interval(0.20, 0.60, curve: Curves.easeOut),
-    );
-    _queueSlide =
-        Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero).animate(
-          CurvedAnimation(
-            parent: _entranceController,
-            curve: const Interval(0.20, 0.60, curve: Curves.easeOutCubic),
-          ),
-        );
-
-    _toolsFade = CurvedAnimation(
-      parent: _entranceController,
-      curve: const Interval(0.40, 0.75, curve: Curves.easeOut),
-    );
-    _toolsSlide =
-        Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero).animate(
-          CurvedAnimation(
-            parent: _entranceController,
-            curve: const Interval(0.40, 0.75, curve: Curves.easeOutCubic),
           ),
         );
 
@@ -240,28 +208,6 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
                               ),
                             );
                           },
-                        ),
-
-                        const SizedBox(height: AppSpacing.md),
-
-                        // Today's Patient Consultations Queue
-                        FadeTransition(
-                          opacity: _queueFade,
-                          child: SlideTransition(
-                            position: _queueSlide,
-                            child: const DoctorConsultationsSection(),
-                          ),
-                        ),
-
-                        const SizedBox(height: AppSpacing.md),
-
-                        // Clinical Practice Tools
-                        FadeTransition(
-                          opacity: _toolsFade,
-                          child: SlideTransition(
-                            position: _toolsSlide,
-                            child: const DoctorPracticeToolsSection(),
-                          ),
                         ),
 
                         const SizedBox(height: AppSpacing.md),

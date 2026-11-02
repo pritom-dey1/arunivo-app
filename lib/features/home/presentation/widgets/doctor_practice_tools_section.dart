@@ -7,7 +7,9 @@ import '../../../../shared/widgets/glass_card.dart';
 import '../../../dashboard/presentation/screens/doctor_dashboard_screen.dart';
 
 class DoctorPracticeToolsSection extends StatelessWidget {
-  const DoctorPracticeToolsSection({super.key});
+  final VoidCallback? onToolTap;
+
+  const DoctorPracticeToolsSection({super.key, this.onToolTap});
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +33,7 @@ class DoctorPracticeToolsSection extends StatelessWidget {
                 icon: Icons.description_outlined,
                 iconColor: AppColors.primary,
                 bgColor: AppColors.primaryContainer,
-                onTap: () => _navigateToDashboard(context),
+                onTap: onToolTap ?? () => _navigateToDashboard(context),
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
@@ -42,7 +44,7 @@ class DoctorPracticeToolsSection extends StatelessWidget {
                 icon: Icons.schedule_rounded,
                 iconColor: const Color(0xFF0D9488),
                 bgColor: const Color(0xFFCCFBF1),
-                onTap: () => _navigateToDashboard(context),
+                onTap: onToolTap ?? () => _navigateToDashboard(context),
               ),
             ),
           ],
@@ -57,7 +59,7 @@ class DoctorPracticeToolsSection extends StatelessWidget {
                 icon: Icons.folder_shared_outlined,
                 iconColor: const Color(0xFF6366F1),
                 bgColor: const Color(0xFFEEF2FF),
-                onTap: () => _navigateToDashboard(context),
+                onTap: onToolTap ?? () => _navigateToDashboard(context),
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
@@ -68,7 +70,7 @@ class DoctorPracticeToolsSection extends StatelessWidget {
                 icon: Icons.verified_user_outlined,
                 iconColor: const Color(0xFFF59E0B),
                 bgColor: const Color(0xFFFEF3C7),
-                onTap: () => _navigateToDashboard(context),
+                onTap: onToolTap ?? () => _navigateToDashboard(context),
               ),
             ),
           ],

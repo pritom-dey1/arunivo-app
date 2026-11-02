@@ -81,51 +81,57 @@ class DoctorHomeHeroSection extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.sm,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isApproved
-                            ? AppColors.secondary.withValues(alpha: 0.16)
-                            : const Color(0xFFF59E0B).withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.sm,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
                           color: isApproved
-                              ? AppColors.secondary.withValues(alpha: 0.4)
-                              : const Color(0xFFF59E0B).withValues(alpha: 0.4),
-                          width: 1,
+                              ? AppColors.secondary.withValues(alpha: 0.16)
+                              : const Color(0xFFF59E0B).withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: isApproved
+                                ? AppColors.secondary.withValues(alpha: 0.4)
+                                : const Color(0xFFF59E0B).withValues(alpha: 0.4),
+                            width: 1,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              isApproved
+                                  ? Icons.verified_rounded
+                                  : Icons.pending_actions_rounded,
+                              size: 13,
+                              color: isApproved
+                                  ? AppColors.secondary
+                                  : const Color(0xFFFBBF24),
+                            ),
+                            const SizedBox(width: 5),
+                            Flexible(
+                              child: Text(
+                                isApproved
+                                    ? 'BMDC Verified Practitioner'
+                                    : 'BMDC Verification In Review',
+                                style: AppTypography.labelSmall.copyWith(
+                                  color: isApproved
+                                      ? const Color(0xFF86EFAC)
+                                      : const Color(0xFFFDE68A),
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 11,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            isApproved
-                                ? Icons.verified_rounded
-                                : Icons.pending_actions_rounded,
-                            size: 13,
-                            color: isApproved
-                                ? AppColors.secondary
-                                : const Color(0xFFFBBF24),
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            isApproved
-                                ? 'BMDC Verified Practitioner'
-                                : 'BMDC Verification In Review',
-                            style: AppTypography.labelSmall.copyWith(
-                              color: isApproved
-                                  ? const Color(0xFF86EFAC)
-                                  : const Color(0xFFFDE68A),
-                              fontWeight: FontWeight.w700,
-                              fontSize: 11,
-                            ),
-                          ),
-                        ],
-                      ),
                     ),
+                    const SizedBox(width: AppSpacing.xs),
                     Container(
                       width: 36,
                       height: 36,

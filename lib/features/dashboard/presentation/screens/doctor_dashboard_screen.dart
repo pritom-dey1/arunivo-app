@@ -5,6 +5,8 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../auth/presentation/screens/auth_screen.dart';
+import '../../../home/presentation/widgets/doctor_consultations_section.dart';
+import '../../../home/presentation/widgets/doctor_practice_tools_section.dart';
 
 /// Doctor Dashboard Screen for verified/registered doctors on Arunivo.
 ///
@@ -245,35 +247,19 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
 
               const SizedBox(height: AppSpacing.xl),
 
-              Text(
-                'Clinical Management',
-                style: AppTypography.titleMedium.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.navy,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
+              DoctorConsultationsSection(onViewAll: () {}),
 
-              // Overview Cards
-              _buildFeatureCard(
-                icon: Icons.calendar_month_rounded,
-                title: 'Patient Appointments',
-                subtitle: 'Manage upcoming clinic and chamber schedules',
-                color: AppColors.primary,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              _buildFeatureCard(
-                icon: Icons.edit_note_rounded,
-                title: 'Prescriptions & Records',
-                subtitle: 'Generate and review digital clinical prescriptions',
-                color: const Color(0xFF0D9488),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              _buildFeatureCard(
-                icon: Icons.badge_outlined,
-                title: 'BMDC Credentials',
-                subtitle: 'Review document verification and license status',
-                color: const Color(0xFF8B5CF6),
+              const SizedBox(height: AppSpacing.xl),
+
+              DoctorPracticeToolsSection(
+                onToolTap: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('This clinical tool will be available soon.'),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                },
               ),
 
               const SizedBox(height: AppSpacing.xxl),
@@ -310,67 +296,4 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
       ),
     );
   }
-
-  Widget _buildFeatureCard({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required Color color,
-  }) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        border: Border.all(color: AppColors.borderLight),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.sm),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-            ),
-            child: Icon(icon, color: color, size: 24),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: AppTypography.bodyMedium.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.navy,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Icon(
-            Icons.chevron_right_rounded,
-            color: AppColors.textMuted,
-          ),
-        ],
-      ),
-    );
-  }
 }
-
