@@ -224,6 +224,12 @@ class AppointmentsStateController extends ChangeNotifier {
     }
   }
 
+  /// Records a newly issued digital prescription.
+  void addPrescription(PrescriptionModel prescription) {
+    _prescriptions.insert(0, prescription);
+    notifyListeners();
+  }
+
   /// Resets sample appointments for testing or state clearing.
   void resetSampleData() {
     _appointments.clear();

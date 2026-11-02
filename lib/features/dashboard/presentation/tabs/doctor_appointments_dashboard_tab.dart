@@ -3,6 +3,10 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../appointments/data/appointments_state_controller.dart';
+import '../../../auth/presentation/controllers/auth_controller.dart';
+import '../../../prescriptions/data/models/prescription_model.dart';
+import '../../../prescriptions/presentation/widgets/prescription_details_sheet.dart';
 
 /// Doctor Appointments Dashboard Tab
 ///
@@ -804,6 +808,76 @@ class _DoctorAppointmentsDashboardTabState
     );
   }
 
+  PrescriptionModel _createPrescriptionModel({
+    required Map<String, dynamic> data,
+    required String diagnosis,
+    required String advice,
+    required List<Map<String, String>> medicines,
+  }) {
+    final currentUser = AuthController.instance.currentUser;
+    final docName = (currentUser != null && currentUser.fullName.isNotEmpty)
+        ? (currentUser.fullName.startsWith('Dr.')
+            ? currentUser.fullName
+            : 'Dr. ${currentUser.fullName}')
+        : 'Dr. Priya Dey';
+    final docSpecialty = 'Cardiology & Internal Medicine';
+    const docBmdc = 'BMDC Reg #A-74291';
+
+    final detailsParts =
+        (data['patientDetails'] as String? ?? '30 yrs • Male').split('•');
+    final age = detailsParts.isNotEmpty ? detailsParts[0].trim() : '30 Yrs';
+    final gender =
+        detailsParts.length > 1 ? detailsParts[1].trim() : 'Patient';
+
+    return PrescriptionModel(
+      id: 'RX-ARN-${DateTime.now().millisecondsSinceEpoch}',
+      referenceNumber:
+          'RX-2026-${(1000 + DateTime.now().millisecond).toString()}',
+      appointmentId: data['id'] as String? ?? 'ARN-APT-2026-09',
+      doctorName: docName,
+      doctorSpecialty: docSpecialty,
+      doctorDesignation: 'Senior Consultant & Specialist',
+      doctorHospital: 'Dhaka Medical College Hospital',
+      doctorBmdc: docBmdc,
+      patientName: data['patientName'] as String? ?? 'Patient',
+      patientAge: age,
+      patientGender: gender,
+      patientSymptoms: data['chiefComplaint'] as String? ??
+          data['diagnosis'] as String? ??
+          'Reported symptoms reviewed during consultation',
+      patientVitals:
+          data['vitals'] as String? ?? 'BP: 120/80 mmHg • Pulse: 72 bpm',
+      appointmentDate: DateTime.now(),
+      prescriptionDate: DateTime.now(),
+      status: PrescriptionStatus.finalized,
+      clinicalImpression: diagnosis.trim().isNotEmpty
+          ? diagnosis.trim()
+          : (data['chiefComplaint'] as String? ??
+              'Clinical assessment and routine follow-up'),
+      medications: medicines.map((m) {
+        final name = m['name'] ?? 'Medication';
+        final form = name.startsWith('Tab.')
+            ? 'Tablet'
+            : (name.startsWith('Cap.') ? 'Capsule' : 'Syrup / Suspension');
+        return PrescriptionMedicationItem(
+          medicineName: name,
+          dosageForm: form,
+          instructions:
+              '${m['dosage'] ?? '1+0+1'} (${m['timing'] ?? 'After meals'})',
+          duration: m['duration'] ?? '7 Days',
+          note: m['timing'],
+        );
+      }).toList(),
+      clinicalAdvice: advice
+          .split('\n')
+          .map((line) => line.trim())
+          .where((line) => line.isNotEmpty)
+          .toList(),
+      followUpNote: 'Routine follow-up in 2 weeks or SOS if symptoms worsen.',
+      nextFollowUp: '2 Weeks (or SOS if condition worsens)',
+    );
+  }
+
   void _showPrescriptionSheet(Map<String, dynamic> data) {
     final diagnosisController = TextEditingController(
       text: data['chiefComplaint'] as String? ?? 'General Consultation',
@@ -1075,7 +1149,7 @@ class _DoctorAppointmentsDashboardTabState
                   ),
                 ),
 
-                // Pinned Issue Rx CTA
+                // Pinned Action CTAs: Preview Template & Issue
                 Container(
                   padding: const EdgeInsets.fromLTRB(
                     AppSpacing.xl,
@@ -1093,35 +1167,91 @@ class _DoctorAppointmentsDashboardTabState
                       ),
                     ],
                   ),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF10B981),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            side: const BorderSide(color: AppColors.primary),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          onPressed: () {
+                            final previewModel = _createPrescriptionModel(
+                              data: data,
+                              diagnosis: diagnosisController.text,
+                              advice: adviceController.text,
+                              medicines: medicines,
+                            );
+                            PrescriptionDetailsSheet.show(
+                              context,
+                              prescription: previewModel,
+                            );
+                          },
+                          icon: const Icon(Icons.preview_rounded, size: 18),
+                          label: const Text(
+                            'Preview Template',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ),
                       ),
-                      onPressed: () {
-                        Navigator.pop(rxSheetCtx);
-                        ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              'Prescription issued & instantly dispatched to ${data['patientName']}!',
-                            ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        flex: 2,
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(
                             backgroundColor: const Color(0xFF10B981),
-                            behavior: SnackBarBehavior.floating,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
                           ),
-                        );
-                      },
-                      icon: const Icon(Icons.send_rounded, size: 18),
-                      label: const Text(
-                        'Issue & Dispatch Prescription',
-                        style: TextStyle(fontWeight: FontWeight.w700),
+                          onPressed: () {
+                            final prescription = _createPrescriptionModel(
+                              data: data,
+                              diagnosis: diagnosisController.text,
+                              advice: adviceController.text,
+                              medicines: medicines,
+                            );
+                            // Add into global AppointmentsStateController for patient dashboard
+                            AppointmentsStateController()
+                                .addPrescription(prescription);
+
+                            // Update local status
+                            setState(() {
+                              data['status'] = 'Completed • Rx Issued';
+                              data['statusColor'] = const Color(0xFF10B981);
+                              data['statusBgColor'] = const Color(0xFFD1FAE5);
+                            });
+
+                            Navigator.pop(rxSheetCtx);
+                            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Prescription issued & instantly dispatched to ${data['patientName']}!',
+                                ),
+                                backgroundColor: const Color(0xFF10B981),
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.send_rounded, size: 18),
+                          label: const Text(
+                            'Issue & Dispatch Prescription',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
               ],
