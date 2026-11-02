@@ -159,3 +159,4 @@ class VerificationStepIndicator extends StatelessWidget {
     );
   }
 }
+

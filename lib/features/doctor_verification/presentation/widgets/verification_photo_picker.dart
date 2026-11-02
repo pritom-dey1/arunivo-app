@@ -351,3 +351,4 @@ class VerificationPhotoPicker extends StatelessWidget {
     );
   }
 }
+
