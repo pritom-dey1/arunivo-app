@@ -50,8 +50,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Clinical Practice Hours'), findsOneWidget);
 
-      expect(find.text('Clinical Practice Tools'), findsOneWidget);
-      expect(find.byKey(const Key('doctor_dashboard_logout_button')), findsOneWidget);
+      // Verify removed sections are NOT in Tab 0
+      expect(find.text('Clinical Practice Tools'), findsNothing);
+      expect(find.text('BMDC Verification In Review'), findsNothing);
     });
 
     testWidgets('2. Tab switching navigates to Appointment and Setting tabs smoothly', (
@@ -85,13 +86,13 @@ void main() {
       expect(find.text('Clinical Practice'), findsOneWidget);
       expect(find.text('Visiting Hours'), findsOneWidget);
       expect(find.text('Notifications & Alerts'), findsOneWidget);
-      expect(find.byKey(const Key('doctor_dashboard_setting_logout_button')), findsOneWidget);
+      expect(find.byKey(const Key('doctor_dashboard_logout_button')), findsOneWidget);
 
       // Tap Dashboard tab to return to Overview
       await tester.tap(find.text('Dashboard'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Clinical Practice Tools'), findsOneWidget);
+      expect(find.text('Weekly Patient Flow'), findsOneWidget);
     });
   });
 }

@@ -338,7 +338,7 @@ class _DoctorSettingsDashboardTabState
                 width: double.infinity,
                 height: 48,
                 child: OutlinedButton.icon(
-                  key: const Key('doctor_dashboard_setting_logout_button'),
+                  key: const Key('doctor_dashboard_logout_button'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.error,
                     side: const BorderSide(color: AppColors.error),

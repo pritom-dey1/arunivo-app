@@ -6,7 +6,6 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../auth/presentation/screens/auth_screen.dart';
 import '../../../home/presentation/widgets/doctor_consultations_section.dart';
-import '../../../home/presentation/widgets/doctor_practice_tools_section.dart';
 import '../tabs/doctor_appointments_dashboard_tab.dart';
 import '../tabs/doctor_settings_dashboard_tab.dart';
 import '../widgets/dashboard_bottom_nav_bar.dart';
@@ -34,7 +33,6 @@ class DoctorDashboardScreen extends StatefulWidget {
 
 class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
   late int _currentIndex;
-  bool _isLoggingOut = false;
 
   @override
   void initState() {
@@ -96,8 +94,6 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
 
     if (confirmed != true || !mounted) return;
 
-    setState(() => _isLoggingOut = true);
-
     try {
       await AuthController.instance.signOut();
     } finally {
@@ -117,11 +113,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
     }
   }
 
-  Widget _buildOverviewTab(
-    String doctorName,
-    String doctorEmail,
-    bool isApproved,
-  ) {
+  Widget _buildOverviewTab() {
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.lg,
@@ -135,173 +127,32 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Hero Profile & Status Card
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(AppSpacing.xl),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      AppColors.navy,
-                      Color(0xFF1E3A8A),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.navy.withValues(alpha: 0.25),
-                      blurRadius: 18,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
+              // Title Header
+              Text(
+                'Doctor Dashboard',
+                style: AppTypography.titleLarge.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.navy,
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 28,
-                          backgroundColor: Colors.white.withValues(alpha: 0.15),
-                          child: const Icon(
-                            Icons.medical_services_rounded,
-                            color: Colors.white,
-                            size: 28,
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Doctor Dashboard',
-                                style: AppTypography.labelSmall.copyWith(
-                                  color: Colors.white.withValues(alpha: 0.75),
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 11,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                doctorName,
-                                style: AppTypography.titleMedium.copyWith(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                doctorEmail,
-                                style: AppTypography.bodySmall.copyWith(
-                                  color: Colors.white.withValues(alpha: 0.8),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    // BMDC Status Badge
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
-                        vertical: AppSpacing.xs + 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isApproved
-                            ? AppColors.secondary.withValues(alpha: 0.2)
-                            : Colors.amber.withValues(alpha: 0.2),
-                        borderRadius:
-                            BorderRadius.circular(AppSpacing.radiusFull),
-                        border: Border.all(
-                          color: isApproved ? AppColors.secondary : Colors.amber,
-                          width: 1,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            isApproved
-                                ? Icons.verified_rounded
-                                : Icons.hourglass_top_rounded,
-                            size: 14,
-                            color: isApproved ? AppColors.secondary : Colors.amber,
-                          ),
-                          const SizedBox(width: AppSpacing.xs),
-                          Text(
-                            isApproved
-                                ? 'BMDC Verified Practitioner'
-                                : 'BMDC Verification In Review',
-                            style: AppTypography.labelSmall.copyWith(
-                              color: isApproved
-                                  ? AppColors.secondary
-                                  : Colors.amber,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Practice analytics, patient flow, and clinical queue',
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColors.textSecondary,
                 ),
               ),
 
-              const SizedBox(height: AppSpacing.lg),
+              const SizedBox(height: AppSpacing.md),
 
               // Practice Analytics & Trend Graph Card
               const DoctorPracticeAnalyticsCard(),
 
               const SizedBox(height: AppSpacing.xl),
 
-              // Practice Tools
-              DoctorPracticeToolsSection(
-                onToolTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('This clinical tool will be available soon.'),
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
-                },
-              ),
-
-              const SizedBox(height: AppSpacing.xl),
-
               // Consultations Queue
               DoctorConsultationsSection(
                 onViewAll: () => _onTabChanged(1), // Switch to Appointment tab
-              ),
-
-              const SizedBox(height: AppSpacing.xl),
-
-              // Overview Logout Action Button
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: FilledButton.icon(
-                  key: const Key('doctor_dashboard_logout_button'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.error,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                    ),
-                  ),
-                  onPressed: _isLoggingOut ? null : _handleLogout,
-                  icon: const Icon(Icons.logout_rounded, size: 20),
-                  label: Text(
-                    _isLoggingOut ? 'Logging out...' : 'Log out',
-                    style: AppTypography.labelLarge.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
               ),
 
               const SizedBox(height: AppSpacing.lg),
@@ -320,8 +171,6 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
             ? currentUser.fullName
             : 'Dr. ${currentUser.fullName}')
         : 'Dr. Tanvir Rahman';
-    final doctorEmail = currentUser?.email ?? 'doctor@arunivo.com';
-    final isApproved = currentUser?.isDoctorApproved ?? false;
 
     return PopScope(
       canPop: true,
@@ -342,7 +191,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
             index: _currentIndex,
             children: [
               // Tab 0: Dashboard (Overview)
-              _buildOverviewTab(doctorName, doctorEmail, isApproved),
+              _buildOverviewTab(),
 
               // Tab 1: Appointment
               DoctorAppointmentsDashboardTab(

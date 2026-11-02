@@ -283,7 +283,6 @@ void main() {
       // Verify DoctorDashboardScreen is opened
       expect(find.byType(DoctorDashboardScreen), findsOneWidget);
       expect(find.text('Doctor Dashboard'), findsOneWidget);
-      expect(find.byKey(const Key('doctor_dashboard_logout_button')), findsOneWidget);
 
       // Verify return to Doctor Home works via back button
       final backBtn = find.byKey(const Key('doctor_dashboard_back_button'));
@@ -313,7 +312,11 @@ void main() {
       // Verify doctor dashboard renders
       expect(find.text('Doctor Dashboard'), findsOneWidget);
 
-      // Tap logout button
+      // Navigate to Setting tab
+      await tester.tap(find.text('Setting'));
+      await tester.pumpAndSettle();
+
+      // Tap logout button in Setting tab
       final logoutBtn = find.byKey(const Key('doctor_dashboard_logout_button'));
       await tester.ensureVisible(logoutBtn);
       await tester.tap(logoutBtn);
