@@ -1149,13 +1149,13 @@ class _DoctorAppointmentsDashboardTabState
                   ),
                 ),
 
-                // Pinned Action CTAs: Preview Template & Issue
+                // Pinned Action CTAs: Preview Prescription & Send
                 Container(
                   padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.xl,
+                    AppSpacing.md,
                     AppSpacing.sm,
-                    AppSpacing.xl,
-                    AppSpacing.lg,
+                    AppSpacing.md,
+                    AppSpacing.md,
                   ),
                   decoration: BoxDecoration(
                     color: Colors.white,
@@ -1172,7 +1172,10 @@ class _DoctorAppointmentsDashboardTabState
                       Expanded(
                         child: OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 13,
+                              horizontal: 8,
+                            ),
                             side: const BorderSide(color: AppColors.primary),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14),
@@ -1192,7 +1195,9 @@ class _DoctorAppointmentsDashboardTabState
                           },
                           icon: const Icon(Icons.preview_rounded, size: 18),
                           label: const Text(
-                            'Preview Template',
+                            'Preview Prescription',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
@@ -1202,11 +1207,13 @@ class _DoctorAppointmentsDashboardTabState
                       ),
                       const SizedBox(width: AppSpacing.sm),
                       Expanded(
-                        flex: 2,
                         child: FilledButton.icon(
                           style: FilledButton.styleFrom(
                             backgroundColor: const Color(0xFF10B981),
-                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 13,
+                              horizontal: 8,
+                            ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14),
                             ),
@@ -1243,7 +1250,9 @@ class _DoctorAppointmentsDashboardTabState
                           },
                           icon: const Icon(Icons.send_rounded, size: 18),
                           label: const Text(
-                            'Issue & Dispatch Prescription',
+                            'Send Prescription',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,

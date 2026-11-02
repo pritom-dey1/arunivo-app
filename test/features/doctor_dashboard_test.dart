@@ -154,8 +154,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Tab. Paracetamol 500mg'), findsOneWidget);
 
+      // Verify Preview Prescription and Send Prescription CTAs
+      expect(find.text('Preview Prescription'), findsOneWidget);
+      expect(find.text('Send Prescription'), findsOneWidget);
+
       // Issue prescription
-      await tester.tap(find.text('Issue & Dispatch Prescription'));
+      await tester.tap(find.text('Send Prescription'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Prescription issued & instantly dispatched'), findsOneWidget);
     });
