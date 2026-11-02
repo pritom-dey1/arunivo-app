@@ -18,6 +18,9 @@ class PatientDashboardHeader extends StatelessWidget
   final String greeting;
   final String? avatarPath;
   final bool hasAvatar;
+  final Key? backButtonKey;
+  final bool showBackArrow;
+  final Widget? trailing;
 
   const PatientDashboardHeader({
     super.key,
@@ -27,6 +30,9 @@ class PatientDashboardHeader extends StatelessWidget
     this.greeting = 'Good Morning,',
     this.avatarPath = 'assets/images/patient_avatar.jpg',
     this.hasAvatar = true,
+    this.backButtonKey,
+    this.showBackArrow = false,
+    this.trailing,
   });
 
   @override
@@ -47,16 +53,28 @@ class PatientDashboardHeader extends StatelessWidget
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // Left: Avatar + Greeting & Name
+            // Left: Back button (if enabled) + Avatar + Greeting & Name
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (showBackArrow) ...[
+                  IconButton(
+                    key: backButtonKey,
+                    icon: const Icon(Icons.arrow_back_rounded, color: AppColors.navy, size: 22),
+                    tooltip: 'Return to Home',
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                    onPressed: onBackToHome,
+                  ),
+                  const SizedBox(width: 4),
+                ],
                 Semantics(
                   label: 'Return to Arunivo Home',
                   button: true,
                   child: Tooltip(
                     message: 'Back to Home',
                     child: GestureDetector(
+                      key: (!showBackArrow && backButtonKey != null) ? backButtonKey : null,
                       onTap: onBackToHome,
                       child: Container(
                         width: 44,
@@ -144,9 +162,12 @@ class PatientDashboardHeader extends StatelessWidget
               ],
             ),
 
-            // Right: Notification Bell Button
-            Semantics(
-              label: 'Notifications',
+            // Right: Trailing or Notification Bell Button
+            if (trailing != null)
+              trailing!
+            else
+              Semantics(
+                label: 'Notifications',
               button: true,
               child: Material(
                 color: Colors.transparent,

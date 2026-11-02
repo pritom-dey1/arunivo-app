@@ -7,23 +7,44 @@ import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../auth/presentation/screens/auth_screen.dart';
 import '../../../home/presentation/widgets/doctor_consultations_section.dart';
 import '../../../home/presentation/widgets/doctor_practice_tools_section.dart';
+import '../tabs/doctor_appointments_dashboard_tab.dart';
+import '../tabs/doctor_settings_dashboard_tab.dart';
+import '../widgets/dashboard_bottom_nav_bar.dart';
+import '../widgets/patient_dashboard_header.dart';
 
 /// Doctor Dashboard Screen for verified/registered doctors on Arunivo.
 ///
 /// Features:
-/// - Prominent "Doctor Dashboard" title and doctor credential status badge.
-/// - Doctor profile greeting and BMDC verification status indicators.
-/// - Overview cards for upcoming doctor capabilities (Appointments, Consultations, Prescriptions).
-/// - Secure "Log Out" action that revokes the session and returns to [AuthScreen].
+/// - Clean, patient-dashboard styled transparent header with doctor name and greeting.
+/// - 3-destination contextual floating bottom navigation bar:
+///   1. Dashboard (Practice Overview, tools, queue, and quick actions)
+///   2. Appointment (Full patient appointments list, filterable by status)
+///   3. Setting (Doctor preferences, visiting hours, notifications, and security)
+/// - Back navigation smoothly returns to Doctor Home Screen.
+/// - Logout confirmation dialog revokes session and navigates to [AuthScreen].
 class DoctorDashboardScreen extends StatefulWidget {
-  const DoctorDashboardScreen({super.key});
+  final int initialTab;
+
+  const DoctorDashboardScreen({super.key, this.initialTab = 0});
 
   @override
   State<DoctorDashboardScreen> createState() => _DoctorDashboardScreenState();
 }
 
 class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
+  late int _currentIndex;
   bool _isLoggingOut = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentIndex = widget.initialTab;
+  }
+
+  void _onTabChanged(int index) {
+    if (index == _currentIndex) return;
+    setState(() => _currentIndex = index);
+  }
 
   Future<void> _handleLogout() async {
     final confirmed = await showDialog<bool>(
@@ -95,49 +116,21 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final currentUser = AuthController.instance.currentUser;
-    final doctorName = currentUser?.fullName.isNotEmpty == true
-        ? (currentUser!.fullName.startsWith('Dr.')
-            ? currentUser.fullName
-            : 'Dr. ${currentUser.fullName}')
-        : 'Dr. Practitioner';
-    final doctorEmail = currentUser?.email ?? 'doctor@arunivo.com';
-    final isApproved = currentUser?.isDoctorApproved ?? false;
-
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text(
-          'Doctor Dashboard',
-          style: AppTypography.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppColors.navy,
-          ),
-        ),
-        backgroundColor: Colors.white,
-        elevation: 0,
-        scrolledUnderElevation: 1,
-        centerTitle: false,
-        leading: IconButton(
-          key: const Key('doctor_dashboard_back_button'),
-          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.navy),
-          tooltip: 'Return to Home',
-          onPressed: () => Navigator.of(context).maybePop(),
-        ),
-        actions: [
-          IconButton(
-            key: const Key('doctor_dashboard_header_logout_button'),
-            icon: const Icon(Icons.logout_rounded, color: AppColors.error),
-            tooltip: 'Log out',
-            onPressed: _isLoggingOut ? null : _handleLogout,
-          ),
-        ],
+  Widget _buildOverviewTab(
+    String doctorName,
+    String doctorEmail,
+    bool isApproved,
+  ) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.lg,
+        100, // padding for floating bottom bar
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -146,12 +139,12 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(AppSpacing.xl),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
+                  gradient: const LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
                       AppColors.navy,
-                      const Color(0xFF1E3A8A),
+                      Color(0xFF1E3A8A),
                     ],
                   ),
                   borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
@@ -212,7 +205,8 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                         color: isApproved
                             ? AppColors.secondary.withValues(alpha: 0.2)
                             : Colors.amber.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
+                        borderRadius:
+                            BorderRadius.circular(AppSpacing.radiusFull),
                         border: Border.all(
                           color: isApproved ? AppColors.secondary : Colors.amber,
                           width: 1,
@@ -234,7 +228,9 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                                 ? 'BMDC Verified Practitioner'
                                 : 'BMDC Verification In Review',
                             style: AppTypography.labelSmall.copyWith(
-                              color: isApproved ? AppColors.secondary : Colors.amber,
+                              color: isApproved
+                                  ? AppColors.secondary
+                                  : Colors.amber,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -247,10 +243,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
 
               const SizedBox(height: AppSpacing.xl),
 
-              DoctorConsultationsSection(onViewAll: () {}),
-
-              const SizedBox(height: AppSpacing.xl),
-
+              // Practice Tools
               DoctorPracticeToolsSection(
                 onToolTap: () {
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -262,9 +255,16 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                 },
               ),
 
-              const SizedBox(height: AppSpacing.xxl),
+              const SizedBox(height: AppSpacing.xl),
 
-              // Bottom Log Out Button
+              // Consultations Queue
+              DoctorConsultationsSection(
+                onViewAll: () => _onTabChanged(1), // Switch to Appointment tab
+              ),
+
+              const SizedBox(height: AppSpacing.xl),
+
+              // Overview Logout Action Button
               SizedBox(
                 width: double.infinity,
                 height: 48,
@@ -292,6 +292,66 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
               const SizedBox(height: AppSpacing.lg),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final currentUser = AuthController.instance.currentUser;
+    final doctorName = currentUser?.fullName.isNotEmpty == true
+        ? (currentUser!.fullName.startsWith('Dr.')
+            ? currentUser.fullName
+            : 'Dr. ${currentUser.fullName}')
+        : 'Dr. Tanvir Rahman';
+    final doctorEmail = currentUser?.email ?? 'doctor@arunivo.com';
+    final isApproved = currentUser?.isDoctorApproved ?? false;
+
+    return PopScope(
+      canPop: true,
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        extendBody: true,
+        appBar: PatientDashboardHeader(
+          onBackToHome: () => Navigator.of(context).maybePop(),
+          patientName: doctorName,
+          greeting: 'Doctor Dashboard',
+          avatarPath: 'assets/images/doctor_tanvir.jpg',
+          hasAvatar: true,
+          showBackArrow: true,
+          backButtonKey: const Key('doctor_dashboard_back_button'),
+          trailing: IconButton(
+            key: const Key('doctor_dashboard_header_logout_button'),
+            icon: const Icon(Icons.logout_rounded, color: AppColors.error),
+            tooltip: 'Log out',
+            onPressed: _isLoggingOut ? null : _handleLogout,
+          ),
+        ),
+        body: SafeArea(
+          bottom: false,
+          child: IndexedStack(
+            index: _currentIndex,
+            children: [
+              // Tab 0: Dashboard (Overview)
+              _buildOverviewTab(doctorName, doctorEmail, isApproved),
+
+              // Tab 1: Appointment
+              DoctorAppointmentsDashboardTab(
+                onScheduleChamber: () {},
+              ),
+
+              // Tab 2: Setting
+              DoctorSettingsDashboardTab(
+                onLogout: _handleLogout,
+              ),
+            ],
+          ),
+        ),
+        bottomNavigationBar: DashboardBottomNavBar(
+          currentIndex: _currentIndex,
+          onTap: _onTabChanged,
+          items: DashboardBottomNavBar.doctorDestinations,
         ),
       ),
     );

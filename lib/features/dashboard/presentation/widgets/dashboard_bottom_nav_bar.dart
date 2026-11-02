@@ -35,11 +35,13 @@ class DashboardNavItem {
 class DashboardBottomNavBar extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
+  final List<DashboardNavItem>? items;
 
   const DashboardBottomNavBar({
     super.key,
     required this.currentIndex,
     required this.onTap,
+    this.items,
   });
 
   static const List<DashboardNavItem> destinations = [
@@ -70,6 +72,30 @@ class DashboardBottomNavBar extends StatelessWidget {
       label: 'Setting',
       semanticLabel: 'Setting tab, account preferences and notifications',
       tooltip: 'Settings & preferences',
+    ),
+  ];
+
+  static const List<DashboardNavItem> doctorDestinations = [
+    DashboardNavItem(
+      icon: Icons.dashboard_outlined,
+      activeIcon: Icons.dashboard_rounded,
+      label: 'Dashboard',
+      semanticLabel: 'Dashboard tab, doctor practice overview',
+      tooltip: 'Doctor Dashboard',
+    ),
+    DashboardNavItem(
+      icon: Icons.calendar_today_outlined,
+      activeIcon: Icons.calendar_today_rounded,
+      label: 'Appointment',
+      semanticLabel: 'Appointment tab, patient appointments and schedule',
+      tooltip: 'Appointments',
+    ),
+    DashboardNavItem(
+      icon: Icons.settings_outlined,
+      activeIcon: Icons.settings_rounded,
+      label: 'Setting',
+      semanticLabel: 'Setting tab, account preferences and clinical settings',
+      tooltip: 'Settings',
     ),
   ];
 
@@ -142,8 +168,9 @@ class DashboardBottomNavBar extends StatelessWidget {
                     Positioned.fill(
                       child: LayoutBuilder(
                         builder: (context, constraints) {
+                          final navItems = items ?? destinations;
                           final tabWidth =
-                              constraints.maxWidth / destinations.length;
+                              constraints.maxWidth / navItems.length;
                           const buttonSize = 46.0;
                           final indicatorLeft =
                               (currentIndex * tabWidth) +
@@ -206,7 +233,7 @@ class DashboardBottomNavBar extends StatelessWidget {
                                             child: child,
                                           ),
                                       child: Icon(
-                                        destinations[currentIndex].activeIcon,
+                                        navItems[currentIndex.clamp(0, navItems.length - 1)].activeIcon,
                                         key: ValueKey<int>(currentIndex),
                                         size: 22,
                                         color: Colors.white,
@@ -219,10 +246,10 @@ class DashboardBottomNavBar extends StatelessWidget {
                               // Destination Items Row (interactive touch targets & labels)
                               Row(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: List.generate(destinations.length, (
+                                children: List.generate(navItems.length, (
                                   i,
                                 ) {
-                                  final item = destinations[i];
+                                  final item = navItems[i];
                                   final isSelected = i == currentIndex;
 
                                   return Expanded(
