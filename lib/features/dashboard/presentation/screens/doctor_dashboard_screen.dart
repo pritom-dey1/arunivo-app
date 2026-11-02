@@ -176,6 +176,15 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
+                                'Doctor Dashboard',
+                                style: AppTypography.labelSmall.copyWith(
+                                  color: Colors.white.withValues(alpha: 0.75),
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 11,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
                                 doctorName,
                                 style: AppTypography.titleMedium.copyWith(
                                   color: Colors.white,
@@ -316,17 +325,10 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
         appBar: PatientDashboardHeader(
           onBackToHome: () => Navigator.of(context).maybePop(),
           patientName: doctorName,
-          greeting: 'Doctor Dashboard',
+          greeting: 'Good Morning,',
           avatarPath: 'assets/images/doctor_tanvir.jpg',
           hasAvatar: true,
-          showBackArrow: true,
           backButtonKey: const Key('doctor_dashboard_back_button'),
-          trailing: IconButton(
-            key: const Key('doctor_dashboard_header_logout_button'),
-            icon: const Icon(Icons.logout_rounded, color: AppColors.error),
-            tooltip: 'Log out',
-            onPressed: _isLoggingOut ? null : _handleLogout,
-          ),
         ),
         body: SafeArea(
           bottom: false,

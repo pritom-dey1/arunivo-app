@@ -23,8 +23,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Verify Header
+      // Verify Header matches Patient Dashboard header layout
       expect(find.byType(PatientDashboardHeader), findsOneWidget);
+      expect(find.text('Good Morning,'), findsOneWidget);
       expect(find.text('Doctor Dashboard'), findsOneWidget);
       expect(find.byKey(const Key('doctor_dashboard_back_button')), findsOneWidget);
 
@@ -82,3 +83,4 @@ void main() {
     });
   });
 }
+
