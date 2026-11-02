@@ -32,6 +32,8 @@ class _CreateCommunityPostSheetState extends State<CreateCommunityPostSheet> {
 
   CommunityTopic _selectedTopic = CommunityTopic.everydayWellness;
   String? _selectedImage = 'assets/images/post_hydration.jpg';
+  String? _attachedFileName;
+  String? _attachedFileSize;
   bool _isSubmitting = false;
 
   final List<Map<String, String>> _availableImages = [
@@ -107,6 +109,11 @@ class _CreateCommunityPostSheetState extends State<CreateCommunityPostSheet> {
           heading: "Doctor's Clinical Insight",
           body: content,
         ),
+        if (_attachedFileName != null)
+          ArticleSectionModel(
+            heading: "Attached Clinical Document",
+            body: "📄 $_attachedFileName (${_attachedFileSize ?? 'Document'})",
+          ),
       ],
       takeaway: takeaway.isNotEmpty
           ? takeaway
@@ -136,6 +143,151 @@ class _CreateCommunityPostSheetState extends State<CreateCommunityPostSheet> {
         ),
         backgroundColor: AppColors.navy,
         behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  void _selectDocumentFile() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => Container(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppSpacing.radiusXl),
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Attach Medical Document',
+                    style: AppTypography.titleMedium.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.navy,
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.pop(sheetContext),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Select a medical case summary, guideline, or test reference:',
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _buildFileOption(
+                name: 'Clinical_Case_Study_2026.pdf',
+                details: '1.4 MB • Medical Case File',
+                icon: Icons.picture_as_pdf_rounded,
+                color: Colors.redAccent,
+                onTap: () {
+                  setState(() {
+                    _attachedFileName = 'Clinical_Case_Study_2026.pdf';
+                    _attachedFileSize = '1.4 MB';
+                  });
+                  Navigator.pop(sheetContext);
+                },
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              _buildFileOption(
+                name: 'Patient_Health_Guideline.pdf',
+                details: '850 KB • Clinical Advisory',
+                icon: Icons.picture_as_pdf_rounded,
+                color: Colors.redAccent,
+                onTap: () {
+                  setState(() {
+                    _attachedFileName = 'Patient_Health_Guideline.pdf';
+                    _attachedFileSize = '850 KB';
+                  });
+                  Navigator.pop(sheetContext);
+                },
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              _buildFileOption(
+                name: 'Prescription_Template_General.docx',
+                details: '320 KB • Word Document',
+                icon: Icons.description_rounded,
+                color: Colors.blueAccent,
+                onTap: () {
+                  setState(() {
+                    _attachedFileName = 'Prescription_Template_General.docx';
+                    _attachedFileSize = '320 KB';
+                  });
+                  Navigator.pop(sheetContext);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFileOption({
+    required String name,
+    required String details,
+    required IconData icon,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.borderLight),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(icon, color: color, size: 22),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    style: AppTypography.titleSmall.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.navy,
+                      fontSize: 13,
+                    ),
+                  ),
+                  Text(
+                    details,
+                    style: AppTypography.labelSmall.copyWith(
+                      color: AppColors.textSecondary,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+          ],
+        ),
       ),
     );
   }
@@ -475,6 +627,109 @@ class _CreateCommunityPostSheetState extends State<CreateCommunityPostSheet> {
                         }).toList(),
                       ),
                     ),
+
+                    const SizedBox(height: AppSpacing.lg),
+
+                    // Document / File Attachment Section
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.attach_file_rounded, color: Color(0xFF6366F1), size: 20),
+                            const SizedBox(width: 6),
+                            Text(
+                              'Attach Document / File:',
+                              style: AppTypography.labelMedium.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.navy,
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (_attachedFileName != null)
+                          TextButton(
+                            onPressed: () => setState(() {
+                              _attachedFileName = null;
+                              _attachedFileSize = null;
+                            }),
+                            child: const Text('Remove File', style: TextStyle(color: AppColors.error, fontSize: 12)),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    if (_attachedFileName == null)
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          key: const Key('create_post_select_file_button'),
+                          onPressed: _selectDocumentFile,
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                            side: const BorderSide(color: AppColors.borderLight),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          icon: const Icon(Icons.upload_file_rounded, color: Color(0xFF6366F1), size: 20),
+                          label: const Text(
+                            'Browse File (PDF, DOCX, Medical Report)',
+                            style: TextStyle(color: AppColors.navy, fontSize: 13, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      )
+                    else
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEEF2FF),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFC7D2FE)),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Icon(Icons.picture_as_pdf_rounded, color: Colors.redAccent, size: 22),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    _attachedFileName!,
+                                    style: AppTypography.bodySmall.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.navy,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  Text(
+                                    _attachedFileSize ?? 'Attached file',
+                                    style: AppTypography.labelSmall.copyWith(
+                                      color: AppColors.textSecondary,
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.close_rounded, size: 18, color: AppColors.textMuted),
+                              onPressed: () => setState(() {
+                                _attachedFileName = null;
+                                _attachedFileSize = null;
+                              }),
+                            ),
+                          ],
+                        ),
+                      ),
                   ],
                 ),
               ),

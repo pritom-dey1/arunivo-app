@@ -5,7 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
-import '../../../community/presentation/widgets/create_community_post_sheet.dart';
+import '../../../dashboard/presentation/screens/doctor_dashboard_screen.dart';
 
 /// Clean, elegant Hero section tailored for verified doctors on Arunivo.
 ///
@@ -153,7 +153,7 @@ class DoctorHomeHeroSection extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Share medical insights, preventative guidance, and health updates with the Arunivo patient community.',
+                  'Manage consultations, patient medical records, and share verified guidance with the community.',
                   style: AppTypography.bodySmall.copyWith(
                     color: Colors.white.withValues(alpha: 0.82),
                     height: 1.45,
@@ -162,26 +162,32 @@ class DoctorHomeHeroSection extends StatelessWidget {
 
                 const SizedBox(height: AppSpacing.lg),
 
-                // Action button: Write Post
+                // Action button: Enter Online Chamber
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton.icon(
-                    key: const Key('doctor_hero_create_post_button'),
-                    onPressed: () => CreateCommunityPostSheet.show(context),
+                    key: const Key('doctor_hero_chamber_button'),
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (context) => const DoctorDashboardScreen(),
+                        ),
+                      );
+                    },
                     style: FilledButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      padding: const EdgeInsets.symmetric(vertical: 13),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
                     icon: const Icon(
-                      Icons.edit_note_rounded,
+                      Icons.meeting_room_outlined,
                       size: 20,
                     ),
                     label: const Text(
-                      'Write a Community Post',
+                      'Enter Online Chamber',
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 14,

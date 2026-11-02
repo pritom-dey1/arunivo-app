@@ -227,13 +227,29 @@ void main() {
       expect(find.text('Emergency Blood Network'), findsNothing);
       expect(find.text('Blood Support'), findsNothing);
 
-      // Test Facebook-style community post creation modal
+      // Verify Doctor Hero section has Enter Online Chamber action
+      expect(find.byKey(const Key('doctor_hero_chamber_button')), findsOneWidget);
+      expect(find.text('Enter Online Chamber'), findsOneWidget);
+
+      // Test Facebook-style community post creation modal with file attachment
       await tester.tap(find.byKey(const Key('doctor_create_post_trigger_button')));
       await tester.pumpAndSettle();
 
       expect(find.text('Create Community Post'), findsOneWidget);
       expect(find.byKey(const Key('create_post_title_input')), findsOneWidget);
       expect(find.byKey(const Key('create_post_content_input')), findsOneWidget);
+      expect(find.byKey(const Key('create_post_select_file_button')), findsOneWidget);
+
+      // Attach document file
+      await tester.ensureVisible(find.byKey(const Key('create_post_select_file_button')));
+      await tester.tap(find.byKey(const Key('create_post_select_file_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Attach Medical Document'), findsOneWidget);
+      await tester.tap(find.text('Clinical_Case_Study_2026.pdf'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Clinical_Case_Study_2026.pdf'), findsOneWidget);
 
       // Enter title and content and publish
       await tester.enterText(
