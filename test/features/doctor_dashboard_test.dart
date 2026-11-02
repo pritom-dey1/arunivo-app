@@ -94,6 +94,152 @@ void main() {
 
       expect(find.text('Weekly Patient Flow'), findsOneWidget);
     });
+
+    testWidgets('3. Appointment Tab: Upcoming appointments, Join session, Prescribe Rx, and Patient profile', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const DoctorDashboardScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Open Appointment Tab
+      await tester.tap(find.text('Appointment'));
+      await tester.pumpAndSettle();
+
+      // Verify sub-tabs: Upcoming, Pending, History
+      expect(find.text('Upcoming'), findsOneWidget);
+      expect(find.text('Pending'), findsOneWidget);
+      expect(find.text('History'), findsOneWidget);
+
+      // Verify Upcoming appointments
+      expect(find.text('Nasreen Akter'), findsOneWidget);
+      expect(find.text('Waiting in Chamber'), findsOneWidget);
+
+      // Test Join Session / Call Chamber
+      await tester.tap(find.text('Call Chamber').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Call into Chamber'), findsOneWidget);
+      expect(find.text('Mark In Consultation'), findsOneWidget);
+      await tester.tap(find.text('Mark In Consultation'));
+      await tester.pumpAndSettle();
+
+      // Open Patient Profile sheet
+      await tester.tap(find.text('Profile').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Clinical Baseline & Vitals'), findsOneWidget);
+      expect(find.text('Chief Complaint & Appointment Reason'), findsOneWidget);
+      expect(find.text('Clinical History & Past Consultations'), findsOneWidget);
+
+      // Close sheet by tapping outside or dragging, or tap Prescribe Rx from inside profile
+      await tester.tap(find.text('Prescribe Rx'));
+      await tester.pumpAndSettle();
+
+      // Verify Prescription Sheet
+      expect(find.text('Digital Prescription (Rx)'), findsOneWidget);
+      expect(find.text('Clinical Diagnosis / Impression'), findsOneWidget);
+      expect(find.text('Tab. Telmisartan 40mg'), findsOneWidget);
+      expect(find.text('Add Drug'), findsOneWidget);
+
+      // Add a drug
+      await tester.tap(find.text('Add Drug'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tab. Paracetamol 500mg'), findsOneWidget);
+
+      // Issue prescription
+      await tester.tap(find.text('Issue & Dispatch Prescription'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Prescription issued & instantly dispatched'), findsOneWidget);
+    });
+
+    testWidgets('4. Appointment Tab: Pending requests review and one-tap approval workflow', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const DoctorDashboardScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Open Appointment Tab
+      await tester.tap(find.text('Appointment'));
+      await tester.pumpAndSettle();
+
+      // Switch to Pending Requests tab
+      await tester.tap(find.text('Pending'));
+      await tester.pumpAndSettle();
+
+      // Verify pending patients
+      expect(find.text('Anisur Rahman'), findsOneWidget);
+      expect(find.text('Approval Needed'), findsWidgets);
+      expect(find.text('Approve Patient'), findsWidgets);
+
+      // Tap Approve Patient for Anisur Rahman
+      await tester.tap(find.text('Approve Patient').first);
+      await tester.pumpAndSettle();
+
+      // Verify snackbar
+      expect(find.textContaining('Appointment approved for Anisur Rahman'), findsOneWidget);
+
+      // Anisur Rahman is now removed from Pending
+      expect(find.text('Anisur Rahman'), findsNothing);
+
+      // Switch back to Upcoming tab to verify Anisur Rahman is in Upcoming
+      await tester.tap(find.text('Upcoming'));
+      await tester.pumpAndSettle();
+      expect(find.text('Anisur Rahman'), findsOneWidget);
+    });
+
+    testWidgets('5. Appointment Tab: Patient History shows past consultations and diagnosis', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const DoctorDashboardScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Open Appointment Tab
+      await tester.tap(find.text('Appointment'));
+      await tester.pumpAndSettle();
+
+      // Switch to History sub-tab
+      await tester.tap(find.text('History'));
+      await tester.pumpAndSettle();
+
+      // Verify past records
+      expect(find.text('Fahim Chowdhury'), findsOneWidget);
+      expect(find.textContaining('Seasonal Allergic Rhinitis'), findsOneWidget);
+      expect(find.text('Completed • Rx Issued'), findsWidgets);
+
+      // Tap View / Rx
+      await tester.tap(find.text('View / Rx').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Digital Prescription (Rx)'), findsOneWidget);
+      expect(find.text('Patient: Fahim Chowdhury'), findsOneWidget);
+    });
   });
 }
 
