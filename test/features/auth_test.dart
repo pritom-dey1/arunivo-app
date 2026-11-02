@@ -210,8 +210,20 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();
 
-      // Verify lands on shared Home screen
-      expect(find.text('Care starts with a connection.'), findsOneWidget);
+      // Verify lands on Doctor Home screen with clinical focus
+      expect(find.text('Clinical Practice & Consultations Hub'), findsOneWidget);
+      expect(find.text("Today's Patient Queue"), findsOneWidget);
+      expect(find.text('Clinical Practice Tools'), findsOneWidget);
+
+      // Verify no patient-facing doctor appointment booking widgets exist
+      expect(find.text('Top Verified Doctors'), findsNothing);
+      expect(find.text('Specialties'), findsNothing);
+
+      // Verify bottom navigation omits the 'Doctors' tab for doctors
+      expect(find.text('Home'), findsOneWidget);
+      expect(find.text('Doctors'), findsNothing);
+      expect(find.text('Blood'), findsWidgets);
+      expect(find.text('Community'), findsWidgets);
 
       // Tap profile avatar in top header
       final avatarBtn = find.byKey(const Key('home_profile_avatar'));
@@ -224,13 +236,13 @@ void main() {
       expect(find.text('Doctor Dashboard'), findsOneWidget);
       expect(find.byKey(const Key('doctor_dashboard_logout_button')), findsOneWidget);
 
-      // Verify return to Home works via back button
+      // Verify return to Doctor Home works via back button
       final backBtn = find.byKey(const Key('doctor_dashboard_back_button'));
       await tester.tap(backBtn);
       await tester.pumpAndSettle();
 
       expect(find.byType(DoctorDashboardScreen), findsNothing);
-      expect(find.text('Care starts with a connection.'), findsOneWidget);
+      expect(find.text('Clinical Practice & Consultations Hub'), findsOneWidget);
     });
 
     testWidgets('10. Doctor Dashboard logout button confirms and returns to AuthScreen', (
