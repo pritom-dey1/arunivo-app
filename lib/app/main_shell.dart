@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/theme/app_colors.dart';
 import '../features/auth/presentation/controllers/auth_controller.dart';
 import '../features/blood_requests/presentation/screens/blood_support_placeholder_screen.dart';
 import '../features/community/presentation/screens/community_feed_screen.dart';
@@ -8,19 +9,18 @@ import '../features/home/presentation/screens/doctor_home_screen.dart';
 import '../features/home/presentation/screens/patient_home_screen.dart';
 import 'widgets/arunivo_bottom_nav_bar.dart';
 
-/// Main navigation shell hosting role-adapted bottom navigation destinations:
+/// Main navigation shell hosting role-adapted view architecture:
 ///
 /// For Patients:
-/// 1. Home (Patient discovery & health hub)
-/// 2. Doctors (Verified doctor directory & booking)
-/// 3. Blood (Voluntary blood donor support)
-/// 4. Community (Health feed & editorial guidance)
+/// - Full 4-destination bottom navigation bar:
+///   1. Home (Patient discovery & health hub)
+///   2. Doctors (Verified doctor directory & booking)
+///   3. Blood (Voluntary blood donor support)
+///   4. Community (Health feed & editorial guidance)
 ///
 /// For Doctors:
-/// 1. Home (Clinical practice hub, consultations queue & tools)
-/// 2. Blood (Emergency blood network coordination)
-/// 3. Community (Medical editorial & community knowledge)
-/// (Doctor discovery tab is omitted as doctors do not book doctor appointments)
+/// - Single-screen feed architecture (no bottom navigation bar, no blood view):
+///   - Doctor Home (Facebook-style clinical advice feed, doctor greeting & post composer).
 class MainShell extends StatefulWidget {
   final int initialIndex;
 
@@ -56,69 +56,47 @@ class _MainShellState extends State<MainShell> {
       builder: (context, _) {
         final isDoctor = AuthController.instance.currentUser?.isDoctor == true;
 
-        final List<Widget> screens;
-        final List<ArunivoNavItem> navItems;
-
         if (isDoctor) {
-          screens = [
-            DoctorHomeScreen(
-              onNavigateToBlood: () => _onTabSelected(1),
-              onNavigateToCommunity: () => _onTabSelected(2),
-            ),
-            const BloodSupportScreen(),
-            const CommunityFeedScreen(),
-          ];
-          navItems = const [
-            ArunivoNavItem(
-              icon: Icons.home_outlined,
-              activeIcon: Icons.home_rounded,
-              label: 'Home',
-            ),
-            ArunivoNavItem(
-              icon: Icons.water_drop_outlined,
-              activeIcon: Icons.water_drop_rounded,
-              label: 'Blood',
-            ),
-            ArunivoNavItem(
-              icon: Icons.groups_outlined,
-              activeIcon: Icons.groups_rounded,
-              label: 'Community',
-            ),
-          ];
-        } else {
-          screens = [
-            PatientHomeScreen(
-              onNavigateToDoctors: () => _onTabSelected(1),
-              onNavigateToBlood: () => _onTabSelected(2),
-              onNavigateToCommunity: () => _onTabSelected(3),
-            ),
-            const DoctorListingScreen(),
-            const BloodSupportScreen(),
-            const CommunityFeedScreen(),
-          ];
-          navItems = const [
-            ArunivoNavItem(
-              icon: Icons.home_outlined,
-              activeIcon: Icons.home_rounded,
-              label: 'Home',
-            ),
-            ArunivoNavItem(
-              icon: Icons.medical_services_outlined,
-              activeIcon: Icons.medical_services_rounded,
-              label: 'Doctors',
-            ),
-            ArunivoNavItem(
-              icon: Icons.water_drop_outlined,
-              activeIcon: Icons.water_drop_rounded,
-              label: 'Blood',
-            ),
-            ArunivoNavItem(
-              icon: Icons.groups_outlined,
-              activeIcon: Icons.groups_rounded,
-              label: 'Community',
-            ),
-          ];
+          // Doctor has a single-screen feed layout without bottom navigation or blood view
+          return const Scaffold(
+            backgroundColor: AppColors.background,
+            body: DoctorHomeScreen(),
+          );
         }
+
+        final screens = [
+          PatientHomeScreen(
+            onNavigateToDoctors: () => _onTabSelected(1),
+            onNavigateToBlood: () => _onTabSelected(2),
+            onNavigateToCommunity: () => _onTabSelected(3),
+          ),
+          const DoctorListingScreen(),
+          const BloodSupportScreen(),
+          const CommunityFeedScreen(),
+        ];
+
+        const navItems = [
+          ArunivoNavItem(
+            icon: Icons.home_outlined,
+            activeIcon: Icons.home_rounded,
+            label: 'Home',
+          ),
+          ArunivoNavItem(
+            icon: Icons.medical_services_outlined,
+            activeIcon: Icons.medical_services_rounded,
+            label: 'Doctors',
+          ),
+          ArunivoNavItem(
+            icon: Icons.water_drop_outlined,
+            activeIcon: Icons.water_drop_rounded,
+            label: 'Blood',
+          ),
+          ArunivoNavItem(
+            icon: Icons.groups_outlined,
+            activeIcon: Icons.groups_rounded,
+            label: 'Community',
+          ),
+        ];
 
         final activeIndex = _currentIndex >= screens.length ? 0 : _currentIndex;
 

@@ -5,25 +5,26 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_typography.dart';
+import '../../../community/data/community_state_controller.dart';
+import '../../../community/presentation/screens/article_detail_screen.dart';
+import '../../../community/presentation/widgets/article_card.dart';
+import '../widgets/doctor_create_post_card.dart';
 import '../widgets/doctor_home_hero_section.dart';
-import '../widgets/home_blood_section.dart';
-import '../widgets/home_community_section.dart';
 import '../widgets/home_header.dart';
 
-/// Doctor-specific Home screen tailored for medical practitioners.
+/// Doctor Home Screen: A Facebook-style community & clinical guidance feed.
 ///
-/// Eliminates patient-oriented doctor appointment booking widgets (such as
-/// "Find Doctor" or "Top Doctors") and replaces them with clinical practice summaries,
-/// today's patient consultation queue, clinical tools, and emergency blood coordination.
+/// Features:
+/// - Warm, clean Hero section mentioning the doctor's name.
+/// - Interactive Facebook-style post composer card to author community articles.
+/// - Full interactive community health feed with live likes, comments, and sharing.
+/// - Zero patient-appointment options and zero blood coordination widgets.
 class DoctorHomeScreen extends StatefulWidget {
-  final VoidCallback onNavigateToBlood;
-  final VoidCallback? onNavigateToCommunity;
   final bool? enableAmbientAnimation;
 
   const DoctorHomeScreen({
     super.key,
-    required this.onNavigateToBlood,
-    this.onNavigateToCommunity,
     this.enableAmbientAnimation,
   });
 
@@ -39,11 +40,13 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
   late final Animation<double> _heroFade;
   late final Animation<Offset> _heroSlide;
 
-  late final Animation<double> _bloodFade;
-  late final Animation<Offset> _bloodSlide;
+  late final Animation<double> _composerFade;
+  late final Animation<Offset> _composerSlide;
 
-  late final Animation<double> _communityFade;
-  late final Animation<Offset> _communitySlide;
+  late final Animation<double> _feedFade;
+  late final Animation<Offset> _feedSlide;
+
+  final _communityController = CommunityStateController();
 
   @override
   void initState() {
@@ -57,37 +60,37 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
 
     _heroFade = CurvedAnimation(
       parent: _entranceController,
-      curve: const Interval(0.0, 0.40, curve: Curves.easeOut),
+      curve: const Interval(0.0, 0.45, curve: Curves.easeOut),
     );
     _heroSlide = Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero)
         .animate(
           CurvedAnimation(
             parent: _entranceController,
-            curve: const Interval(0.0, 0.40, curve: Curves.easeOutCubic),
+            curve: const Interval(0.0, 0.45, curve: Curves.easeOutCubic),
           ),
         );
 
-    _bloodFade = CurvedAnimation(
+    _composerFade = CurvedAnimation(
       parent: _entranceController,
-      curve: const Interval(0.55, 0.90, curve: Curves.easeOut),
+      curve: const Interval(0.30, 0.70, curve: Curves.easeOut),
     );
-    _bloodSlide = Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero)
-        .animate(
-          CurvedAnimation(
-            parent: _entranceController,
-            curve: const Interval(0.55, 0.90, curve: Curves.easeOutCubic),
-          ),
-        );
-
-    _communityFade = CurvedAnimation(
-      parent: _entranceController,
-      curve: const Interval(0.70, 1.0, curve: Curves.easeOut),
-    );
-    _communitySlide =
+    _composerSlide =
         Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero).animate(
           CurvedAnimation(
             parent: _entranceController,
-            curve: const Interval(0.70, 1.0, curve: Curves.easeOutCubic),
+            curve: const Interval(0.30, 0.70, curve: Curves.easeOutCubic),
+          ),
+        );
+
+    _feedFade = CurvedAnimation(
+      parent: _entranceController,
+      curve: const Interval(0.50, 1.0, curve: Curves.easeOut),
+    );
+    _feedSlide = Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero)
+        .animate(
+          CurvedAnimation(
+            parent: _entranceController,
+            curve: const Interval(0.50, 1.0, curve: Curves.easeOutCubic),
           ),
         );
 
@@ -128,7 +131,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
           constraints: const BoxConstraints(maxWidth: 600),
           child: Stack(
             children: [
-              // Ambient atmospheric glowing background orbs
+              // Ambient glowing background orbs
               Positioned(
                 top: 40,
                 right: -60,
@@ -159,8 +162,8 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
                       shape: BoxShape.circle,
                       gradient: RadialGradient(
                         colors: [
-                          AppColors.bloodRed.withValues(alpha: 0.09),
-                          AppColors.bloodRed.withValues(alpha: 0.0),
+                          AppColors.primaryDark.withValues(alpha: 0.08),
+                          AppColors.primaryDark.withValues(alpha: 0.0),
                         ],
                       ),
                     ),
@@ -168,12 +171,13 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
                 ),
               ),
 
-              // Main Doctor Home Content
+              // Main Doctor Home Feed (Facebook style)
               CustomScrollView(
                 physics: const AlwaysScrollableScrollPhysics(
                   parent: BouncingScrollPhysics(),
                 ),
                 slivers: [
+                  // Spacing under top floating header
                   SliverToBoxAdapter(
                     child: Builder(
                       builder: (context) {
@@ -182,16 +186,17 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
                       },
                     ),
                   ),
+
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(
                       AppSpacing.lg,
                       0,
                       AppSpacing.lg,
-                      24.0,
+                      36.0,
                     ),
                     sliver: SliverList(
                       delegate: SliverChildListDelegate([
-                        // Doctor Hero Section
+                        // 1. Doctor Hero Section (Name & Greeting, no queue stats, no blood)
                         AnimatedBuilder(
                           animation: _ambientController,
                           builder: (context, child) {
@@ -200,7 +205,6 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
                               child: SlideTransition(
                                 position: _heroSlide,
                                 child: DoctorHomeHeroSection(
-                                  onOpenBlood: widget.onNavigateToBlood,
                                   animationProgress: disableAnimations
                                       ? 0.0
                                       : _ambientController.value,
@@ -212,28 +216,120 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
 
                         const SizedBox(height: AppSpacing.md),
 
-                        // Voluntary Blood-Support Highlight
+                        // 2. Facebook-style "Create Post" Composer Card
                         FadeTransition(
-                          opacity: _bloodFade,
+                          opacity: _composerFade,
                           child: SlideTransition(
-                            position: _bloodSlide,
-                            child: HomeBloodSection(
-                              onOpenBlood: widget.onNavigateToBlood,
+                            position: _composerSlide,
+                            child: const DoctorCreatePostCard(),
+                          ),
+                        ),
+
+                        const SizedBox(height: AppSpacing.xl),
+
+                        // 3. Community Feed Header
+                        FadeTransition(
+                          opacity: _feedFade,
+                          child: SlideTransition(
+                            position: _feedSlide,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.dynamic_feed_rounded,
+                                      color: AppColors.primary,
+                                      size: 20,
+                                    ),
+                                    const SizedBox(width: AppSpacing.xs),
+                                    Text(
+                                      'Community Health Feed',
+                                      style: AppTypography.titleMedium.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.navy,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                ListenableBuilder(
+                                  listenable: _communityController,
+                                  builder: (context, _) {
+                                    return Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.primaryContainer,
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Text(
+                                        '${_communityController.articles.length} Posts',
+                                        style: AppTypography.labelSmall.copyWith(
+                                          color: AppColors.primary,
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 10,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ],
                             ),
                           ),
                         ),
 
                         const SizedBox(height: AppSpacing.md),
 
-                        // Community Health Guidance & Clinical Articles Preview
-                        FadeTransition(
-                          opacity: _communityFade,
-                          child: SlideTransition(
-                            position: _communitySlide,
-                            child: HomeCommunitySection(
-                              onViewAll: widget.onNavigateToCommunity ?? () {},
-                            ),
-                          ),
+                        // 4. Reactive List of Community Post Cards (Facebook feed)
+                        ListenableBuilder(
+                          listenable: _communityController,
+                          builder: (context, _) {
+                            final articles = _communityController.articles;
+
+                            return FadeTransition(
+                              opacity: _feedFade,
+                              child: SlideTransition(
+                                position: _feedSlide,
+                                child: ListView.separated(
+                                  shrinkWrap: true,
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  padding: EdgeInsets.zero,
+                                  itemCount: articles.length,
+                                  separatorBuilder: (context, index) =>
+                                      const SizedBox(height: AppSpacing.md),
+                                  itemBuilder: (context, index) {
+                                    final article = articles[index];
+                                    return ArticleCard(
+                                      article: article,
+                                      onArticleTap: () {
+                                        Navigator.of(context).push(
+                                          MaterialPageRoute(
+                                            builder: (context) =>
+                                                ArticleDetailScreen(
+                                              articleId: article.id,
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                      onCommentTap: () {
+                                        Navigator.of(context).push(
+                                          MaterialPageRoute(
+                                            builder: (context) =>
+                                                ArticleDetailScreen(
+                                              articleId: article.id,
+                                              initialScrollToComments: true,
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    );
+                                  },
+                                ),
+                              ),
+                            );
+                          },
                         ),
                       ]),
                     ),
@@ -241,7 +337,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
                 ],
               ),
 
-              // Pinned Floating Header
+              // Pinned Floating Top Header (Profile avatar opens Doctor Dashboard)
               const Positioned(
                 top: 0,
                 left: 0,
@@ -258,4 +354,3 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
     );
   }
 }
-

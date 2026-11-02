@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:arunivo_app/core/theme/app_theme.dart';
 import 'package:arunivo_app/features/auth/presentation/screens/auth_screen.dart';
 import 'package:arunivo_app/features/auth/presentation/widgets/auth_tab_selector.dart';
+import 'package:arunivo_app/app/widgets/arunivo_bottom_nav_bar.dart';
 import 'package:arunivo_app/features/dashboard/presentation/screens/doctor_dashboard_screen.dart';
 
 void main() {
@@ -210,20 +211,45 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();
 
-      // Verify lands on Doctor Home screen with clinical focus
-      expect(find.text('Clinical Practice & Consultations Hub'), findsOneWidget);
-      expect(find.text("Today's Patient Queue"), findsNothing);
-      expect(find.text('Clinical Practice Tools'), findsNothing);
+      // Verify lands on Doctor Home screen with doctor name and Facebook-style community feed
+      expect(find.byKey(const Key('doctor_home_hero_name')), findsOneWidget);
+      expect(find.text('Community Health Feed'), findsOneWidget);
+      expect(find.byKey(const Key('doctor_create_post_trigger_button')), findsOneWidget);
 
       // Verify no patient-facing doctor appointment booking widgets exist
       expect(find.text('Top Verified Doctors'), findsNothing);
       expect(find.text('Specialties'), findsNothing);
 
-      // Verify bottom navigation omits the 'Doctors' tab for doctors
-      expect(find.text('Home'), findsOneWidget);
-      expect(find.text('Doctors'), findsNothing);
-      expect(find.text('Blood'), findsWidgets);
-      expect(find.text('Community'), findsWidgets);
+      // Verify NO bottom navigation bar exists for doctor (single page view)
+      expect(find.byType(ArunivoBottomNavBar), findsNothing);
+
+      // Verify NO blood view or blood option exists in doctor view
+      expect(find.text('Emergency Blood Network'), findsNothing);
+      expect(find.text('Blood Support'), findsNothing);
+
+      // Test Facebook-style community post creation modal
+      await tester.tap(find.byKey(const Key('doctor_create_post_trigger_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Create Community Post'), findsOneWidget);
+      expect(find.byKey(const Key('create_post_title_input')), findsOneWidget);
+      expect(find.byKey(const Key('create_post_content_input')), findsOneWidget);
+
+      // Enter title and content and publish
+      await tester.enterText(
+        find.byKey(const Key('create_post_title_input')),
+        'Seasonal Dengue Prevention Tips',
+      );
+      await tester.enterText(
+        find.byKey(const Key('create_post_content_input')),
+        'Eliminate stagnant water around homes and use mosquito repellents regularly.',
+      );
+      await tester.tap(find.byKey(const Key('create_post_publish_button')));
+      await tester.pumpAndSettle();
+
+      // Verify post modal closes and post appears in the feed
+      expect(find.text('Create Community Post'), findsNothing);
+      expect(find.text('Seasonal Dengue Prevention Tips'), findsOneWidget);
 
       // Tap profile avatar in top header
       final avatarBtn = find.byKey(const Key('home_profile_avatar'));
@@ -234,7 +260,6 @@ void main() {
       // Verify DoctorDashboardScreen is opened
       expect(find.byType(DoctorDashboardScreen), findsOneWidget);
       expect(find.text('Doctor Dashboard'), findsOneWidget);
-      expect(find.text("Today's Patient Queue"), findsOneWidget);
       expect(find.byKey(const Key('doctor_dashboard_logout_button')), findsOneWidget);
 
       // Verify return to Doctor Home works via back button
@@ -243,7 +268,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(DoctorDashboardScreen), findsNothing);
-      expect(find.text('Clinical Practice & Consultations Hub'), findsOneWidget);
+      expect(find.byKey(const Key('doctor_home_hero_name')), findsOneWidget);
     });
 
     testWidgets('10. Doctor Dashboard logout button confirms and returns to AuthScreen', (

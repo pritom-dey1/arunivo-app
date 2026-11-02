@@ -94,6 +94,12 @@ class CommunityStateController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Adds a new community post / article to the top of the feed in local memory.
+  void addArticle(CommunityArticleModel article) {
+    _articles.insert(0, article);
+    notifyListeners();
+  }
+
   /// Adds a new reader comment to an article in local memory.
   void addComment(String articleId, String text) {
     final cleanText = text.trim();
