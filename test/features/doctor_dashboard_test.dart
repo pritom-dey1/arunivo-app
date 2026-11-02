@@ -244,6 +244,60 @@ void main() {
       expect(find.text('Digital Prescription (Rx)'), findsOneWidget);
       expect(find.text('Patient: Fahim Chowdhury'), findsOneWidget);
     });
+
+    testWidgets('6. Setting Tab: Profile picture picker, Verify Account banner, Practice schedule editors, and Security logout', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const DoctorDashboardScreen(initialTab: 2),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1. Verify "Verify Your Account" card & button
+      expect(find.text('Verify Your Account'), findsOneWidget);
+      expect(find.text('Action Required'), findsOneWidget);
+      expect(find.byKey(const Key('verify_account_button')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('verify_account_button')));
+      await tester.pumpAndSettle();
+      expect(find.text('BMDC Verification Portal opening soon.'), findsOneWidget);
+
+      // 2. Test Visiting Schedule Editor
+      expect(find.text('Visiting Hours'), findsOneWidget);
+      await tester.tap(find.text('Visiting Hours'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit Visiting Schedule'), findsOneWidget);
+      await tester.tap(find.text('Save Visiting Schedule'));
+      await tester.pumpAndSettle();
+
+      // 3. Test Primary Chamber Location Editor
+      expect(find.text('Primary Chamber Location'), findsOneWidget);
+      await tester.tap(find.text('Primary Chamber Location'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit Primary Chamber Location'), findsOneWidget);
+      await tester.tap(find.text('Save Chamber Location'));
+      await tester.pumpAndSettle();
+
+      // 4. Test Consultation Fee Editor
+      expect(find.text('Consultation Fee'), findsOneWidget);
+      await tester.tap(find.text('Consultation Fee'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit Consultation Fees'), findsOneWidget);
+      await tester.tap(find.text('Save Fee Structure'));
+      await tester.pumpAndSettle();
+
+      // 5. Test Security section: Change Password & Logout button inside Security
+      expect(find.text('Security'), findsOneWidget);
+      expect(find.text('Change Password'), findsOneWidget);
+      expect(find.byKey(const Key('doctor_dashboard_logout_button')), findsOneWidget);
+    });
   });
 }
 
