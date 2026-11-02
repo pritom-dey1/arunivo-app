@@ -1265,11 +1265,9 @@ class _DoctorAppointmentsDashboardTabState
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.md,
-        AppSpacing.lg,
-        100, // padding for floating bottom bar
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
       ),
       child: Center(
         child: ConstrainedBox(
@@ -1464,7 +1462,7 @@ class _DoctorAppointmentsDashboardTabState
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: _upcomingAppointments.length,
-      separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         final apt = _upcomingAppointments[index];
         final isOnline = apt['isOnline'] == true;
@@ -1494,7 +1492,7 @@ class _DoctorAppointmentsDashboardTabState
               onTap: () => _showPatientProfile(apt),
               borderRadius: BorderRadius.circular(16),
               child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
+                padding: const EdgeInsets.all(14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1710,7 +1708,7 @@ class _DoctorAppointmentsDashboardTabState
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: _pendingRequests.length,
-      separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         final request = _pendingRequests[index];
         final isOnline = request['isOnline'] == true;
@@ -1735,7 +1733,7 @@ class _DoctorAppointmentsDashboardTabState
               onTap: () => _showPatientProfile(request),
               borderRadius: BorderRadius.circular(16),
               child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
+                padding: const EdgeInsets.all(14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1943,7 +1941,7 @@ class _DoctorAppointmentsDashboardTabState
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: _patientHistory.length,
-      separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         final record = _patientHistory[index];
 
@@ -1967,7 +1965,7 @@ class _DoctorAppointmentsDashboardTabState
               onTap: () => _showPatientProfile(record),
               borderRadius: BorderRadius.circular(16),
               child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
+                padding: const EdgeInsets.all(14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

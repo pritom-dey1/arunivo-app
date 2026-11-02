@@ -115,11 +115,9 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
 
   Widget _buildOverviewTab() {
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.md,
-        AppSpacing.lg,
-        100, // padding for floating bottom bar
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
       ),
       child: Center(
         child: ConstrainedBox(
@@ -154,8 +152,6 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
               DoctorConsultationsSection(
                 onViewAll: () => _onTabChanged(1), // Switch to Appointment tab
               ),
-
-              const SizedBox(height: AppSpacing.lg),
             ],
           ),
         ),

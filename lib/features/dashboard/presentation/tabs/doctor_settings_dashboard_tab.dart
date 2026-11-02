@@ -41,11 +41,9 @@ class _DoctorSettingsDashboardTabState
     final doctorEmail = currentUser?.email ?? 'dr.tanvir@arunivo.com';
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.md,
-        AppSpacing.lg,
-        100, // padding for floating bottom bar
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
       ),
       child: Center(
         child: ConstrainedBox(
