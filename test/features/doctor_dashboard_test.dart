@@ -267,7 +267,11 @@ void main() {
       expect(find.byKey(const Key('verify_account_button')), findsOneWidget);
       await tester.tap(find.byKey(const Key('verify_account_button')));
       await tester.pumpAndSettle();
-      expect(find.text('BMDC Verification Portal opening soon.'), findsOneWidget);
+      expect(find.text('Doctor Verification'), findsOneWidget);
+      expect(find.text('Professional'), findsWidgets);
+      // Close verification sheet
+      await tester.tap(find.byIcon(Icons.close_rounded).first);
+      await tester.pumpAndSettle();
 
       // 2. Test Visiting Schedule Editor
       expect(find.text('Visiting Hours'), findsOneWidget);

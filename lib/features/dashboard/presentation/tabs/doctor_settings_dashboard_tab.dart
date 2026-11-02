@@ -8,6 +8,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/glass_card.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
+import '../../../doctor_verification/presentation/widgets/doctor_verification_sheet.dart';
 
 /// Doctor Settings & Practice Preferences Tab:
 ///
@@ -1141,12 +1142,7 @@ class _DoctorSettingsDashboardTabState
                           ),
                         ),
                         onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('BMDC Verification Portal opening soon.'),
-                              behavior: SnackBarBehavior.floating,
-                            ),
-                          );
+                          DoctorVerificationSheet.show(context);
                         },
                         icon: const Icon(Icons.shield_outlined, size: 16),
                         label: const Text(
