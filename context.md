@@ -168,6 +168,8 @@ The repository follows a **Pragmatic Feature-First Architecture**:
 - Reusable UI elements in `lib/shared/widgets/` only when genuinely shared across multiple features.
 - Avoid large monolithic services; avoid putting business logic inside UI widgets.
 - Backend security must be independent of frontend architecture.
+- **Profile Photo & Media Architecture**: Avatars uploaded from device gallery or camera are uploaded to the Supabase Storage `avatars` bucket and persisted locally in `AuthSessionStorage` (`FlutterSecureStorage`). Profile state survives app restarts and hot reloads across all headers and navigation bars.
+- **Production Healthcare UX & Tone Standard**: User-facing copy must strictly reflect a real, polished healthcare service. Zero internal developer jargon, database engine names (e.g. Supabase, bucket, endpoint), or debugging terms in user-facing dialogs, snackbars, or screens.
 
 ---
 

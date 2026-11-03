@@ -53,6 +53,7 @@ class AuthUser {
   final UserRole role;
   final AccountStatus accountStatus;
   final DoctorApprovalStatus? doctorApprovalStatus;
+  final String? avatarUrl;
   final String termsVersion;
   final String privacyPolicyVersion;
   final DateTime? createdAt;
@@ -65,6 +66,7 @@ class AuthUser {
     required this.role,
     required this.accountStatus,
     this.doctorApprovalStatus,
+    this.avatarUrl,
     this.termsVersion = '1.0',
     this.privacyPolicyVersion = '1.0',
     this.createdAt,
@@ -76,6 +78,34 @@ class AuthUser {
   bool get isDoctorPendingReview =>
       isDoctor && doctorApprovalStatus == DoctorApprovalStatus.pending;
 
+  AuthUser copyWith({
+    String? id,
+    String? fullName,
+    String? email,
+    String? phone,
+    UserRole? role,
+    AccountStatus? accountStatus,
+    DoctorApprovalStatus? doctorApprovalStatus,
+    String? avatarUrl,
+    String? termsVersion,
+    String? privacyPolicyVersion,
+    DateTime? createdAt,
+  }) {
+    return AuthUser(
+      id: id ?? this.id,
+      fullName: fullName ?? this.fullName,
+      email: email ?? this.email,
+      phone: phone ?? this.phone,
+      role: role ?? this.role,
+      accountStatus: accountStatus ?? this.accountStatus,
+      doctorApprovalStatus: doctorApprovalStatus ?? this.doctorApprovalStatus,
+      avatarUrl: avatarUrl ?? this.avatarUrl,
+      termsVersion: termsVersion ?? this.termsVersion,
+      privacyPolicyVersion: privacyPolicyVersion ?? this.privacyPolicyVersion,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
   factory AuthUser.fromMap(Map<String, dynamic> map) {
     return AuthUser(
       id: map['id'] as String? ?? '',
@@ -86,6 +116,7 @@ class AuthUser {
       accountStatus: AccountStatus.fromString(map['account_status'] as String?),
       doctorApprovalStatus:
           DoctorApprovalStatus.fromString(map['doctor_approval_status'] as String?),
+      avatarUrl: map['avatar_url'] as String?,
       termsVersion: map['terms_version'] as String? ?? '1.0',
       privacyPolicyVersion: map['privacy_policy_version'] as String? ?? '1.0',
       createdAt: map['created_at'] != null
@@ -103,6 +134,7 @@ class AuthUser {
       'role': role.name,
       'account_status': accountStatus.name,
       'doctor_approval_status': doctorApprovalStatus?.name,
+      if (avatarUrl != null) 'avatar_url': avatarUrl,
       'terms_version': termsVersion,
       'privacy_policy_version': privacyPolicyVersion,
       'created_at': createdAt?.toIso8601String(),

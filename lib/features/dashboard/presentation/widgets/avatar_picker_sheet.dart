@@ -55,7 +55,7 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
       _isUploading = true;
       _uploadStatus = source == ImageSource.camera
           ? 'Opening camera...'
-          : 'Opening file picker...';
+          : 'Opening photo library...';
     });
 
     try {
@@ -79,7 +79,7 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
 
       if (mounted) {
         setState(() {
-          _uploadStatus = 'Saving and uploading to Supabase...';
+          _uploadStatus = 'Updating profile photo...';
         });
       }
 
@@ -91,10 +91,11 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
       final controller = UserProfileController();
       controller.updateAvatarBytes(bytes);
 
-      // 2. Upload to Supabase Storage 'avatars' bucket
+      // 2. Upload to Supabase Storage 'avatars' bucket & persist session
       String? publicUrl;
       try {
-        final userId = AuthController.instance.currentUser?.id ??
+        final authController = AuthController.instance;
+        final userId = authController.currentUser?.id ??
             'patient_${DateTime.now().millisecondsSinceEpoch}';
         publicUrl = await AvatarUploadService.uploadAvatar(
           bytes: bytes,
@@ -102,32 +103,29 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
           fileExtension: fileExt,
         );
         controller.updateAvatarBytes(bytes, remoteUrl: publicUrl);
+        await authController.updateCurrentUserAvatar(publicUrl);
       } catch (uploadError) {
-        debugPrint('[AvatarPicker] Supabase upload notice: $uploadError');
+        debugPrint('[AvatarPicker] Upload notice: $uploadError');
         // Kept in memory even if offline/network restricted
       }
 
       if (mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
+          const SnackBar(
             content: Row(
               children: [
-                const Icon(Icons.check_circle_rounded,
+                Icon(Icons.check_circle_rounded,
                     color: Colors.white, size: 20),
-                const SizedBox(width: 8),
+                SizedBox(width: 8),
                 Expanded(
-                  child: Text(
-                    publicUrl != null
-                        ? 'Profile photo uploaded to Supabase!'
-                        : 'Profile photo updated successfully!',
-                  ),
+                  child: Text('Profile photo updated successfully.'),
                 ),
               ],
             ),
-            backgroundColor: const Color(0xFF10B981),
+            backgroundColor: Color(0xFF10B981),
             behavior: SnackBarBehavior.floating,
-            duration: const Duration(seconds: 3),
+            duration: Duration(seconds: 3),
           ),
         );
       }
@@ -142,8 +140,8 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
           SnackBar(
             content: Text(
               source == ImageSource.camera
-                  ? 'Camera is not available on this device or permission was denied. Try choosing a file from gallery.'
-                  : 'Unable to select file from device. Please try again.',
+                  ? 'Camera is unavailable or permission was denied.'
+                  : 'Unable to select photo. Please try again.',
             ),
             backgroundColor: AppColors.error,
             behavior: SnackBarBehavior.floating,
@@ -386,6 +384,7 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
                       : () {
                           final messenger = ScaffoldMessenger.of(context);
                           controller.updateAvatar(null);
+                          AuthController.instance.updateCurrentUserAvatar('');
                           Navigator.pop(context);
                           messenger.showSnackBar(
                             const SnackBar(

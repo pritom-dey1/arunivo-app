@@ -79,6 +79,10 @@ class AuthController extends ChangeNotifier {
 
       // Immediately hydrate cached user and tokens so role and profile are instantly active
       _currentUser = session.user;
+      final savedAvatar = await _sessionStorage.getAvatarUrl();
+      if (savedAvatar != null && savedAvatar.isNotEmpty) {
+        _currentUser = _currentUser!.copyWith(avatarUrl: savedAvatar);
+      }
       _accessToken = session.accessToken;
       _refreshToken = session.refreshToken;
       _status = AuthStatus.authenticated;
@@ -110,7 +114,10 @@ class AuthController extends ChangeNotifier {
       // Validate session with auth-me on the server
       try {
         final serverUser = await _authService.getMe(accessToken: token);
-        _currentUser = serverUser;
+        final currentAvatar = _currentUser?.avatarUrl ?? await _sessionStorage.getAvatarUrl();
+        _currentUser = (currentAvatar != null && currentAvatar.isNotEmpty)
+            ? serverUser.copyWith(avatarUrl: currentAvatar)
+            : serverUser;
         _accessToken = token;
         _status = AuthStatus.authenticated;
       } catch (_) {
@@ -334,6 +341,24 @@ class AuthController extends ChangeNotifier {
     _pendingUserId = null;
     _pendingUserEmailMasked = null;
     _status = AuthStatus.unauthenticated;
+    notifyListeners();
+  }
+
+  /// Updates and persists the current user's profile avatar URL.
+  Future<void> updateCurrentUserAvatar(String avatarUrl) async {
+    await _sessionStorage.saveAvatarUrl(avatarUrl);
+    if (_currentUser != null) {
+      _currentUser = _currentUser!.copyWith(avatarUrl: avatarUrl);
+      final session = await _sessionStorage.getSession();
+      if (session != null) {
+        await _sessionStorage.saveSession(
+          accessToken: session.accessToken,
+          refreshToken: session.refreshToken,
+          accessExpiresAt: session.accessExpiresAt,
+          user: _currentUser!,
+        );
+      }
+    }
     notifyListeners();
   }
 

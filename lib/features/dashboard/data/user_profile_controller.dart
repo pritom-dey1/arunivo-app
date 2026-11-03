@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import '../../auth/data/auth_session_storage.dart';
 import '../../auth/presentation/controllers/auth_controller.dart';
 
 /// Presentation state controller managing the active patient profile,
@@ -13,7 +14,21 @@ class UserProfileController extends ChangeNotifier {
 
   UserProfileController._internal() {
     _syncWithCurrentUser();
+    _loadPersistedAvatar();
     AuthController.instance.addListener(_syncWithCurrentUser);
+  }
+
+  Future<void> _loadPersistedAvatar() async {
+    try {
+      const storage = AuthSessionStorage();
+      final savedUrl = await storage.getAvatarUrl();
+      if (savedUrl != null && savedUrl.isNotEmpty) {
+        _avatarUrl = savedUrl;
+        _hasAvatar = true;
+        _hasCustomAvatar = true;
+        notifyListeners();
+      }
+    } catch (_) {}
   }
 
   String _fullName = 'Reze Chowdhury';
@@ -42,7 +57,11 @@ class UserProfileController extends ChangeNotifier {
       }
       if (user.email.isNotEmpty) _email = user.email;
       if (user.phone.isNotEmpty) _phone = user.phone;
-      if (!_hasCustomAvatar) {
+      if (user.avatarUrl != null && user.avatarUrl!.isNotEmpty) {
+        _avatarUrl = user.avatarUrl;
+        _hasAvatar = true;
+        _hasCustomAvatar = true;
+      } else if (!_hasCustomAvatar && (_avatarUrl == null || _avatarUrl!.isEmpty)) {
         // If a registered user has not picked a specific photo, show their initials
         _hasAvatar = false;
       }
@@ -99,6 +118,7 @@ class UserProfileController extends ChangeNotifier {
     _hasCustomAvatar = true;
     _avatarBytes = null;
     _avatarUrl = null;
+    const AuthSessionStorage().clearAvatarUrl();
     if (path == null) {
       _hasAvatar = false;
     } else {
@@ -114,9 +134,13 @@ class UserProfileController extends ChangeNotifier {
       _avatarBytes = null;
       _avatarUrl = null;
       _hasAvatar = false;
+      const AuthSessionStorage().clearAvatarUrl();
     } else {
       _avatarBytes = bytes;
-      _avatarUrl = remoteUrl;
+      if (remoteUrl != null && remoteUrl.isNotEmpty) {
+        _avatarUrl = remoteUrl;
+        const AuthSessionStorage().saveAvatarUrl(remoteUrl);
+      }
       _hasAvatar = true;
     }
     notifyListeners();
@@ -127,6 +151,7 @@ class UserProfileController extends ChangeNotifier {
     _hasCustomAvatar = false;
     _avatarBytes = null;
     _avatarUrl = null;
+    const AuthSessionStorage().clearAvatarUrl();
     final user = AuthController.instance.currentUser;
     if (user != null && user.fullName.trim().isNotEmpty) {
       _fullName = user.fullName.trim();

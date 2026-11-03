@@ -86,6 +86,7 @@ class AuthSessionStorage {
   static const String _keyRememberMe = 'arunivo_remember_me';
   static const String _keyRememberedEmail = 'arunivo_remembered_email';
   static const String _keyPendingOtpState = 'arunivo_pending_otp_state';
+  static const String _keyAvatarUrl = 'arunivo_avatar_url';
 
   // In-memory backing for test environments where native keychain is unavailable
   static final Map<String, String> _testMemoryStorage = {};
@@ -308,6 +309,29 @@ class AuthSessionStorage {
       return;
     }
     await _storage.delete(key: _keyPendingOtpState);
+  }
+
+  Future<void> saveAvatarUrl(String url) async {
+    if (isTestEnvironment) {
+      _testMemoryStorage[_keyAvatarUrl] = url;
+      return;
+    }
+    await _storage.write(key: _keyAvatarUrl, value: url);
+  }
+
+  Future<String?> getAvatarUrl() async {
+    if (isTestEnvironment) {
+      return _testMemoryStorage[_keyAvatarUrl];
+    }
+    return await _storage.read(key: _keyAvatarUrl);
+  }
+
+  Future<void> clearAvatarUrl() async {
+    if (isTestEnvironment) {
+      _testMemoryStorage.remove(_keyAvatarUrl);
+      return;
+    }
+    await _storage.delete(key: _keyAvatarUrl);
   }
 
   Future<void> clearSession() async {
