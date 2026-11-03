@@ -316,8 +316,8 @@ class _AuthScreenState extends State<AuthScreen>
       digits = '0$digits';
     }
 
-    // Total local number must be 11 digits starting with 01[3-9]
-    if (RegExp(r'^01[3-9][0-9]{8}$').hasMatch(digits)) {
+    // Total local number must be 11 digits starting with 01
+    if (RegExp(r'^01[0-9]{9}$').hasMatch(digits)) {
       return '+88$digits';
     }
     return null;
@@ -962,7 +962,7 @@ class _AuthScreenState extends State<AuthScreen>
         AuthTextField(
           controller: _signUpPhoneController,
           label: 'Mobile Number (Bangladesh)',
-          hintText: '018********',
+          hintText: '01XXXXXXXXX',
           keyboardType: TextInputType.phone,
           prefixWidget: Container(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),

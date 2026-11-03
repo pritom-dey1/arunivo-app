@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../auth/presentation/controllers/auth_controller.dart';
+import '../../../dashboard/data/user_profile_controller.dart';
 import '../../data/models/prescription_model.dart';
 import '../../services/prescription_pdf_service.dart';
 
@@ -85,6 +87,22 @@ class PrescriptionDetailsSheet extends StatelessWidget {
         duration: const Duration(seconds: 4),
       ),
     );
+  }
+
+  String _resolvePatientName() {
+    if (prescription.patientName.isNotEmpty &&
+        prescription.patientName != 'Patient Guest') {
+      return prescription.patientName;
+    }
+    final user = AuthController.instance.currentUser;
+    if (user != null && user.fullName.trim().isNotEmpty) {
+      return user.fullName.trim();
+    }
+    final profile = UserProfileController();
+    if (profile.fullName.isNotEmpty && profile.fullName != 'Reze Chowdhury') {
+      return profile.fullName;
+    }
+    return prescription.patientName;
   }
 
   @override
@@ -373,7 +391,7 @@ class PrescriptionDetailsSheet extends StatelessWidget {
                                 flex: 3,
                                 child: _buildInfoItem(
                                   label: 'Patient Name',
-                                  value: '${prescription.patientName} (${prescription.patientAge}, ${prescription.patientGender})',
+                                  value: '${_resolvePatientName()} (${prescription.patientAge}, ${prescription.patientGender})',
                                   bold: true,
                                 ),
                               ),

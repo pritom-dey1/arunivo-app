@@ -167,51 +167,7 @@ class _SettingsDashboardTabState extends State<SettingsDashboardTab> {
                                       ),
                                       padding: const EdgeInsets.all(2.5),
                                       child: ClipOval(
-                                        child: (profile.hasAvatar &&
-                                                profile.avatarPath.isNotEmpty)
-                                            ? Image.asset(
-                                                profile.avatarPath,
-                                                fit: BoxFit.cover,
-                                                errorBuilder:
-                                                    (context, error, stackTrace) {
-                                                  return Container(
-                                                    color: AppColors
-                                                        .primaryContainer,
-                                                    alignment: Alignment.center,
-                                                    child: Text(
-                                                      profile.fullName.isNotEmpty
-                                                          ? profile.fullName[0]
-                                                              .toUpperCase()
-                                                          : 'R',
-                                                      style: AppTypography
-                                                          .titleLarge
-                                                          .copyWith(
-                                                        color:
-                                                            AppColors.primary,
-                                                        fontWeight:
-                                                            FontWeight.w800,
-                                                      ),
-                                                    ),
-                                                  );
-                                                },
-                                              )
-                                            : Container(
-                                                color:
-                                                    AppColors.primaryContainer,
-                                                alignment: Alignment.center,
-                                                child: Text(
-                                                  profile.fullName.isNotEmpty
-                                                      ? profile.fullName[0]
-                                                          .toUpperCase()
-                                                      : 'R',
-                                                  style: AppTypography
-                                                      .titleLarge
-                                                      .copyWith(
-                                                    color: AppColors.primary,
-                                                    fontWeight: FontWeight.w800,
-                                                  ),
-                                                ),
-                                              ),
+                                        child: _buildProfileAvatarContent(profile),
                                       ),
                                     ),
                                     Positioned(
@@ -1172,6 +1128,51 @@ class _SettingsDashboardTabState extends State<SettingsDashboardTab> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildProfileAvatarContent(UserProfileController profile) {
+    if (!profile.hasAvatar) {
+      return _buildProfileInitials(profile);
+    }
+    if (profile.avatarBytes != null && profile.avatarBytes!.isNotEmpty) {
+      return Image.memory(
+        profile.avatarBytes!,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) =>
+            _buildProfileInitials(profile),
+      );
+    }
+    if (profile.avatarUrl != null && profile.avatarUrl!.startsWith('http')) {
+      return Image.network(
+        profile.avatarUrl!,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) =>
+            _buildProfileInitials(profile),
+      );
+    }
+    if (profile.avatarPath.isNotEmpty) {
+      return Image.asset(
+        profile.avatarPath,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) =>
+            _buildProfileInitials(profile),
+      );
+    }
+    return _buildProfileInitials(profile);
+  }
+
+  Widget _buildProfileInitials(UserProfileController profile) {
+    return Container(
+      color: AppColors.primaryContainer,
+      alignment: Alignment.center,
+      child: Text(
+        profile.fullName.isNotEmpty ? profile.fullName[0].toUpperCase() : 'R',
+        style: AppTypography.titleLarge.copyWith(
+          color: AppColors.primary,
+          fontWeight: FontWeight.w800,
         ),
       ),
     );

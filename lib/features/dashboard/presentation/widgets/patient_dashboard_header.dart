@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -17,6 +19,8 @@ class PatientDashboardHeader extends StatelessWidget
   final String patientName;
   final String greeting;
   final String? avatarPath;
+  final Uint8List? avatarBytes;
+  final String? avatarUrl;
   final bool hasAvatar;
   final Key? backButtonKey;
   final bool showBackArrow;
@@ -29,6 +33,8 @@ class PatientDashboardHeader extends StatelessWidget
     this.patientName = 'Reze',
     this.greeting = 'Good Morning,',
     this.avatarPath = 'assets/images/patient_avatar.jpg',
+    this.avatarBytes,
+    this.avatarUrl,
     this.hasAvatar = true,
     this.backButtonKey,
     this.showBackArrow = false,
@@ -92,42 +98,7 @@ class PatientDashboardHeader extends StatelessWidget
                           ],
                         ),
                         child: ClipOval(
-                          child: (hasAvatar && avatarPath != null)
-                              ? Image.asset(
-                                  avatarPath!,
-                                  width: 44,
-                                  height: 44,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) {
-                                    return Container(
-                                      color: AppColors.primaryContainer,
-                                      alignment: Alignment.center,
-                                      child: Text(
-                                        patientName.isNotEmpty
-                                            ? patientName[0].toUpperCase()
-                                            : 'R',
-                                        style:
-                                            AppTypography.titleMedium.copyWith(
-                                          color: AppColors.primary,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                )
-                              : Container(
-                                  color: AppColors.primaryContainer,
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    patientName.isNotEmpty
-                                        ? patientName[0].toUpperCase()
-                                        : 'R',
-                                    style: AppTypography.titleMedium.copyWith(
-                                      color: AppColors.primary,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
+                          child: _buildAvatarContent(),
                         ),
                       ),
                     ),
@@ -216,6 +187,54 @@ class PatientDashboardHeader extends StatelessWidget
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAvatarContent() {
+    if (!hasAvatar) {
+      return _buildInitials();
+    }
+    if (avatarBytes != null && avatarBytes!.isNotEmpty) {
+      return Image.memory(
+        avatarBytes!,
+        width: 44,
+        height: 44,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => _buildInitials(),
+      );
+    }
+    if (avatarUrl != null && avatarUrl!.startsWith('http')) {
+      return Image.network(
+        avatarUrl!,
+        width: 44,
+        height: 44,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => _buildInitials(),
+      );
+    }
+    if (avatarPath != null && avatarPath!.isNotEmpty) {
+      return Image.asset(
+        avatarPath!,
+        width: 44,
+        height: 44,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => _buildInitials(),
+      );
+    }
+    return _buildInitials();
+  }
+
+  Widget _buildInitials() {
+    return Container(
+      color: AppColors.primaryContainer,
+      alignment: Alignment.center,
+      child: Text(
+        patientName.isNotEmpty ? patientName[0].toUpperCase() : 'R',
+        style: AppTypography.titleMedium.copyWith(
+          color: AppColors.primary,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );

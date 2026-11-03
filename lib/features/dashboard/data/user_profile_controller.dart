@@ -1,4 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+
+import '../../auth/presentation/controllers/auth_controller.dart';
 
 /// Presentation state controller managing the active patient profile,
 /// personal details, contact info, and avatar image.
@@ -7,7 +11,10 @@ class UserProfileController extends ChangeNotifier {
       UserProfileController._internal();
   factory UserProfileController() => _instance;
 
-  UserProfileController._internal();
+  UserProfileController._internal() {
+    _syncWithCurrentUser();
+    AuthController.instance.addListener(_syncWithCurrentUser);
+  }
 
   String _fullName = 'Reze Chowdhury';
   String _nickName = 'Reze';
@@ -19,10 +26,33 @@ class UserProfileController extends ChangeNotifier {
   String _district = 'Dhaka';
   String _area = 'Banani';
   String _avatarPath = 'assets/images/patient_avatar.jpg';
+  Uint8List? _avatarBytes;
+  String? _avatarUrl;
   bool _hasAvatar = true;
+  bool _hasCustomAvatar = false;
+  bool _hasCustomProfile = false;
+
+  void _syncWithCurrentUser() {
+    final user = AuthController.instance.currentUser;
+    if (user != null && user.fullName.trim().isNotEmpty) {
+      if (!_hasCustomProfile) {
+        _fullName = user.fullName.trim();
+        final parts = _fullName.split(RegExp(r'\s+'));
+        _nickName = parts.isNotEmpty ? parts.first : _fullName;
+      }
+      if (user.email.isNotEmpty) _email = user.email;
+      if (user.phone.isNotEmpty) _phone = user.phone;
+      if (!_hasCustomAvatar) {
+        // If a registered user has not picked a specific photo, show their initials
+        _hasAvatar = false;
+      }
+      notifyListeners();
+    }
+  }
 
   String get fullName => _fullName;
   String get nickName => _nickName;
+  String get displayName => (_fullName.isNotEmpty && _fullName != 'Reze Chowdhury') ? _fullName : _nickName;
   int get age => _age;
   String get gender => _gender;
   String get bloodGroup => _bloodGroup;
@@ -31,6 +61,8 @@ class UserProfileController extends ChangeNotifier {
   String get district => _district;
   String get area => _area;
   String get avatarPath => _avatarPath;
+  Uint8List? get avatarBytes => _avatarBytes;
+  String? get avatarUrl => _avatarUrl;
   bool get hasAvatar => _hasAvatar;
   String get initials {
     final parts = _fullName.trim().split(RegExp(r'\s+'));
@@ -50,6 +82,7 @@ class UserProfileController extends ChangeNotifier {
     String? district,
     String? area,
   }) {
+    _hasCustomProfile = true;
     if (fullName != null) _fullName = fullName;
     if (nickName != null) _nickName = nickName;
     if (age != null) _age = age;
@@ -63,6 +96,9 @@ class UserProfileController extends ChangeNotifier {
   }
 
   void updateAvatar(String? path) {
+    _hasCustomAvatar = true;
+    _avatarBytes = null;
+    _avatarUrl = null;
     if (path == null) {
       _hasAvatar = false;
     } else {
@@ -72,18 +108,46 @@ class UserProfileController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void updateAvatarBytes(Uint8List? bytes, {String? remoteUrl}) {
+    _hasCustomAvatar = true;
+    if (bytes == null && (remoteUrl == null || remoteUrl.isEmpty)) {
+      _avatarBytes = null;
+      _avatarUrl = null;
+      _hasAvatar = false;
+    } else {
+      _avatarBytes = bytes;
+      _avatarUrl = remoteUrl;
+      _hasAvatar = true;
+    }
+    notifyListeners();
+  }
+
   void resetDemoProfile() {
-    _fullName = 'Reze Chowdhury';
-    _nickName = 'Reze';
-    _age = 24;
-    _gender = 'Female';
-    _bloodGroup = 'O+';
-    _phone = '+880 1812-345678';
-    _email = 'reze.chowdhury@arunivo.health';
-    _district = 'Dhaka';
-    _area = 'Banani';
-    _avatarPath = 'assets/images/patient_avatar.jpg';
-    _hasAvatar = true;
+    _hasCustomProfile = false;
+    _hasCustomAvatar = false;
+    _avatarBytes = null;
+    _avatarUrl = null;
+    final user = AuthController.instance.currentUser;
+    if (user != null && user.fullName.trim().isNotEmpty) {
+      _fullName = user.fullName.trim();
+      final parts = _fullName.split(RegExp(r'\s+'));
+      _nickName = parts.isNotEmpty ? parts.first : _fullName;
+      if (user.email.isNotEmpty) _email = user.email;
+      if (user.phone.isNotEmpty) _phone = user.phone;
+      _hasAvatar = false;
+    } else {
+      _fullName = 'Reze Chowdhury';
+      _nickName = 'Reze';
+      _age = 24;
+      _gender = 'Female';
+      _bloodGroup = 'O+';
+      _phone = '+880 1812-345678';
+      _email = 'reze.chowdhury@arunivo.health';
+      _district = 'Dhaka';
+      _area = 'Banani';
+      _avatarPath = 'assets/images/patient_avatar.jpg';
+      _hasAvatar = true;
+    }
     notifyListeners();
   }
 }

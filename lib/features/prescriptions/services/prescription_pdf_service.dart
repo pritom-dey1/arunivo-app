@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../../auth/presentation/controllers/auth_controller.dart';
 import '../data/models/prescription_model.dart';
 import 'pdf_downloader.dart';
 
@@ -99,8 +100,14 @@ class PrescriptionPdfService {
     drawRect(36, currentY - 56, pageWidth - 72, 60, 0.96, 0.97, 0.99, true, true);
 
     // Row 1: Patient Name, Age, Gender, Date, Reference Number
+    final resolvedPatientName = (prescription.patientName.isNotEmpty &&
+            prescription.patientName != 'Patient Guest')
+        ? prescription.patientName
+        : (AuthController.instance.currentUser?.fullName.isNotEmpty == true
+            ? AuthController.instance.currentUser!.fullName
+            : prescription.patientName);
     drawText('Patient Name:', 48, currentY - 14, 'F1', 8.5, 0.40, 0.45, 0.52);
-    drawText('${prescription.patientName} (${prescription.patientAge}, ${prescription.patientGender})', 112, currentY - 14, 'F2', 9, 0.08, 0.12, 0.25);
+    drawText('$resolvedPatientName (${prescription.patientAge}, ${prescription.patientGender})', 112, currentY - 14, 'F2', 9, 0.08, 0.12, 0.25);
 
     drawText('Date:', 330, currentY - 14, 'F1', 8.5, 0.40, 0.45, 0.52);
     final dt = prescription.prescriptionDate;

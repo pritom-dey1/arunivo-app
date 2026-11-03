@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../data/user_profile_controller.dart';
+import '../../services/avatar_upload_service.dart';
 
 /// Modal bottom sheet for updating the patient's profile picture:
-/// Camera photo capture (simulated demo), Gallery selection, Preset avatars, and Removal.
-class AvatarPickerSheet extends StatelessWidget {
+/// Live Camera photo capture, Device Gallery/Local File upload with Supabase Storage,
+/// Preset avatars, and Removal.
+class AvatarPickerSheet extends StatefulWidget {
   const AvatarPickerSheet({super.key});
 
   static Future<void> show(BuildContext context) {
@@ -37,6 +41,117 @@ class AvatarPickerSheet extends StatelessWidget {
       'path': 'assets/images/doctor_tanvir.jpg',
     },
   ];
+
+  @override
+  State<AvatarPickerSheet> createState() => _AvatarPickerSheetState();
+}
+
+class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
+  bool _isUploading = false;
+  String _uploadStatus = '';
+
+  Future<void> _pickAndUploadImage(ImageSource source) async {
+    setState(() {
+      _isUploading = true;
+      _uploadStatus = source == ImageSource.camera
+          ? 'Opening camera...'
+          : 'Opening file picker...';
+    });
+
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickImage(
+        source: source,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 85,
+      );
+
+      if (picked == null) {
+        if (mounted) {
+          setState(() {
+            _isUploading = false;
+            _uploadStatus = '';
+          });
+        }
+        return;
+      }
+
+      if (mounted) {
+        setState(() {
+          _uploadStatus = 'Saving and uploading to Supabase...';
+        });
+      }
+
+      final bytes = await picked.readAsBytes();
+      final ext = picked.name.split('.').last.toLowerCase();
+      final fileExt = (ext == 'png' || ext == 'webp') ? ext : 'jpg';
+
+      // 1. Immediately update local state so avatar updates instantly on UI
+      final controller = UserProfileController();
+      controller.updateAvatarBytes(bytes);
+
+      // 2. Upload to Supabase Storage 'avatars' bucket
+      String? publicUrl;
+      try {
+        final userId = AuthController.instance.currentUser?.id ??
+            'patient_${DateTime.now().millisecondsSinceEpoch}';
+        publicUrl = await AvatarUploadService.uploadAvatar(
+          bytes: bytes,
+          userId: userId,
+          fileExtension: fileExt,
+        );
+        controller.updateAvatarBytes(bytes, remoteUrl: publicUrl);
+      } catch (uploadError) {
+        debugPrint('[AvatarPicker] Supabase upload notice: $uploadError');
+        // Kept in memory even if offline/network restricted
+      }
+
+      if (mounted) {
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.check_circle_rounded,
+                    color: Colors.white, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    publicUrl != null
+                        ? 'Profile photo uploaded to Supabase!'
+                        : 'Profile photo updated successfully!',
+                  ),
+                ),
+              ],
+            ),
+            backgroundColor: const Color(0xFF10B981),
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
+    } catch (e) {
+      debugPrint('[AvatarPicker] Error picking image: $e');
+      if (mounted) {
+        setState(() {
+          _isUploading = false;
+          _uploadStatus = '';
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              source == ImageSource.camera
+                  ? 'Camera is not available on this device or permission was denied. Try choosing a file from gallery.'
+                  : 'Unable to select file from device. Please try again.',
+            ),
+            backgroundColor: AppColors.error,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -106,6 +221,47 @@ class AvatarPickerSheet extends StatelessWidget {
               ],
             ),
 
+            if (_isUploading) ...[
+              const SizedBox(height: AppSpacing.lg),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.md,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.primaryContainer.withValues(alpha: 0.5),
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.2),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Text(
+                        _uploadStatus.isNotEmpty
+                            ? _uploadStatus
+                            : 'Processing photo...',
+                        style: AppTypography.bodySmall.copyWith(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+
             const SizedBox(height: AppSpacing.lg),
 
             // Option 1: Take Photo (Camera)
@@ -115,43 +271,21 @@ class AvatarPickerSheet extends StatelessWidget {
               iconColor: AppColors.primary,
               title: 'Take a photo',
               subtitle: 'Open camera to capture new photo',
-              onTap: () {
-                final messenger = ScaffoldMessenger.of(context);
-                controller.updateAvatar('assets/images/patient_avatar.jpg');
-                Navigator.pop(context);
-                messenger.showSnackBar(
-                  const SnackBar(
-                    content: Text('Camera photo captured & updated!'),
-                    backgroundColor: AppColors.primary,
-                    behavior: SnackBarBehavior.floating,
-                    duration: Duration(seconds: 2),
-                  ),
-                );
-              },
+              enabled: !_isUploading,
+              onTap: () => _pickAndUploadImage(ImageSource.camera),
             ),
 
             const SizedBox(height: AppSpacing.sm),
 
-            // Option 2: Choose from Gallery
+            // Option 2: Choose from Gallery / Local Files
             _buildActionTile(
               context,
               icon: Icons.photo_library_outlined,
               iconColor: const Color(0xFF0284C7),
               title: 'Choose from Gallery',
-              subtitle: 'Select an image from device gallery',
-              onTap: () {
-                final messenger = ScaffoldMessenger.of(context);
-                controller.updateAvatar('assets/images/patient_avatar.jpg');
-                Navigator.pop(context);
-                messenger.showSnackBar(
-                  const SnackBar(
-                    content: Text('Gallery photo selected successfully!'),
-                    backgroundColor: AppColors.primary,
-                    behavior: SnackBarBehavior.floating,
-                    duration: Duration(seconds: 2),
-                  ),
-                );
-              },
+              subtitle: 'Select an image from device or computer',
+              enabled: !_isUploading,
+              onTap: () => _pickAndUploadImage(ImageSource.gallery),
             ),
 
             const SizedBox(height: AppSpacing.md),
@@ -167,24 +301,27 @@ class AvatarPickerSheet extends StatelessWidget {
             const SizedBox(height: AppSpacing.sm),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: presetAvatars.map((preset) {
+              children: AvatarPickerSheet.presetAvatars.map((preset) {
                 final isSelected = controller.hasAvatar &&
+                    controller.avatarBytes == null &&
                     controller.avatarPath == preset['path'];
 
                 return GestureDetector(
-                  onTap: () {
-                    final messenger = ScaffoldMessenger.of(context);
-                    controller.updateAvatar(preset['path']!);
-                    Navigator.pop(context);
-                    messenger.showSnackBar(
-                      const SnackBar(
-                        content: Text('Preset avatar updated!'),
-                        backgroundColor: AppColors.primary,
-                        behavior: SnackBarBehavior.floating,
-                        duration: Duration(seconds: 2),
-                      ),
-                    );
-                  },
+                  onTap: _isUploading
+                      ? null
+                      : () {
+                          final messenger = ScaffoldMessenger.of(context);
+                          controller.updateAvatar(preset['path']!);
+                          Navigator.pop(context);
+                          messenger.showSnackBar(
+                            const SnackBar(
+                              content: Text('Preset avatar updated!'),
+                              backgroundColor: AppColors.primary,
+                              behavior: SnackBarBehavior.floating,
+                              duration: Duration(seconds: 2),
+                            ),
+                          );
+                        },
                   child: Column(
                     children: [
                       Container(
@@ -244,19 +381,21 @@ class AvatarPickerSheet extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: TextButton.icon(
-                  onPressed: () {
-                    final messenger = ScaffoldMessenger.of(context);
-                    controller.updateAvatar(null);
-                    Navigator.pop(context);
-                    messenger.showSnackBar(
-                      const SnackBar(
-                        content: Text('Profile photo removed.'),
-                        backgroundColor: AppColors.primary,
-                        behavior: SnackBarBehavior.floating,
-                        duration: Duration(seconds: 2),
-                      ),
-                    );
-                  },
+                  onPressed: _isUploading
+                      ? null
+                      : () {
+                          final messenger = ScaffoldMessenger.of(context);
+                          controller.updateAvatar(null);
+                          Navigator.pop(context);
+                          messenger.showSnackBar(
+                            const SnackBar(
+                              content: Text('Profile photo removed.'),
+                              backgroundColor: AppColors.primary,
+                              behavior: SnackBarBehavior.floating,
+                              duration: Duration(seconds: 2),
+                            ),
+                          );
+                        },
                   icon: const Icon(
                     Icons.delete_outline_rounded,
                     size: 18,
@@ -284,6 +423,7 @@ class AvatarPickerSheet extends StatelessWidget {
     required String title,
     required String subtitle,
     required VoidCallback onTap,
+    bool enabled = true,
   }) {
     return Material(
       color: AppColors.surfaceVariant.withValues(alpha: 0.7),
@@ -292,6 +432,7 @@ class AvatarPickerSheet extends StatelessWidget {
         side: const BorderSide(color: AppColors.borderSubtle),
       ),
       child: ListTile(
+        enabled: enabled,
         leading: Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
@@ -313,7 +454,7 @@ class AvatarPickerSheet extends StatelessWidget {
           color: AppColors.textMuted,
           size: 18,
         ),
-        onTap: onTap,
+        onTap: enabled ? onTap : null,
       ),
     );
   }

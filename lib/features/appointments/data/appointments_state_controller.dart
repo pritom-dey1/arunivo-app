@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../auth/presentation/controllers/auth_controller.dart';
 import '../../prescriptions/data/models/prescription_model.dart';
 import 'models/appointment_model.dart';
 
@@ -25,6 +26,10 @@ class AppointmentsStateController extends ChangeNotifier {
 
   void _initSampleData() {
     final now = DateTime.now();
+    final currentUser = AuthController.instance.currentUser;
+    final patientName = (currentUser != null && currentUser.fullName.trim().isNotEmpty)
+        ? currentUser.fullName.trim()
+        : 'Patient Guest';
 
     // 1. Sample Prescriptions (Finalized & Amended — Drafts are never exposed to patients)
     final rxCompleted = PrescriptionModel(
@@ -36,7 +41,7 @@ class AppointmentsStateController extends ChangeNotifier {
       doctorDesignation: 'Assistant Professor & Specialist, MBBS, FCPS (Pediatrics)',
       doctorHospital: 'Dhaka Medical College Hospital',
       doctorBmdc: 'BMDC Reg #A-58210',
-      patientName: 'Patient Guest',
+      patientName: patientName,
       patientAge: '29 Yrs',
       patientGender: 'Male',
       patientSymptoms: 'Seasonal allergic rhinitis with throat irritation and frequent sneezing during weather transition.',
@@ -87,7 +92,7 @@ class AppointmentsStateController extends ChangeNotifier {
       doctorDesignation: 'Associate Professor & Cardiologist, MBBS, MD (Cardiology)',
       doctorHospital: 'National Institute of Cardiovascular Diseases (NICVD)',
       doctorBmdc: 'BMDC Reg #A-42190',
-      patientName: 'Patient Guest',
+      patientName: patientName,
       patientAge: '29 Yrs',
       patientGender: 'Male',
       patientSymptoms: 'Occasional mild chest tightness on exertion and routine hypertension monitoring.',

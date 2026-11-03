@@ -215,6 +215,54 @@ class HomeHeader extends StatelessWidget {
                                       ),
                                     );
                                   }
+                                  if (userCtrl.avatarBytes != null && userCtrl.avatarBytes!.isNotEmpty) {
+                                    return ClipOval(
+                                      child: Image.memory(
+                                        userCtrl.avatarBytes!,
+                                        width: 34,
+                                        height: 34,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (context, error, stackTrace) => Container(
+                                          decoration: const BoxDecoration(
+                                            color: AppColors.primaryContainer,
+                                            shape: BoxShape.circle,
+                                          ),
+                                          alignment: Alignment.center,
+                                          child: Text(
+                                            userCtrl.initials,
+                                            style: AppTypography.labelMedium.copyWith(
+                                              color: AppColors.primary,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                  if (userCtrl.avatarUrl != null && userCtrl.avatarUrl!.startsWith('http')) {
+                                    return ClipOval(
+                                      child: Image.network(
+                                        userCtrl.avatarUrl!,
+                                        width: 34,
+                                        height: 34,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (context, error, stackTrace) => Container(
+                                          decoration: const BoxDecoration(
+                                            color: AppColors.primaryContainer,
+                                            shape: BoxShape.circle,
+                                          ),
+                                          alignment: Alignment.center,
+                                          child: Text(
+                                            userCtrl.initials,
+                                            style: AppTypography.labelMedium.copyWith(
+                                              color: AppColors.primary,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  }
                                   return ClipOval(
                                     child: Image.asset(
                                       userCtrl.avatarPath,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../data/user_profile_controller.dart';
 import '../tabs/appointments_dashboard_tab.dart';
 import '../tabs/blood_requests_dashboard_tab.dart';
@@ -58,11 +59,20 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
     );
   }
 
+  String get _patientDisplayName {
+    final user = AuthController.instance.currentUser;
+    if (user != null && user.fullName.trim().isNotEmpty) {
+      return user.fullName.trim();
+    }
+    return _profileController.nickName;
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: _profileController,
+      listenable: Listenable.merge([_profileController, AuthController.instance]),
       builder: (context, _) {
+        final displayName = _patientDisplayName;
         return PopScope(
           canPop: true,
           child: Scaffold(
@@ -70,8 +80,10 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
             extendBody: true,
             appBar: PatientDashboardHeader(
               onBackToHome: _returnToHome,
-              patientName: _profileController.nickName,
+              patientName: displayName,
               avatarPath: _profileController.avatarPath,
+              avatarBytes: _profileController.avatarBytes,
+              avatarUrl: _profileController.avatarUrl,
               hasAvatar: _profileController.hasAvatar,
               greeting: 'Good Morning,',
             ),
