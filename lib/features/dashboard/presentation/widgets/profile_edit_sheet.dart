@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../auth/data/custom_auth_service.dart';
+import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../data/user_profile_controller.dart';
 
 /// Modal bottom sheet allowing the user to update personal details:
@@ -35,6 +37,8 @@ class _ProfileEditSheetState extends State<ProfileEditSheet> {
   late String _selectedGender;
   late String _selectedBloodGroup;
   late String _selectedDistrict;
+
+  bool _isSaving = false;
 
   final List<String> _districts = const [
     'Dhaka',
@@ -87,7 +91,7 @@ class _ProfileEditSheetState extends State<ProfileEditSheet> {
     super.dispose();
   }
 
-  void _handleSave() {
+  Future<void> _handleSave() async {
     final name = _fullNameController.text.trim();
     final nick = _nickNameController.text.trim();
     final ageParsed = int.tryParse(_ageController.text.trim());
@@ -107,18 +111,57 @@ class _ProfileEditSheetState extends State<ProfileEditSheet> {
       return;
     }
 
-    _controller.updateProfile(
-      fullName: name,
-      nickName: nick.isNotEmpty ? nick : name.split(' ').first,
-      age: ageParsed,
-      gender: _selectedGender,
-      bloodGroup: _selectedBloodGroup,
-      phone: phone,
-      district: _selectedDistrict,
-      area: area.isNotEmpty ? area : 'Main Area',
-    );
+    setState(() => _isSaving = true);
 
-    Navigator.pop(context, true);
+    try {
+      if (AuthController.instance.isAuthenticated) {
+        await AuthController.instance.updateProfile(
+          fullName: name,
+          displayName: nick.isNotEmpty ? nick : null,
+          phone: phone,
+          age: ageParsed,
+          gender: _selectedGender,
+          bloodGroup: _selectedBloodGroup,
+          district: _selectedDistrict,
+          area: area.isNotEmpty ? area : null,
+        );
+      }
+
+      // Keep local presentation controller state in sync
+      _controller.updateProfile(
+        fullName: name,
+        nickName: nick.isNotEmpty ? nick : name.split(' ').first,
+        age: ageParsed,
+        gender: _selectedGender,
+        bloodGroup: _selectedBloodGroup,
+        phone: phone,
+        district: _selectedDistrict,
+        area: area.isNotEmpty ? area : 'Main Area',
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Profile updated successfully.'),
+          backgroundColor: AppColors.primary,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+
+      Navigator.pop(context, true);
+    } catch (e) {
+      if (!mounted) return;
+      _showError(
+        e is AuthApiException
+            ? e.message
+            : 'Unable to update profile. Please try again.',
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isSaving = false);
+      }
+    }
   }
 
   void _showError(String message) {
@@ -397,11 +440,20 @@ class _ProfileEditSheetState extends State<ProfileEditSheet> {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
-                  onPressed: _handleSave,
-                  icon: const Icon(Icons.check_rounded, size: 18),
-                  label: const Text(
-                    'Save Changes',
-                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                  onPressed: _isSaving ? null : _handleSave,
+                  icon: _isSaving
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.check_rounded, size: 18),
+                  label: Text(
+                    _isSaving ? 'Saving...' : 'Save Changes',
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
                   ),
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.primary,

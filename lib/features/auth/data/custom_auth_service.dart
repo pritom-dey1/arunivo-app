@@ -328,6 +328,41 @@ class CustomAuthService {
     return AuthUser.fromMap(userMap);
   }
 
+  /// Updates profile details in the database via the auth-update-profile Edge Function.
+  Future<AuthUser> updateProfile({
+    required String accessToken,
+    String? fullName,
+    String? displayName,
+    String? phone,
+    int? age,
+    String? gender,
+    String? bloodGroup,
+    String? district,
+    String? area,
+    String? avatarUrl,
+  }) async {
+    final body = <String, dynamic>{};
+    if (fullName != null) body['full_name'] = fullName;
+    if (displayName != null) body['display_name'] = displayName;
+    if (phone != null) body['phone'] = phone;
+    if (age != null) body['age'] = age;
+    if (gender != null) body['gender'] = gender;
+    if (bloodGroup != null) body['blood_group'] = bloodGroup;
+    if (district != null) body['district'] = district;
+    if (area != null) body['area'] = area;
+    if (avatarUrl != null) body['avatar_url'] = avatarUrl;
+
+    final data = await _sendRequest(
+      'auth-update-profile',
+      method: 'POST',
+      body: body,
+      bearerToken: accessToken,
+    );
+
+    final userMap = data['user'] as Map<String, dynamic>? ?? {};
+    return AuthUser.fromMap(userMap);
+  }
+
   /// Revokes custom session on server.
   Future<void> signOut({
     String? accessToken,

@@ -311,6 +311,7 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
                           final messenger = ScaffoldMessenger.of(context);
                           controller.updateAvatar(preset['path']!);
                           Navigator.pop(context);
+                          messenger.hideCurrentSnackBar();
                           messenger.showSnackBar(
                             const SnackBar(
                               content: Text('Preset avatar updated!'),

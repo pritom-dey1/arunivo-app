@@ -48,8 +48,14 @@ enum DoctorApprovalStatus {
 class AuthUser {
   final String id;
   final String fullName;
+  final String? displayName;
   final String email;
   final String phone;
+  final int? age;
+  final String? gender;
+  final String? bloodGroup;
+  final String? district;
+  final String? area;
   final UserRole role;
   final AccountStatus accountStatus;
   final DoctorApprovalStatus? doctorApprovalStatus;
@@ -61,8 +67,14 @@ class AuthUser {
   const AuthUser({
     required this.id,
     required this.fullName,
+    this.displayName,
     required this.email,
     required this.phone,
+    this.age,
+    this.gender,
+    this.bloodGroup,
+    this.district,
+    this.area,
     required this.role,
     required this.accountStatus,
     this.doctorApprovalStatus,
@@ -81,8 +93,14 @@ class AuthUser {
   AuthUser copyWith({
     String? id,
     String? fullName,
+    String? displayName,
     String? email,
     String? phone,
+    int? age,
+    String? gender,
+    String? bloodGroup,
+    String? district,
+    String? area,
     UserRole? role,
     AccountStatus? accountStatus,
     DoctorApprovalStatus? doctorApprovalStatus,
@@ -94,8 +112,14 @@ class AuthUser {
     return AuthUser(
       id: id ?? this.id,
       fullName: fullName ?? this.fullName,
+      displayName: displayName ?? this.displayName,
       email: email ?? this.email,
       phone: phone ?? this.phone,
+      age: age ?? this.age,
+      gender: gender ?? this.gender,
+      bloodGroup: bloodGroup ?? this.bloodGroup,
+      district: district ?? this.district,
+      area: area ?? this.area,
       role: role ?? this.role,
       accountStatus: accountStatus ?? this.accountStatus,
       doctorApprovalStatus: doctorApprovalStatus ?? this.doctorApprovalStatus,
@@ -110,8 +134,14 @@ class AuthUser {
     return AuthUser(
       id: map['id'] as String? ?? '',
       fullName: map['full_name'] as String? ?? '',
+      displayName: map['display_name'] as String?,
       email: map['email'] as String? ?? '',
       phone: map['phone'] as String? ?? '',
+      age: map['age'] is num ? (map['age'] as num).toInt() : (int.tryParse(map['age']?.toString() ?? '')),
+      gender: map['gender'] as String?,
+      bloodGroup: map['blood_group'] as String?,
+      district: map['district'] as String?,
+      area: map['area'] as String?,
       role: UserRole.fromString(map['role'] as String?),
       accountStatus: AccountStatus.fromString(map['account_status'] as String?),
       doctorApprovalStatus:
@@ -129,8 +159,14 @@ class AuthUser {
     return {
       'id': id,
       'full_name': fullName,
+      if (displayName != null) 'display_name': displayName,
       'email': email,
       'phone': phone,
+      if (age != null) 'age': age,
+      if (gender != null) 'gender': gender,
+      if (bloodGroup != null) 'blood_group': bloodGroup,
+      if (district != null) 'district': district,
+      if (area != null) 'area': area,
       'role': role.name,
       'account_status': accountStatus.name,
       'doctor_approval_status': doctorApprovalStatus?.name,

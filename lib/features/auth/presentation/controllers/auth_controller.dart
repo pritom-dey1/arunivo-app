@@ -344,6 +344,69 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Updates profile details in the database and persists them in the active session.
+  Future<AuthUser> updateProfile({
+    String? fullName,
+    String? displayName,
+    String? phone,
+    int? age,
+    String? gender,
+    String? bloodGroup,
+    String? district,
+    String? area,
+    String? avatarUrl,
+  }) async {
+    final token = _accessToken;
+    if (token == null || token.isEmpty) {
+      throw const AuthApiException('No active authentication session found.');
+    }
+
+    _setLoading(true);
+    _errorMessage = null;
+
+    try {
+      final updatedUser = await _authService.updateProfile(
+        accessToken: token,
+        fullName: fullName,
+        displayName: displayName,
+        phone: phone,
+        age: age,
+        gender: gender,
+        bloodGroup: bloodGroup,
+        district: district,
+        area: area,
+        avatarUrl: avatarUrl,
+      );
+
+      _currentUser = updatedUser;
+
+      final session = await _sessionStorage.getSession();
+      if (session != null) {
+        await _sessionStorage.saveSession(
+          accessToken: session.accessToken,
+          refreshToken: session.refreshToken,
+          accessExpiresAt: session.accessExpiresAt,
+          user: updatedUser,
+        );
+      }
+
+      if (avatarUrl != null && avatarUrl.isNotEmpty) {
+        await _sessionStorage.saveAvatarUrl(avatarUrl);
+      }
+
+      notifyListeners();
+      return updatedUser;
+    } on AuthApiException catch (e) {
+      _errorMessage = e.message;
+      rethrow;
+    } catch (e) {
+      _errorMessage = 'Failed to update profile. Please try again.';
+      throw AuthApiException(_errorMessage!);
+    } finally {
+      _setLoading(false);
+    }
+  }
+
   /// Updates and persists the current user's profile avatar URL.
   Future<void> updateCurrentUserAvatar(String avatarUrl) async {
     await _sessionStorage.saveAvatarUrl(avatarUrl);

@@ -50,10 +50,25 @@ class UserProfileController extends ChangeNotifier {
   void _syncWithCurrentUser() {
     final user = AuthController.instance.currentUser;
     if (user != null && user.fullName.trim().isNotEmpty) {
-      if (!_hasCustomProfile) {
-        _fullName = user.fullName.trim();
-        final parts = _fullName.split(RegExp(r'\s+'));
+      _fullName = user.fullName.trim();
+      final parts = _fullName.split(RegExp(r'\s+'));
+      if (user.displayName != null && user.displayName!.trim().isNotEmpty) {
+        _nickName = user.displayName!.trim();
+      } else {
         _nickName = parts.isNotEmpty ? parts.first : _fullName;
+      }
+      if (user.age != null && user.age! > 0) _age = user.age!;
+      if (user.gender != null && user.gender!.trim().isNotEmpty) {
+        _gender = user.gender!.trim();
+      }
+      if (user.bloodGroup != null && user.bloodGroup!.trim().isNotEmpty) {
+        _bloodGroup = user.bloodGroup!.trim();
+      }
+      if (user.district != null && user.district!.trim().isNotEmpty) {
+        _district = user.district!.trim();
+      }
+      if (user.area != null && user.area!.trim().isNotEmpty) {
+        _area = user.area!.trim();
       }
       if (user.email.isNotEmpty) _email = user.email;
       if (user.phone.isNotEmpty) _phone = user.phone;
@@ -83,6 +98,7 @@ class UserProfileController extends ChangeNotifier {
   Uint8List? get avatarBytes => _avatarBytes;
   String? get avatarUrl => _avatarUrl;
   bool get hasAvatar => _hasAvatar;
+  bool get hasCustomProfile => _hasCustomProfile;
   String get initials {
     final parts = _fullName.trim().split(RegExp(r'\s+'));
     if (parts.isEmpty || parts.first.isEmpty) return 'JD';
