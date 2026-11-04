@@ -380,5 +380,65 @@ void main() {
         expect(find.text('Group: A+'), findsNothing);
       },
     );
+
+    testWidgets(
+      '9. End-to-end Two-Way Handshake, 90-day Cooldown & Certificate auto-generation',
+      (WidgetTester tester) async {
+        final controller = BloodStateController();
+        final initialHistoryCount = controller.donationHistory.length;
+
+        // 1. Save eligible donor profile
+        controller.saveDonorProfile(
+          DonorProfileModel(
+            fullName: 'Pritom Dey',
+            phone: '+880 1812-345678',
+            district: 'Dhaka',
+            area: 'Bakshibazar',
+            bloodGroup: 'O+',
+            hasNotDonatedBefore: true,
+            registeredAt: DateTime.now(),
+          ),
+        );
+        expect(controller.currentDonorProfile!.isEligibleByCooldown, isTrue);
+
+        // 2. Submit offer on REQ-BD-101 (2 units requested, 1 already collected)
+        controller.submitDonationOffer(
+          requestId: 'REQ-BD-101',
+          donorName: 'Pritom Dey',
+          donorBloodGroup: 'O+',
+          donorPhone: '+880 1812-345678',
+        );
+
+        var offer = controller.getOfferForRequest('REQ-BD-101')!;
+        // Initially offerSent -> contact is masked
+        expect(offer.isContactRevealed, isFalse);
+
+        // 3. Requester accepts offer -> Two-Way Handshake unlocks contact
+        controller.acceptOffer(offer.id);
+        offer = controller.getOfferForRequest('REQ-BD-101')!;
+        expect(offer.progress, DonationOfferProgress.coordinationConfirmed);
+        expect(offer.isContactRevealed, isTrue);
+
+        // 4. Requester confirms Blood Received -> auto-generates certificate & triggers 90-day cooldown
+        controller.updateReceiptConfirmation(
+          'REQ-BD-101',
+          BloodReceiptConfirmation.bloodReceived,
+          thankYouMessage: 'অসংখ্য ধন্যবাদ আপনার মহৎ রক্তদানের জন্য।',
+        );
+
+        final updatedReq = controller.getRequestById('REQ-BD-101')!;
+        expect(updatedReq.unitsCollected, 2);
+        expect(updatedReq.status, BloodRequestStatus.fulfilled);
+        expect(controller.donationHistory.length, initialHistoryCount + 1);
+        expect(
+          controller.donationHistory.first.thankYouNote,
+          'অসংখ্য ধন্যবাদ আপনার মহৎ রক্তদানের জন্য।',
+        );
+
+        // Donor is now in 90-day recovery cooldown
+        expect(controller.currentDonorProfile!.isEligibleByCooldown, isFalse);
+        expect(controller.currentDonorProfile!.cooldownDaysRemaining, 90);
+      },
+    );
   });
 }

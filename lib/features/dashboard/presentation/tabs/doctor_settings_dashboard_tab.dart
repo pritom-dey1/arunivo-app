@@ -9,6 +9,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/glass_card.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../doctor_verification/presentation/widgets/doctor_verification_sheet.dart';
+import '../../services/avatar_upload_service.dart';
 
 /// Doctor Settings & Practice Preferences Tab:
 ///
@@ -150,10 +151,31 @@ class _DoctorSettingsDashboardTabState
                       );
                       if (picked != null) {
                         final bytes = await picked.readAsBytes();
+                        final ext = picked.name.split('.').last.toLowerCase();
+                        final fileExt = (ext == 'png' || ext == 'webp') ? ext : 'jpg';
+
                         setState(() {
                           _doctorAvatarBytes = bytes;
                           _doctorAvatarAsset = null;
                         });
+
+                        try {
+                          final authController = AuthController.instance;
+                          final userId = authController.currentUser?.id ??
+                              'doctor_${DateTime.now().millisecondsSinceEpoch}';
+                          final oldAvatarUrl = authController.currentUser?.avatarUrl;
+
+                          final publicUrl = await AvatarUploadService.uploadAvatar(
+                            bytes: bytes,
+                            userId: userId,
+                            oldAvatarUrl: oldAvatarUrl,
+                            fileExtension: fileExt,
+                          );
+                          await authController.updateCurrentUserAvatar(publicUrl);
+                        } catch (e) {
+                          debugPrint('[DoctorAvatarPicker] Upload notice: $e');
+                        }
+
                         if (mounted) {
                           messenger.showSnackBar(
                             const SnackBar(
@@ -216,10 +238,31 @@ class _DoctorSettingsDashboardTabState
                       );
                       if (picked != null) {
                         final bytes = await picked.readAsBytes();
+                        final ext = picked.name.split('.').last.toLowerCase();
+                        final fileExt = (ext == 'png' || ext == 'webp') ? ext : 'jpg';
+
                         setState(() {
                           _doctorAvatarBytes = bytes;
                           _doctorAvatarAsset = null;
                         });
+
+                        try {
+                          final authController = AuthController.instance;
+                          final userId = authController.currentUser?.id ??
+                              'doctor_${DateTime.now().millisecondsSinceEpoch}';
+                          final oldAvatarUrl = authController.currentUser?.avatarUrl;
+
+                          final publicUrl = await AvatarUploadService.uploadAvatar(
+                            bytes: bytes,
+                            userId: userId,
+                            oldAvatarUrl: oldAvatarUrl,
+                            fileExtension: fileExt,
+                          );
+                          await authController.updateCurrentUserAvatar(publicUrl);
+                        } catch (e) {
+                          debugPrint('[DoctorAvatarPicker] Camera upload notice: $e');
+                        }
+
                         if (mounted) {
                           messenger.showSnackBar(
                             const SnackBar(
@@ -855,6 +898,48 @@ class _DoctorSettingsDashboardTabState
     );
   }
 
+  Widget _buildDoctorAvatar(String doctorName) {
+    if (_doctorAvatarBytes != null) {
+      return Image.memory(
+        _doctorAvatarBytes!,
+        fit: BoxFit.cover,
+      );
+    }
+    final remoteUrl = AuthController.instance.currentUser?.avatarUrl;
+    if (remoteUrl != null && remoteUrl.isNotEmpty) {
+      return Image.network(
+        remoteUrl,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => _buildDoctorInitials(doctorName),
+      );
+    }
+    if (_doctorAvatarAsset != null) {
+      return Image.asset(
+        _doctorAvatarAsset!,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => _buildDoctorInitials(doctorName),
+      );
+    }
+    return _buildDoctorInitials(doctorName);
+  }
+
+  Widget _buildDoctorInitials(String doctorName) {
+    return CircleAvatar(
+      backgroundColor: AppColors.primaryContainer,
+      child: Text(
+        doctorName
+            .split(' ')
+            .map((p) => p.isNotEmpty ? p[0] : '')
+            .take(2)
+            .join(),
+        style: AppTypography.titleMedium.copyWith(
+          fontWeight: FontWeight.w700,
+          color: AppColors.primary,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final currentUser = AuthController.instance.currentUser;
@@ -908,44 +993,7 @@ class _DoctorSettingsDashboardTabState
                               ],
                             ),
                             child: ClipOval(
-                              child: _doctorAvatarBytes != null
-                                  ? Image.memory(
-                                      _doctorAvatarBytes!,
-                                      fit: BoxFit.cover,
-                                    )
-                                  : (_doctorAvatarAsset != null
-                                      ? Image.asset(
-                                          _doctorAvatarAsset!,
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (_, _, _) => CircleAvatar(
-                                            backgroundColor: AppColors.primaryContainer,
-                                            child: Text(
-                                              doctorName
-                                                  .split(' ')
-                                                  .map((p) => p.isNotEmpty ? p[0] : '')
-                                                  .take(2)
-                                                  .join(),
-                                              style: AppTypography.titleMedium.copyWith(
-                                                fontWeight: FontWeight.w700,
-                                                color: AppColors.primary,
-                                              ),
-                                            ),
-                                          ),
-                                        )
-                                      : CircleAvatar(
-                                          backgroundColor: AppColors.primaryContainer,
-                                          child: Text(
-                                            doctorName
-                                                .split(' ')
-                                                .map((p) => p.isNotEmpty ? p[0] : '')
-                                                .take(2)
-                                                .join(),
-                                            style: AppTypography.titleMedium.copyWith(
-                                              fontWeight: FontWeight.w700,
-                                              color: AppColors.primary,
-                                            ),
-                                          ),
-                                        )),
+                              child: _buildDoctorAvatar(doctorName),
                             ),
                           ),
                           Positioned(

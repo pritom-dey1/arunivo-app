@@ -268,6 +268,34 @@ class _DonorProfileSheetState extends State<DonorProfileSheet> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           const Text(
+                            '90-Day Recovery Cycle',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                            ),
+                          ),
+                          Flexible(
+                            child: Text(
+                              profile.cooldownStatusLabel,
+                              style: TextStyle(
+                                color: profile.isEligibleByCooldown
+                                    ? AppColors.onSuccessContainer
+                                    : AppColors.warning,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      const Divider(height: 1, color: AppColors.borderLight),
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
                             'Preferred Area',
                             style: TextStyle(
                               fontWeight: FontWeight.w700,
@@ -319,6 +347,7 @@ class _DonorProfileSheetState extends State<DonorProfileSheet> {
                       area: profile.area,
                       bloodGroup: profile.bloodGroup,
                       lastDonationDate: profile.lastDonationDate,
+                      lastDonatedAt: profile.lastDonatedAt,
                       hasNotDonatedBefore: profile.hasNotDonatedBefore,
                       willingToBeContacted: val,
                       preferredArea: profile.preferredArea,

@@ -79,7 +79,9 @@ class AuthController extends ChangeNotifier {
 
       // Immediately hydrate cached user and tokens so role and profile are instantly active
       _currentUser = session.user;
-      final savedAvatar = await _sessionStorage.getAvatarUrl();
+      final savedAvatar = (session.user.avatarUrl != null && session.user.avatarUrl!.isNotEmpty)
+          ? session.user.avatarUrl
+          : await _sessionStorage.getAvatarUrl(userId: session.user.id);
       if (savedAvatar != null && savedAvatar.isNotEmpty) {
         _currentUser = _currentUser!.copyWith(avatarUrl: savedAvatar);
       }
@@ -104,7 +106,7 @@ class AuthController extends ChangeNotifier {
             accessExpiresAt: refreshed.accessExpiresAt,
           );
         } catch (_) {
-          await _sessionStorage.clearSession();
+          await _sessionStorage.clearSession(userId: _currentUser?.id);
           _status = AuthStatus.unauthenticated;
           notifyListeners();
           return;
@@ -114,15 +116,15 @@ class AuthController extends ChangeNotifier {
       // Validate session with auth-me on the server
       try {
         final serverUser = await _authService.getMe(accessToken: token);
-        final currentAvatar = _currentUser?.avatarUrl ?? await _sessionStorage.getAvatarUrl();
-        _currentUser = (currentAvatar != null && currentAvatar.isNotEmpty)
-            ? serverUser.copyWith(avatarUrl: currentAvatar)
-            : serverUser;
+        final userAvatar = (serverUser.avatarUrl != null && serverUser.avatarUrl!.isNotEmpty)
+            ? serverUser.avatarUrl
+            : await _sessionStorage.getAvatarUrl(userId: serverUser.id);
+        _currentUser = serverUser.copyWith(avatarUrl: userAvatar);
         _accessToken = token;
         _status = AuthStatus.authenticated;
       } catch (_) {
         // If server reports revoked / invalid, sign out
-        await _sessionStorage.clearSession();
+        await _sessionStorage.clearSession(userId: _currentUser?.id);
         _status = AuthStatus.unauthenticated;
       }
     } catch (_) {
@@ -278,14 +280,16 @@ class AuthController extends ChangeNotifier {
   /// Signs out and revokes active session on the backend.
   Future<void> signOut() async {
     _setLoading(true);
+    final userId = _currentUser?.id;
     try {
       await _authService.signOut(
         accessToken: _accessToken,
         refreshToken: _refreshToken,
       );
     } finally {
-      await _sessionStorage.clearSession();
+      await _sessionStorage.clearSession(userId: userId);
       await _sessionStorage.clearPendingOtpState();
+      await _sessionStorage.clearAvatarUrl(userId: userId);
       _currentUser = null;
       _accessToken = null;
       _refreshToken = null;
@@ -407,9 +411,10 @@ class AuthController extends ChangeNotifier {
     }
   }
 
-  /// Updates and persists the current user's profile avatar URL.
+  /// Updates and persists the current user's profile avatar URL in database and storage.
   Future<void> updateCurrentUserAvatar(String avatarUrl) async {
-    await _sessionStorage.saveAvatarUrl(avatarUrl);
+    final userId = _currentUser?.id;
+    await _sessionStorage.saveAvatarUrl(avatarUrl, userId: userId);
     if (_currentUser != null) {
       _currentUser = _currentUser!.copyWith(avatarUrl: avatarUrl);
       final session = await _sessionStorage.getSession();
@@ -420,6 +425,18 @@ class AuthController extends ChangeNotifier {
           accessExpiresAt: session.accessExpiresAt,
           user: _currentUser!,
         );
+      }
+
+      if (_accessToken != null && _accessToken!.isNotEmpty) {
+        try {
+          final updated = await _authService.updateProfile(
+            accessToken: _accessToken!,
+            avatarUrl: avatarUrl,
+          );
+          _currentUser = updated;
+        } catch (e) {
+          debugPrint('[AuthController] Avatar database sync notice: $e');
+        }
       }
     }
     notifyListeners();

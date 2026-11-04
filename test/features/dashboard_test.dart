@@ -424,8 +424,8 @@ void main() {
         expect(find.text('24 Yrs'), findsOneWidget);
         expect(find.text('Banani, Dhaka'), findsOneWidget);
 
-        // Tap 'Edit Info' quick action
-        await tester.tap(find.text('Edit Info'));
+        // Tap 'Edit' profile button
+        await tester.tap(find.text('Edit'));
         await tester.pumpAndSettle();
 
         expect(find.text('Edit Profile Information'), findsOneWidget);
@@ -445,8 +445,8 @@ void main() {
         expect(find.text('Ayesha Rahman'), findsOneWidget);
         expect(find.text('27 Yrs'), findsOneWidget);
 
-        // Tap 'Set Location' quick action
-        await tester.tap(find.text('Set Location'));
+        // Tap location chip to update location
+        await tester.tap(find.text('Banani, Dhaka'));
         await tester.pumpAndSettle();
 
         expect(find.text('Set your primary district and area across Bangladesh.'), findsOneWidget);

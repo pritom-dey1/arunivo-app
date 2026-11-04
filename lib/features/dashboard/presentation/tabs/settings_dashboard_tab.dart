@@ -332,38 +332,6 @@ class _SettingsDashboardTabState extends State<SettingsDashboardTab> {
                           ],
                         ),
 
-                        const SizedBox(height: AppSpacing.md),
-                        const Divider(height: 1, color: AppColors.borderSubtle),
-                        const SizedBox(height: AppSpacing.sm),
-
-                        // 3 Quick Action touchpoints
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _buildQuickActionButton(
-                                icon: Icons.photo_camera_outlined,
-                                label: 'Change Photo',
-                                onTap: () => AvatarPickerSheet.show(context),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: _buildQuickActionButton(
-                                icon: Icons.badge_outlined,
-                                label: 'Edit Info',
-                                onTap: () => ProfileEditSheet.show(context),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: _buildQuickActionButton(
-                                icon: Icons.map_outlined,
-                                label: 'Set Location',
-                                onTap: () => LocationEditSheet.show(context),
-                              ),
-                            ),
-                          ],
-                        ),
                       ],
                     ),
                   ),
@@ -759,48 +727,6 @@ class _SettingsDashboardTabState extends State<SettingsDashboardTab> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildQuickActionButton({
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceVariant.withValues(alpha: 0.7),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: AppColors.borderSubtle,
-              width: 0.9,
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 17, color: AppColors.primary),
-              const SizedBox(height: 3),
-              Text(
-                label,
-                style: AppTypography.bodySmall.copyWith(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 11,
-                  color: AppColors.navy,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

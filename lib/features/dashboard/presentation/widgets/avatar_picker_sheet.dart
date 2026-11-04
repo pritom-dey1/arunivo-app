@@ -97,9 +97,11 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
         final authController = AuthController.instance;
         final userId = authController.currentUser?.id ??
             'patient_${DateTime.now().millisecondsSinceEpoch}';
+        final oldAvatarUrl = authController.currentUser?.avatarUrl ?? controller.avatarUrl;
         publicUrl = await AvatarUploadService.uploadAvatar(
           bytes: bytes,
           userId: userId,
+          oldAvatarUrl: oldAvatarUrl,
           fileExtension: fileExt,
         );
         controller.updateAvatarBytes(bytes, remoteUrl: publicUrl);
@@ -384,9 +386,15 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
                       ? null
                       : () {
                           final messenger = ScaffoldMessenger.of(context);
+                          final oldUrl = AuthController.instance.currentUser?.avatarUrl ?? controller.avatarUrl;
+                          final userId = AuthController.instance.currentUser?.id;
                           controller.updateAvatar(null);
                           AuthController.instance.updateCurrentUserAvatar('');
+                          if (userId != null && oldUrl != null && oldUrl.isNotEmpty) {
+                            AvatarUploadService.deleteAvatar(userId: userId, avatarUrl: oldUrl);
+                          }
                           Navigator.pop(context);
+                          messenger.hideCurrentSnackBar();
                           messenger.showSnackBar(
                             const SnackBar(
                               content: Text('Profile photo removed.'),

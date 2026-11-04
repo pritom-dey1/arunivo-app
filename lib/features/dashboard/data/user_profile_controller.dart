@@ -14,21 +14,7 @@ class UserProfileController extends ChangeNotifier {
 
   UserProfileController._internal() {
     _syncWithCurrentUser();
-    _loadPersistedAvatar();
     AuthController.instance.addListener(_syncWithCurrentUser);
-  }
-
-  Future<void> _loadPersistedAvatar() async {
-    try {
-      const storage = AuthSessionStorage();
-      final savedUrl = await storage.getAvatarUrl();
-      if (savedUrl != null && savedUrl.isNotEmpty) {
-        _avatarUrl = savedUrl;
-        _hasAvatar = true;
-        _hasCustomAvatar = true;
-        notifyListeners();
-      }
-    } catch (_) {}
   }
 
   String _fullName = 'Reze Chowdhury';
@@ -76,9 +62,12 @@ class UserProfileController extends ChangeNotifier {
         _avatarUrl = user.avatarUrl;
         _hasAvatar = true;
         _hasCustomAvatar = true;
-      } else if (!_hasCustomAvatar && (_avatarUrl == null || _avatarUrl!.isEmpty)) {
-        // If a registered user has not picked a specific photo, show their initials
+      } else {
+        // If a registered user has not uploaded a photo, show their initials, never another user's avatar
+        _avatarUrl = null;
+        _avatarBytes = null;
         _hasAvatar = false;
+        _hasCustomAvatar = false;
       }
       notifyListeners();
     }
@@ -98,6 +87,7 @@ class UserProfileController extends ChangeNotifier {
   Uint8List? get avatarBytes => _avatarBytes;
   String? get avatarUrl => _avatarUrl;
   bool get hasAvatar => _hasAvatar;
+  bool get hasCustomAvatar => _hasCustomAvatar;
   bool get hasCustomProfile => _hasCustomProfile;
   String get initials {
     final parts = _fullName.trim().split(RegExp(r'\s+'));

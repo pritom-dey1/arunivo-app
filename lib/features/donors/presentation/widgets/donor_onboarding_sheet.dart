@@ -169,6 +169,7 @@ class _DonorOnboardingBottomSheetState
           : (_lastDonationDate != null
                 ? '${_lastDonationDate!.day}/${_lastDonationDate!.month}/${_lastDonationDate!.year}'
                 : 'Over 6 months ago'),
+      lastDonatedAt: _hasNotDonatedBefore ? null : _lastDonationDate,
       hasNotDonatedBefore: _hasNotDonatedBefore,
       willingToBeContacted: _willingToBeContacted,
       preferredArea: _preferredAreaController.text.trim().isEmpty
@@ -184,7 +185,7 @@ class _DonorOnboardingBottomSheetState
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Your demo donor profile is ready.'),
+        content: Text('Your voluntary donor profile is ready.'),
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.success,
       ),

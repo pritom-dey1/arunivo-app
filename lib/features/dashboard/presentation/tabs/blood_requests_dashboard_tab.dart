@@ -760,6 +760,12 @@ class _BloodRequestsDashboardTabState extends State<BloodRequestsDashboardTab> {
               ),
               const SizedBox(height: AppSpacing.sm),
               _buildDetailRow(
+                icon: Icons.health_and_safety_outlined,
+                label: 'Recovery status',
+                value: profile.cooldownStatusLabel,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              _buildDetailRow(
                 icon: Icons.location_on_outlined,
                 label: 'Coverage area',
                 value: profile.preferredArea ??

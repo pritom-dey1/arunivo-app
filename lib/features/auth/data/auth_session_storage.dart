@@ -311,30 +311,49 @@ class AuthSessionStorage {
     await _storage.delete(key: _keyPendingOtpState);
   }
 
-  Future<void> saveAvatarUrl(String url) async {
+  static String _avatarKeyFor(String? userId) {
+    if (userId != null && userId.trim().isNotEmpty) {
+      return '${_keyAvatarUrl}_$userId';
+    }
+    return _keyAvatarUrl;
+  }
+
+  Future<void> saveAvatarUrl(String url, {String? userId}) async {
+    final key = _avatarKeyFor(userId);
     if (isTestEnvironment) {
+      _testMemoryStorage[key] = url;
       _testMemoryStorage[_keyAvatarUrl] = url;
       return;
     }
+    await _storage.write(key: key, value: url);
     await _storage.write(key: _keyAvatarUrl, value: url);
   }
 
-  Future<String?> getAvatarUrl() async {
+  Future<String?> getAvatarUrl({String? userId}) async {
+    final key = _avatarKeyFor(userId);
     if (isTestEnvironment) {
-      return _testMemoryStorage[_keyAvatarUrl];
+      return _testMemoryStorage[key] ?? _testMemoryStorage[_keyAvatarUrl];
     }
-    return await _storage.read(key: _keyAvatarUrl);
+    final scoped = await _storage.read(key: key);
+    if (scoped != null && scoped.isNotEmpty) return scoped;
+    if (userId == null) {
+      return await _storage.read(key: _keyAvatarUrl);
+    }
+    return null;
   }
 
-  Future<void> clearAvatarUrl() async {
+  Future<void> clearAvatarUrl({String? userId}) async {
+    final key = _avatarKeyFor(userId);
     if (isTestEnvironment) {
+      _testMemoryStorage.remove(key);
       _testMemoryStorage.remove(_keyAvatarUrl);
       return;
     }
+    await _storage.delete(key: key);
     await _storage.delete(key: _keyAvatarUrl);
   }
 
-  Future<void> clearSession() async {
+  Future<void> clearSession({String? userId}) async {
     if (isTestEnvironment) {
       _testMemoryStorage.clear();
       return;
@@ -343,5 +362,9 @@ class AuthSessionStorage {
     await _storage.delete(key: _keyRefreshToken);
     await _storage.delete(key: _keyAccessExpiresAt);
     await _storage.delete(key: _keyUserData);
+    await _storage.delete(key: _keyAvatarUrl);
+    if (userId != null && userId.trim().isNotEmpty) {
+      await _storage.delete(key: '${_keyAvatarUrl}_$userId');
+    }
   }
 }

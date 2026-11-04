@@ -155,7 +155,7 @@ class _BloodSupportScreenState extends State<BloodSupportScreen>
     if (result == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Demo request created. Pending review.'),
+          content: Text('Blood request submitted. Pending review.'),
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.primary,
         ),

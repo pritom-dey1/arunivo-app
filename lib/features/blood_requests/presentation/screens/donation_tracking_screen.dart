@@ -27,6 +27,7 @@ class DonationTrackingScreen extends StatefulWidget {
 class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
   late TrackingDemoRole _activeRole;
   late BloodStateController _controller;
+  final TextEditingController _thankYouNoteController = TextEditingController();
 
   @override
   void initState() {
@@ -41,6 +42,7 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
   @override
   void dispose() {
     _controller.removeListener(_onStateChanged);
+    _thankYouNoteController.dispose();
     super.dispose();
   }
 
@@ -103,13 +105,113 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
         note: 'Requester confirmed blood support received.',
         unitsCollected: req.unitsCollected + 1,
         markFulfilled: shouldFulfill,
+        thankYouMessage: _thankYouNoteController.text.trim(),
       );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Blood receipt confirmed! Donor certificate issued & 90-day recovery started.',
+            ),
+            backgroundColor: AppColors.success,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     } else {
       _controller.updateReceiptConfirmation(
         req.id,
         BloodReceiptConfirmation.notReceivedNeedsFollowUp,
         note: 'Requester noted support not yet received or coordination required follow-up.',
       );
+    }
+  }
+
+  Future<void> _showReportFraudDialog() async {
+    String selectedReason = 'Asked for advance bKash/Nagad travel fare';
+    final reasons = [
+      'Asked for advance bKash/Nagad travel fare',
+      'Demanded money for blood bag or hospital test',
+      'Suspected broker / commercial blood seller',
+      'Unresponsive or misleading coordination',
+    ];
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Row(
+            children: [
+              Icon(Icons.gpp_bad_rounded, color: AppColors.error, size: 22),
+              SizedBox(width: 8),
+              Expanded(child: Text('Report Fraud / Safety Issue')),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Blood donation on Arunivo is strictly voluntary and free. Select the issue to immediately terminate this offer and flag the account:',
+                style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 12),
+              RadioGroup<String>(
+                groupValue: selectedReason,
+                onChanged: (val) {
+                  if (val != null) {
+                    setDialogState(() => selectedReason = val);
+                  }
+                },
+                child: Column(
+                  children: reasons
+                      .map(
+                        (r) => RadioListTile<String>(
+                          value: r,
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            r,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      )
+                      .toList(),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Report & Block Offer'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (confirmed == true) {
+      _controller.reportOfferFraud(_getCurrentOffer().id, selectedReason);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Safety report submitted. Offer terminated & account flagged for review.',
+            ),
+            backgroundColor: AppColors.error,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     }
   }
 
@@ -410,6 +512,72 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
               ),
             ],
           ),
+          const SizedBox(height: AppSpacing.sm),
+
+          // Two-Way Handshake Phone Privacy & Anti-Scam Shield
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.sm,
+              vertical: 6,
+            ),
+            decoration: BoxDecoration(
+              color: offer.isContactRevealed
+                  ? AppColors.successContainer.withValues(alpha: 0.65)
+                  : AppColors.surfaceVariant,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: offer.isContactRevealed
+                    ? AppColors.success.withValues(alpha: 0.3)
+                    : AppColors.border,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      offer.isContactRevealed
+                          ? Icons.lock_open_rounded
+                          : Icons.lock_outline_rounded,
+                      size: 14,
+                      color: offer.isContactRevealed
+                          ? AppColors.onSuccessContainer
+                          : AppColors.textSecondary,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        offer.isContactRevealed
+                            ? (_activeRole == TrackingDemoRole.donor
+                                  ? 'Requester (${request.contactName}): ${request.contactPhone}'
+                                  : 'Donor (${offer.donorName}): ${offer.donorPhone}')
+                            : (_activeRole == TrackingDemoRole.donor
+                                  ? 'Requester Phone: ${BloodCompatibilityHelper.maskPhoneNumber(request.contactPhone)} (Unlocks on confirmation)'
+                                  : 'Donor Phone: ${BloodCompatibilityHelper.maskPhoneNumber(offer.donorPhone)} (Accept offer to unlock)'),
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: offer.isContactRevealed
+                              ? AppColors.onSuccessContainer
+                              : AppColors.navy,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                const Text(
+                  'সতর্কতা: রক্তদান সম্পূর্ণ বিনামূল্যে। যাতায়াত ভাড়া বা অন্য কোনো অজুহাতে অগ্রিম বিকাশ/নগদে টাকা পাঠাবেন না।',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.bloodRed,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -573,7 +741,7 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
                   // Step Content
                   Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -871,6 +1039,26 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
 
         const SizedBox(height: AppSpacing.sm),
 
+        if (offer.progress == DonationOfferProgress.arrivedAtHospital ||
+            offer.progress == DonationOfferProgress.donationStarted) ...[
+          OutlinedButton.icon(
+            icon: const Icon(Icons.medical_services_outlined, size: 17),
+            label: const Text('Medically Deferred at Hospital Screening'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.warning,
+              side: const BorderSide(color: AppColors.warning),
+              padding: const EdgeInsets.symmetric(vertical: 11),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            onPressed: () {
+              _controller.markMedicallyDeferred(offer.id);
+            },
+          ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
+
         if (offer.progress != DonationOfferProgress.donationReportedComplete)
           OutlinedButton(
             onPressed: _withdrawOffer,
@@ -896,7 +1084,7 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Requester Demo Actions',
+          'Requester Coordination Actions',
           style: AppTypography.titleSmall.copyWith(
             fontWeight: FontWeight.w700,
             color: AppColors.navy,
@@ -904,7 +1092,7 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
         ),
         const SizedBox(height: 4),
         Text(
-          'Acknowledge donor coordination and confirm blood receipt:',
+          'Accept donor coordination, confirm blood receipt, or report safety issues:',
           style: AppTypography.bodySmall.copyWith(
             color: AppColors.textMuted,
             fontSize: 11.5,
@@ -912,7 +1100,7 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
         ),
         const SizedBox(height: AppSpacing.md),
 
-        if (offer.progress == DonationOfferProgress.offerSent)
+        if (offer.progress == DonationOfferProgress.offerSent) ...[
           FilledButton.icon(
             icon: const Icon(Icons.handshake_outlined, size: 18),
             label: const Text('Acknowledge Coordination with Donor'),
@@ -924,14 +1112,32 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
               ),
             ),
             onPressed: () {
-              _advanceDonorProgress(
-                DonationOfferProgress.coordinationConfirmed,
-                'Requester connected with voluntary donor to coordinate timing.',
-              );
+              _controller.acceptOffer(offer.id);
             },
           ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
 
-        const SizedBox(height: AppSpacing.sm),
+        if (request.receiptConfirmation !=
+            BloodReceiptConfirmation.bloodReceived) ...[
+          TextField(
+            controller: _thankYouNoteController,
+            maxLines: 2,
+            decoration: InputDecoration(
+              labelText: 'Thank-You Note for Donor Certificate (Optional)',
+              hintText:
+                  'e.g. আপনার এক ব্যাগ রক্তে আমার বাবার অপারেশন সফলভাবে সম্পন্ন হয়েছে।',
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
 
         // Confirm Receipt
         FilledButton.icon(
@@ -961,6 +1167,22 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
             ),
           ),
           onPressed: () => _confirmReceipt(false),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+
+        // Anti-Scam Safety Action: Report Fraud / Asked for Money
+        OutlinedButton.icon(
+          icon: const Icon(Icons.gpp_bad_outlined, size: 18),
+          label: const Text('Report Fraud / Asked for Money'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AppColors.error,
+            side: const BorderSide(color: AppColors.error),
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          onPressed: _showReportFraudDialog,
         ),
       ],
     );

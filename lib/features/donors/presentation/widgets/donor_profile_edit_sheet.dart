@@ -138,6 +138,8 @@ class _DonorProfileEditSheetState extends State<DonorProfileEditSheet> {
       bloodGroup: _selectedBloodGroup,
       willingToBeContacted: _willingToBeContacted,
       lastDonationDate: lastDonationStr,
+      lastDonatedAt: _hasNotDonatedBefore ? null : _lastDonationDate,
+      hasNotDonatedBefore: _hasNotDonatedBefore,
       preferredArea: _preferredAreaController.text.trim().isNotEmpty
           ? _preferredAreaController.text.trim()
           : null,
@@ -352,6 +354,83 @@ class _DonorProfileEditSheetState extends State<DonorProfileEditSheet> {
                   ),
                 ],
               ),
+
+              const SizedBox(height: AppSpacing.md),
+
+              // Last Donation Date & 90-Day Recovery Tracker
+              Text(
+                'Last Blood Donation Date',
+                style: AppTypography.labelMedium.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.navy,
+                ),
+              ),
+              CheckboxListTile(
+                value: _hasNotDonatedBefore,
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                dense: true,
+                title: const Text(
+                  'First-time voluntary donor (Never donated before)',
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                ),
+                onChanged: (val) {
+                  setState(() {
+                    _hasNotDonatedBefore = val ?? false;
+                    if (_hasNotDonatedBefore) _lastDonationDate = null;
+                  });
+                },
+              ),
+              if (!_hasNotDonatedBefore)
+                InkWell(
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate:
+                          _lastDonationDate ??
+                          widget.profile.effectiveLastDonationDate ??
+                          DateTime.now().subtract(const Duration(days: 95)),
+                      firstDate: DateTime(2015),
+                      lastDate: DateTime.now(),
+                    );
+                    if (picked != null) {
+                      setState(() => _lastDonationDate = picked);
+                    }
+                  },
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: AppColors.border),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.calendar_month_rounded,
+                          size: 18,
+                          color: AppColors.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _lastDonationDate != null
+                                ? '${_lastDonationDate!.day}/${_lastDonationDate!.month}/${_lastDonationDate!.year}'
+                                : (widget.profile.lastDonationDate ??
+                                      'Tap to select last donation date'),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
 
               const SizedBox(height: AppSpacing.md),
 

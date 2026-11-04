@@ -1,25 +1,37 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
+import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../auth/presentation/controllers/auth_controller.dart';
 import 'models/blood_request_model.dart';
 
-/// In-memory presentation state managing blood requests, donor profile, and offers.
+/// State controller managing blood requests, voluntary donor profiles,
+/// donation offers, 90-day cooldown tracking, and verified donation history.
 ///
-/// Designed cleanly for prototype demonstration. All data remains local in-memory
-/// and may reset on application restart.
+/// Synchronizes with Supabase database tables (`public.blood_requests`,
+/// `public.donor_profiles`, `public.donation_offers`, `public.donation_history`)
+/// while maintaining instantaneous optimistic UI updates.
 class BloodStateController extends ChangeNotifier {
-  // Singleton pattern for seamless prototype data sharing across screens
   static final BloodStateController _instance =
       BloodStateController._internal();
   factory BloodStateController() => _instance;
 
   BloodStateController._internal() {
     _initSampleData();
+    AuthController.instance.addListener(_onAuthChanged);
+    if (!_isTestEnv) {
+      unawaited(loadFromDatabase());
+    }
   }
 
   final List<BloodRequestModel> _requests = [];
   final List<DonationOfferModel> _offers = [];
   final List<DonationHistoryRecord> _donationHistory = [];
   DonorProfileModel? _currentDonorProfile;
+  bool _isLoadingFromDb = false;
 
   List<BloodRequestModel> get requests => List.unmodifiable(_requests);
   List<DonationOfferModel> get offers => List.unmodifiable(_offers);
@@ -27,6 +39,102 @@ class BloodStateController extends ChangeNotifier {
       List.unmodifiable(_donationHistory);
   DonorProfileModel? get currentDonorProfile => _currentDonorProfile;
   bool get hasDonorProfile => _currentDonorProfile != null;
+  bool get isLoadingFromDb => _isLoadingFromDb;
+
+  bool get _isTestEnv =>
+      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+
+  String get _activeUserId =>
+      AuthController.instance.currentUser?.id ?? 'default_user';
+
+  SupabaseClient? get _supabaseOrNull {
+    if (_isTestEnv) return null;
+    try {
+      return Supabase.instance.client;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _onAuthChanged() {
+    if (!_isTestEnv) {
+      unawaited(loadFromDatabase());
+    }
+  }
+
+  /// Loads requests, offers, donor profile, and donation history from Supabase.
+  Future<void> loadFromDatabase() async {
+    final client = _supabaseOrNull;
+    if (client == null) return;
+
+    _isLoadingFromDb = true;
+    notifyListeners();
+
+    try {
+      final userId = _activeUserId;
+
+      // 1. Fetch Blood Requests
+      final reqRows = await client
+          .from('blood_requests')
+          .select()
+          .order('created_at', ascending: false);
+
+      if (reqRows.isNotEmpty) {
+        _requests
+          ..clear()
+          ..addAll(
+            reqRows.map(
+              (row) => BloodRequestModel.fromMap(
+                row,
+                currentUserId: userId,
+              ),
+            ),
+          );
+      }
+
+      // 2. Fetch Donation Offers
+      final offerRows = await client
+          .from('donation_offers')
+          .select()
+          .order('created_at', ascending: false);
+
+      if (offerRows.isNotEmpty) {
+        _offers
+          ..clear()
+          ..addAll(offerRows.map(DonationOfferModel.fromMap));
+      }
+
+      // 3. Fetch Current User's Donor Profile
+      final profileRow = await client
+          .from('donor_profiles')
+          .select()
+          .eq('user_id', userId)
+          .maybeSingle();
+
+      if (profileRow != null) {
+        _currentDonorProfile = DonorProfileModel.fromMap(profileRow);
+      } else if (userId != 'default_user') {
+        _currentDonorProfile = null;
+      }
+
+      // 4. Fetch Donation History
+      final historyRows = await client
+          .from('donation_history')
+          .select()
+          .order('donation_date', ascending: false);
+
+      if (historyRows.isNotEmpty) {
+        _donationHistory
+          ..clear()
+          ..addAll(historyRows.map(DonationHistoryRecord.fromMap));
+      }
+    } catch (e) {
+      debugPrint('BloodStateController: database sync skipped ($e)');
+    } finally {
+      _isLoadingFromDb = false;
+      notifyListeners();
+    }
+  }
 
   void _initSampleData() {
     final now = DateTime.now();
@@ -35,6 +143,8 @@ class BloodStateController extends ChangeNotifier {
       BloodRequestModel(
         id: 'REQ-BD-101',
         bloodGroup: 'O+',
+        componentType: 'Whole Blood',
+        patientCondition: 'Emergency Surgery',
         unitsRequested: 2,
         unitsCollected: 1,
         hospitalName: 'Dhaka Medical College Hospital',
@@ -54,7 +164,10 @@ class BloodStateController extends ChangeNotifier {
       ),
       BloodRequestModel(
         id: 'REQ-BD-102',
+        creatorUserId: 'default_user',
         bloodGroup: 'A+',
+        componentType: 'Whole Blood',
+        patientCondition: 'Emergency Surgery',
         unitsRequested: 1,
         unitsCollected: 0,
         hospitalName: 'Chattogram Medical College Hospital (CMCH)',
@@ -75,6 +188,8 @@ class BloodStateController extends ChangeNotifier {
       BloodRequestModel(
         id: 'REQ-BD-103',
         bloodGroup: 'B+',
+        componentType: 'PRBC (Red Cells)',
+        patientCondition: 'Thalassemia / Anemia',
         unitsRequested: 3,
         unitsCollected: 0,
         hospitalName: 'Sylhet MAG Osmani Medical College',
@@ -94,6 +209,8 @@ class BloodStateController extends ChangeNotifier {
       BloodRequestModel(
         id: 'REQ-BD-104',
         bloodGroup: 'AB+',
+        componentType: 'Whole Blood',
+        patientCondition: 'Emergency Surgery',
         unitsRequested: 1,
         unitsCollected: 0,
         hospitalName: 'Rajshahi Medical College Hospital',
@@ -112,7 +229,10 @@ class BloodStateController extends ChangeNotifier {
       ),
       BloodRequestModel(
         id: 'REQ-BD-105',
+        creatorUserId: 'default_user',
         bloodGroup: 'O-',
+        componentType: 'Whole Blood',
+        patientCondition: 'General Transfusion',
         unitsRequested: 2,
         unitsCollected: 2,
         hospitalName: 'Square Hospital',
@@ -132,7 +252,6 @@ class BloodStateController extends ChangeNotifier {
       ),
     ]);
 
-    // Sample verified donation history
     _donationHistory.addAll([
       DonationHistoryRecord(
         id: 'DON-2026-001',
@@ -171,18 +290,25 @@ class BloodStateController extends ChangeNotifier {
     ]);
   }
 
-  // 1. Create Blood Request (starts as Pending Review)
+  // 1. Create Blood Request
   void addBloodRequest(BloodRequestModel request) {
-    _requests.insert(0, request);
+    final enriched = request.copyWith(
+      creatorUserId: request.creatorUserId ?? _activeUserId,
+      isCreatedByCurrentUser: true,
+    );
+    _requests.insert(0, enriched);
     notifyListeners();
+    unawaited(_persistRequest(enriched));
   }
 
-  // 2. Demo-only Request Status toggler
+  // 2. Request Status updater (e.g., approve pending -> active, cancel, fulfill)
   void updateRequestStatus(String requestId, BloodRequestStatus newStatus) {
     final index = _requests.indexWhere((r) => r.id == requestId);
     if (index != -1) {
-      _requests[index] = _requests[index].copyWith(status: newStatus);
+      final updated = _requests[index].copyWith(status: newStatus);
+      _requests[index] = updated;
       notifyListeners();
+      unawaited(_persistRequest(updated));
     }
   }
 
@@ -190,6 +316,7 @@ class BloodStateController extends ChangeNotifier {
   void saveDonorProfile(DonorProfileModel profile) {
     _currentDonorProfile = profile;
     notifyListeners();
+    unawaited(_persistDonorProfile(profile));
   }
 
   // 3b. Update existing Donor Profile
@@ -201,6 +328,8 @@ class BloodStateController extends ChangeNotifier {
     String? bloodGroup,
     bool? willingToBeContacted,
     String? lastDonationDate,
+    DateTime? lastDonatedAt,
+    bool? hasNotDonatedBefore,
     String? preferredArea,
   }) {
     if (_currentDonorProfile != null) {
@@ -212,9 +341,12 @@ class BloodStateController extends ChangeNotifier {
         bloodGroup: bloodGroup,
         willingToBeContacted: willingToBeContacted,
         lastDonationDate: lastDonationDate,
+        lastDonatedAt: lastDonatedAt,
+        hasNotDonatedBefore: hasNotDonatedBefore,
         preferredArea: preferredArea,
       );
       notifyListeners();
+      unawaited(_persistDonorProfile(_currentDonorProfile!));
     }
   }
 
@@ -225,13 +357,18 @@ class BloodStateController extends ChangeNotifier {
         willingToBeContacted: isWilling,
       );
       notifyListeners();
+      unawaited(_persistDonorProfile(_currentDonorProfile!));
     }
   }
 
   // 3d. Add a donation history record
-  void addDonationHistory(DonationHistoryRecord record) {
+  void addDonationHistory(
+    DonationHistoryRecord record, {
+    String? requestId,
+  }) {
     _donationHistory.insert(0, record);
     notifyListeners();
+    unawaited(_persistHistory(record, requestId: requestId));
   }
 
   // 4. Submit Donation Offer for specific request
@@ -245,8 +382,9 @@ class BloodStateController extends ChangeNotifier {
   }) {
     final now = DateTime.now();
     final newOffer = DonationOfferModel(
-      id: 'OFFER-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
+      id: 'OFFER-${now.millisecondsSinceEpoch.toString().substring(7)}',
       requestId: requestId,
+      donorUserId: _activeUserId,
       donorName: donorName,
       donorBloodGroup: donorBloodGroup,
       donorPhone: donorPhone,
@@ -257,7 +395,8 @@ class BloodStateController extends ChangeNotifier {
       timeline: [
         TimelineEvent(
           title: 'Offer Sent',
-          description: 'Availability offered to requester. Awaiting coordination confirmation.',
+          description:
+              'Availability offered to requester. Awaiting coordination confirmation.',
           actorLabel: 'Reported by donor',
           timestamp: now,
           isCompleted: true,
@@ -266,16 +405,18 @@ class BloodStateController extends ChangeNotifier {
       ],
     );
 
-    _offers.add(newOffer);
+    _offers.insert(0, newOffer);
     notifyListeners();
+    unawaited(_persistOffer(newOffer));
   }
 
   // 5. Update Offer Progress
   void updateOfferProgress(
     String offerId,
     DonationOfferProgress newProgress,
-    String note,
-  ) {
+    String note, {
+    String? customActor,
+  }) {
     final index = _offers.indexWhere((o) => o.id == offerId);
     if (index == -1) return;
 
@@ -283,7 +424,7 @@ class BloodStateController extends ChangeNotifier {
     final updatedTimeline = List<TimelineEvent>.from(offer.timeline);
 
     String title;
-    String actor = 'Reported by donor';
+    String actor = customActor ?? 'Reported by donor';
 
     switch (newProgress) {
       case DonationOfferProgress.offerSent:
@@ -291,7 +432,7 @@ class BloodStateController extends ChangeNotifier {
         break;
       case DonationOfferProgress.coordinationConfirmed:
         title = 'Coordination Confirmed';
-        actor = 'Coordinated with requester';
+        actor = customActor ?? 'Coordinated with requester';
         break;
       case DonationOfferProgress.onTheWay:
         title = 'On the Way';
@@ -324,11 +465,75 @@ class BloodStateController extends ChangeNotifier {
       ),
     );
 
-    _offers[index] = offer.copyWith(
+    final updatedOffer = offer.copyWith(
       progress: newProgress,
       timeline: updatedTimeline,
     );
+    _offers[index] = updatedOffer;
     notifyListeners();
+    unawaited(_persistOffer(updatedOffer));
+  }
+
+  // 5b. Requester accepts an incoming offer (Two-Way Handshake unlock)
+  void acceptOffer(String offerId) {
+    final offerIndex = _offers.indexWhere((o) => o.id == offerId);
+    if (offerIndex == -1) return;
+    final offer = _offers[offerIndex];
+
+    // If the parent request was pending review, promote to active
+    final reqIndex = _requests.indexWhere((r) => r.id == offer.requestId);
+    if (reqIndex != -1 &&
+        _requests[reqIndex].status == BloodRequestStatus.pendingReview) {
+      updateRequestStatus(offer.requestId, BloodRequestStatus.active);
+    }
+
+    updateOfferProgress(
+      offerId,
+      DonationOfferProgress.coordinationConfirmed,
+      'Requester accepted the donor offer. Mutual contact coordination unlocked.',
+      customActor: 'Accepted by requester',
+    );
+  }
+
+  // 5c. Donor reports medical deferral at hospital screening
+  void markMedicallyDeferred(String offerId, {String? reason}) {
+    updateOfferProgress(
+      offerId,
+      DonationOfferProgress.unableToProceed,
+      reason ??
+          'Donor medically deferred by hospital staff during pre-donation screening (e.g., Hemoglobin/BP check). Request remains active for other donors.',
+      customActor: 'Hospital Screening',
+    );
+  }
+
+  // 5d. Anti-Scam Shield: Report Fraud / Financial Demand
+  void reportOfferFraud(String offerId, String reason) {
+    final index = _offers.indexWhere((o) => o.id == offerId);
+    if (index == -1) return;
+
+    final offer = _offers[index];
+    final updatedTimeline = List<TimelineEvent>.from(offer.timeline)
+      ..add(
+        TimelineEvent(
+          title: 'Offer Withdrawn',
+          description:
+              'Coordination terminated and reported for safety review: $reason',
+          actorLabel: 'Arunivo Safety Shield',
+          timestamp: DateTime.now(),
+          isCompleted: true,
+          isCurrent: true,
+        ),
+      );
+
+    final updatedOffer = offer.copyWith(
+      progress: DonationOfferProgress.withdrawn,
+      isFlaggedFraud: true,
+      fraudReportReason: reason,
+      timeline: updatedTimeline,
+    );
+    _offers[index] = updatedOffer;
+    notifyListeners();
+    unawaited(_persistOffer(updatedOffer));
   }
 
   // 6. Withdraw Offer
@@ -340,29 +545,115 @@ class BloodStateController extends ChangeNotifier {
     );
   }
 
-  // 7. Requester confirms receipt
+  // 7. Requester confirms receipt -> Auto-updates units, triggers 90-day cooldown & issues Certificate!
   void updateReceiptConfirmation(
     String requestId,
     BloodReceiptConfirmation confirmation, {
     String? note,
     int? unitsCollected,
     bool? markFulfilled,
+    String? thankYouMessage,
   }) {
     final index = _requests.indexWhere((r) => r.id == requestId);
-    if (index != -1) {
-      final current = _requests[index];
-      var newStatus = current.status;
-      if (markFulfilled == true) {
-        newStatus = BloodRequestStatus.fulfilled;
-      }
-      _requests[index] = current.copyWith(
-        receiptConfirmation: confirmation,
-        receiptNote: note,
-        unitsCollected: unitsCollected ?? current.unitsCollected,
-        status: newStatus,
-      );
-      notifyListeners();
+    if (index == -1) return;
+
+    final current = _requests[index];
+    final newUnits = unitsCollected ??
+        (confirmation == BloodReceiptConfirmation.bloodReceived
+            ? current.unitsCollected + 1
+            : current.unitsCollected);
+
+    var newStatus = current.status;
+    if (markFulfilled == true ||
+        (confirmation == BloodReceiptConfirmation.bloodReceived &&
+            newUnits >= current.unitsRequested)) {
+      newStatus = BloodRequestStatus.fulfilled;
     }
+
+    final updatedRequest = current.copyWith(
+      receiptConfirmation: confirmation,
+      receiptNote: note,
+      unitsCollected: newUnits,
+      status: newStatus,
+    );
+    _requests[index] = updatedRequest;
+
+    // When blood is confirmed received, automatically issue Digital Certificate & start 90-day Cooldown
+    if (confirmation == BloodReceiptConfirmation.bloodReceived) {
+      final now = DateTime.now();
+      final activeOffer = getOfferForRequest(requestId);
+
+      // Ensure offer is marked complete if not already
+      if (activeOffer != null &&
+          activeOffer.progress !=
+              DonationOfferProgress.donationReportedComplete) {
+        updateOfferProgress(
+          activeOffer.id,
+          DonationOfferProgress.donationReportedComplete,
+          'Confirmed completed by requester upon blood receipt.',
+          customActor: 'Confirmed by requester',
+        );
+      }
+
+      // Generate Verified Donation History Record & Certificate if not already generated for this request
+      final certId = 'DON-${now.year}-${requestId.hashCode.abs() % 9000 + 1000}';
+      final alreadyRecorded = _donationHistory.any((h) => h.id == certId);
+      if (!alreadyRecorded) {
+        final certNumber =
+            'ARU-DON-${now.year}-${(now.millisecondsSinceEpoch % 9000 + 1000)}';
+        final record = DonationHistoryRecord(
+          id: certId,
+          recipientName: current.contactName,
+          recipientRelation: current.relationshipToPatient ?? 'Patient',
+          hospitalName: current.hospitalName,
+          district: current.district,
+          area: current.area,
+          bloodGroup: activeOffer?.donorBloodGroup ?? current.bloodGroup,
+          unitsDonated: 1,
+          donationDate: now,
+          purpose:
+              '${current.patientCondition} (${current.componentType})',
+          verifiedByHospital: '${current.hospitalName} Blood Bank',
+          certificateNumber: certNumber,
+          isCompleted: true,
+          thankYouNote: (thankYouMessage != null &&
+                  thankYouMessage.trim().isNotEmpty)
+              ? thankYouMessage.trim()
+              : 'ধন্যবাদ! সঠিক সময়ে আপনার স্বেচ্ছায় রক্তদানের জন্য রোগী ও পরিবারের পক্ষ থেকে আন্তরিক কৃতজ্ঞতা।',
+        );
+        _donationHistory.insert(0, record);
+        unawaited(_persistHistory(record, requestId: requestId));
+      }
+
+      // Trigger 90-Day Recovery Cooldown on Donor Profile
+      if (_currentDonorProfile != null) {
+        const months = [
+          'Jan',
+          'Feb',
+          'Mar',
+          'Apr',
+          'May',
+          'Jun',
+          'Jul',
+          'Aug',
+          'Sep',
+          'Oct',
+          'Nov',
+          'Dec',
+        ];
+        final formattedToday =
+            '${now.day} ${months[now.month - 1]} ${now.year}';
+        _currentDonorProfile = _currentDonorProfile!.copyWith(
+          lastDonationDate: formattedToday,
+          lastDonatedAt: now,
+          hasNotDonatedBefore: false,
+        );
+        unawaited(_persistDonorProfile(_currentDonorProfile!));
+      }
+    }
+
+    notifyListeners();
+    unawaited(_persistRequest(updatedRequest));
   }
 
   // Check if current user already offered for a request
@@ -388,7 +679,7 @@ class BloodStateController extends ChangeNotifier {
     return _offers.where((o) => o.requestId == requestId).toList();
   }
 
-  // Reset to sample initial state
+  // Reset to sample initial state (used in widget tests)
   void resetDemoState() {
     _requests.clear();
     _offers.clear();
@@ -396,5 +687,60 @@ class BloodStateController extends ChangeNotifier {
     _currentDonorProfile = null;
     _initSampleData();
     notifyListeners();
+  }
+
+  // ============================================================
+  // SUPABASE PERSISTENCE HELPERS
+  // ============================================================
+  Future<void> _persistRequest(BloodRequestModel request) async {
+    final client = _supabaseOrNull;
+    if (client == null) return;
+    try {
+      await client.from('blood_requests').upsert(request.toMap());
+    } catch (e) {
+      debugPrint('BloodStateController: failed to persist request ($e)');
+    }
+  }
+
+  Future<void> _persistDonorProfile(DonorProfileModel profile) async {
+    final client = _supabaseOrNull;
+    if (client == null) return;
+    try {
+      await client
+          .from('donor_profiles')
+          .upsert(profile.toMap(userId: _activeUserId), onConflict: 'user_id');
+    } catch (e) {
+      debugPrint('BloodStateController: failed to persist donor profile ($e)');
+    }
+  }
+
+  Future<void> _persistOffer(DonationOfferModel offer) async {
+    final client = _supabaseOrNull;
+    if (client == null) return;
+    try {
+      await client.from('donation_offers').upsert(offer.toMap());
+    } catch (e) {
+      debugPrint('BloodStateController: failed to persist offer ($e)');
+    }
+  }
+
+  Future<void> _persistHistory(
+    DonationHistoryRecord record, {
+    String? requestId,
+  }) async {
+    final client = _supabaseOrNull;
+    if (client == null) return;
+    try {
+      await client.from('donation_history').upsert(
+            record.toMap(
+              donorUserId: _activeUserId,
+              requestId: requestId,
+            ),
+          );
+    } catch (e) {
+      debugPrint(
+        'BloodStateController: failed to persist donation history ($e)',
+      );
+    }
   }
 }

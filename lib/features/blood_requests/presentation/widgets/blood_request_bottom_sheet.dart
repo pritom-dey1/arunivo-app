@@ -39,6 +39,8 @@ class _BloodRequestBottomSheetState extends State<BloodRequestBottomSheet> {
 
   // Step 1: Blood requirement
   String _selectedBloodGroup = 'O+';
+  String _selectedComponentType = 'Whole Blood';
+  String _selectedCondition = 'Emergency Surgery';
   int _units = 1;
   DateTime _requiredDate = DateTime.now().add(const Duration(days: 1));
   TimeOfDay _requiredTime = const TimeOfDay(hour: 10, minute: 0);
@@ -195,6 +197,8 @@ class _BloodRequestBottomSheetState extends State<BloodRequestBottomSheet> {
     final newReq = BloodRequestModel(
       id: 'REQ-BD-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
       bloodGroup: _selectedBloodGroup,
+      componentType: _selectedComponentType,
+      patientCondition: _selectedCondition,
       unitsRequested: _units,
       unitsCollected: 0,
       hospitalName: _hospitalController.text.trim(),
@@ -487,6 +491,67 @@ class _BloodRequestBottomSheetState extends State<BloodRequestBottomSheet> {
               },
             );
           }).toList(),
+        ),
+        const SizedBox(height: AppSpacing.md),
+
+        // Blood Component Type
+        const Text(
+          'Blood component type',
+          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: BloodCompatibilityHelper.componentTypes.map((comp) {
+            final isSelected = _selectedComponentType == comp;
+            return ChoiceChip(
+              label: Text(comp, style: const TextStyle(fontSize: 12)),
+              selected: isSelected,
+              selectedColor: AppColors.primaryContainer,
+              side: BorderSide(
+                color: isSelected ? AppColors.primary : AppColors.border,
+                width: 1.2,
+              ),
+              labelStyle: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: isSelected ? AppColors.primary : AppColors.navy,
+              ),
+              onSelected: (val) {
+                if (val) setState(() => _selectedComponentType = comp);
+              },
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: AppSpacing.md),
+
+        // Patient Case / Reason
+        const Text(
+          'Medical case / transfusion reason',
+          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        DropdownButtonFormField<String>(
+          initialValue: _selectedCondition,
+          decoration: InputDecoration(
+            prefixIcon: const Icon(Icons.medical_information_outlined, size: 18),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 10,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          items: BloodCompatibilityHelper.commonConditions.map((cond) {
+            return DropdownMenuItem(
+              value: cond,
+              child: Text(cond, style: const TextStyle(fontSize: 13)),
+            );
+          }).toList(),
+          onChanged: (val) {
+            if (val != null) setState(() => _selectedCondition = val);
+          },
         ),
         const SizedBox(height: AppSpacing.lg),
 
@@ -963,6 +1028,48 @@ class _BloodRequestBottomSheetState extends State<BloodRequestBottomSheet> {
                 'Required on ${_requiredDate.day}/${_requiredDate.month}/${_requiredDate.year} at ${_requiredTime.format(context)}',
                 style: AppTypography.bodySmall.copyWith(
                   color: AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Component: $_selectedComponentType • Case: $_selectedCondition',
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+
+        // Anti-Scam Safety Banner
+        Container(
+          padding: const EdgeInsets.all(AppSpacing.sm + 2),
+          decoration: BoxDecoration(
+            color: AppColors.bloodRedContainer.withValues(alpha: 0.45),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: AppColors.bloodRed.withValues(alpha: 0.3),
+            ),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.gpp_maybe_rounded,
+                size: 16,
+                color: AppColors.bloodRed,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'সতর্কতা: রক্তদান সম্পূর্ণ বিনামূল্যে। যাতায়াত ভাড়া বা ব্লাড টেস্টের কথা বলে কাউকে অগ্রিম বিকাশ/নগদে টাকা পাঠাবেন না।',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.navy,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],

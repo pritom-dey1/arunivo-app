@@ -115,7 +115,7 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
                 const SizedBox(height: AppSpacing.md),
 
                 // Privacy-Conscious Contact Section
-                _buildContactSection(request, userOffer != null),
+                _buildContactSection(request, userOffer),
                 const SizedBox(height: AppSpacing.md),
 
                 // SECTION C: Donation Coordination & Offers
@@ -333,6 +333,8 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
           ),
           const SizedBox(height: AppSpacing.sm),
           _buildInfoRow('Reference ID', request.id),
+          _buildInfoRow('Component Needed', request.componentType),
+          _buildInfoRow('Medical Case', request.patientCondition),
           _buildInfoRow(
             'Reported Urgency',
             request.urgency == BloodUrgencyLevel.urgent ? 'Urgent' : 'Standard',
@@ -373,7 +375,16 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
     );
   }
 
-  Widget _buildContactSection(BloodRequestModel request, bool hasActiveOffer) {
+  Widget _buildContactSection(
+    BloodRequestModel request,
+    DonationOfferModel? userOffer,
+  ) {
+    final isContactUnlocked =
+        request.isCreatedByCurrentUser ||
+        (userOffer != null && userOffer.isContactRevealed);
+    final hasPendingOffer =
+        userOffer != null && !userOffer.isContactRevealed;
+
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
@@ -399,7 +410,7 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
-          if (hasActiveOffer || request.isCreatedByCurrentUser) ...[
+          if (isContactUnlocked) ...[
             Container(
               padding: const EdgeInsets.all(AppSpacing.sm),
               decoration: BoxDecoration(
@@ -441,6 +452,44 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
                 ],
               ),
             ),
+          ] else if (hasPendingOffer) ...[
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.sm),
+              decoration: BoxDecoration(
+                color: AppColors.primaryContainer.withValues(alpha: 0.55),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Requester: ${request.contactName} (${request.relationshipToPatient ?? 'Attendant'})',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.navy,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Phone: ${BloodCompatibilityHelper.maskPhoneNumber(request.contactPhone)} (Awaiting Handshake)',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Full contact number unlocks as soon as the requester accepts your donation offer.',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.textSecondary,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ] else ...[
             Container(
               padding: const EdgeInsets.all(AppSpacing.sm),
@@ -458,7 +507,7 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Contact number is hidden for privacy. Phone coordination is revealed once you submit an offer to donate.',
+                      'Contact (${BloodCompatibilityHelper.maskPhoneNumber(request.contactPhone)}) is masked for privacy. Full phone coordination unlocks after mutual offer confirmation.',
                       style: AppTypography.bodySmall.copyWith(
                         color: AppColors.textSecondary,
                         fontSize: 11.5,
@@ -469,6 +518,40 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
               ),
             ),
           ],
+          const SizedBox(height: AppSpacing.sm),
+
+          // Anti-Scam Shield Banner
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.sm),
+            decoration: BoxDecoration(
+              color: AppColors.bloodRedContainer.withValues(alpha: 0.4),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: AppColors.bloodRed.withValues(alpha: 0.25),
+              ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.gpp_maybe_rounded,
+                  size: 16,
+                  color: AppColors.bloodRed,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'সতর্কতা: রক্তদান সম্পূর্ণ বিনামূল্যে। যাতায়াত ভাড়া বা অন্য কোনো অজুহাতে অগ্রিম বিকাশ/নগদে টাকা পাঠাবেন না।',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.navy,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -523,7 +606,7 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
-                  '${allOffers.length} local demo offers',
+                  '${allOffers.length} ${allOffers.length == 1 ? 'donor offer' : 'donor offers'}',
                   style: const TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w700,
@@ -535,7 +618,133 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
           ),
           const SizedBox(height: AppSpacing.sm),
 
-          if (userOffer != null) ...[
+          if (allOffers.isNotEmpty && request.isCreatedByCurrentUser) ...[
+            ...allOffers.map((offer) {
+              final isPendingAccept =
+                  offer.progress == DonationOfferProgress.offerSent;
+              final displayedPhone = offer.isContactRevealed
+                  ? offer.donorPhone
+                  : BloodCompatibilityHelper.maskPhoneNumber(offer.donorPhone);
+              return Container(
+                margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceVariant,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.bloodRedContainer,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            offer.donorBloodGroup,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.bloodRed,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                offer.donorName,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              Text(
+                                'Phone: $displayedPhone • ${_getOfferStatusText(offer.progress)}',
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        if (isPendingAccept) ...[
+                          FilledButton.icon(
+                            onPressed: () {
+                              _controller.acceptOffer(offer.id);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Donor offer accepted! Phone number unlocked for coordination.',
+                                  ),
+                                  backgroundColor: AppColors.success,
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.check_rounded, size: 15),
+                            label: const Text(
+                              'Accept Offer',
+                              style: TextStyle(fontSize: 11.5),
+                            ),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.success,
+                              minimumSize: const Size(0, 34),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                        OutlinedButton(
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => DonationTrackingScreen(
+                                  request: request,
+                                  offer: offer,
+                                ),
+                              ),
+                            );
+                          },
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 34),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                          ),
+                          child: const Text(
+                            'Open Timeline',
+                            style: TextStyle(fontSize: 11.5),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ] else if (userOffer != null) ...[
             Container(
               padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
@@ -638,10 +847,37 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
     }
 
     if (isPending) {
-      return OutlinedButton(
-        onPressed: null,
-        style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
-        child: const Text('This request is pending review'),
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          OutlinedButton(
+            onPressed: null,
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+            child: const Text('This request is pending review'),
+          ),
+          if (request.isCreatedByCurrentUser) ...[
+            const SizedBox(height: AppSpacing.sm),
+            AppButton.primary(
+              label: 'Verify & Activate Request Now',
+              icon: Icons.verified_rounded,
+              onPressed: () {
+                _controller.updateRequestStatus(
+                  request.id,
+                  BloodRequestStatus.active,
+                );
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Blood request activated and visible to voluntary donors.',
+                    ),
+                    backgroundColor: AppColors.success,
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              },
+            ),
+          ],
+        ],
       );
     }
 

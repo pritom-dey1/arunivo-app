@@ -177,7 +177,10 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
           onBackToHome: () => Navigator.of(context).maybePop(),
           patientName: doctorName,
           greeting: 'Good Morning,',
-          avatarPath: 'assets/images/doctor_tanvir.jpg',
+          avatarUrl: currentUser?.avatarUrl,
+          avatarPath: (currentUser?.avatarUrl == null || currentUser!.avatarUrl!.isEmpty)
+              ? 'assets/images/doctor_tanvir.jpg'
+              : null,
           hasAvatar: true,
           backButtonKey: const Key('doctor_dashboard_back_button'),
         ),

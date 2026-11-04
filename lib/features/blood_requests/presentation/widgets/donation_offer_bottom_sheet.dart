@@ -76,10 +76,23 @@ class _DonationOfferBottomSheetState extends State<DonationOfferBottomSheet> {
       return;
     }
 
-    setState(() => _isSubmitting = true);
-
     final controller = BloodStateController();
     final profile = controller.currentDonorProfile;
+
+    if (profile != null && !profile.isEligibleByCooldown) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Medical safety guard: You are in your 90-day recovery period (${profile.cooldownDaysRemaining} days remaining).',
+          ),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isSubmitting = true);
 
     controller.submitDonationOffer(
       requestId: widget.request.id,
@@ -265,8 +278,8 @@ class _DonationOfferBottomSheetState extends State<DonationOfferBottomSheet> {
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                     const SizedBox(height: 2),
-                                    Text(
-                                      '${widget.request.area}, ${widget.request.district} • ${widget.request.unitsRequested} units',
+                                     Text(
+                                      '${widget.request.area}, ${widget.request.district} • ${widget.request.unitsRequested} units (${widget.request.componentType})',
                                       style: AppTypography.bodySmall.copyWith(
                                         color: AppColors.textSecondary,
                                         fontSize: 12,
@@ -278,7 +291,104 @@ class _DonationOfferBottomSheetState extends State<DonationOfferBottomSheet> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: AppSpacing.md),
+                        const SizedBox(height: AppSpacing.sm),
+
+                        // Smart Compatibility & Cooldown Status Banner
+                        Builder(
+                          builder: (context) {
+                            final donorGroup =
+                                profile?.bloodGroup ?? widget.request.bloodGroup;
+                            final isDirect =
+                                BloodCompatibilityHelper.isDirectMatch(
+                                  donorGroup: donorGroup,
+                                  recipientGroup: widget.request.bloodGroup,
+                                );
+                            final inCooldown =
+                                profile != null && !profile.isEligibleByCooldown;
+
+                            if (inCooldown) {
+                              return Container(
+                                margin: const EdgeInsets.only(
+                                  bottom: AppSpacing.sm,
+                                ),
+                                padding: const EdgeInsets.all(AppSpacing.sm + 2),
+                                decoration: BoxDecoration(
+                                  color: AppColors.errorContainer,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color:
+                                        AppColors.error.withValues(alpha: 0.35),
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.health_and_safety_rounded,
+                                      size: 18,
+                                      color: AppColors.error,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        '90-Day Recovery Active: ${profile.cooldownDaysRemaining} days left before your next safe whole-blood donation.',
+                                        style: AppTypography.bodySmall.copyWith(
+                                          color: AppColors.error,
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 11.5,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }
+
+                            return Container(
+                              margin: const EdgeInsets.only(
+                                bottom: AppSpacing.sm,
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isDirect
+                                    ? AppColors.successContainer
+                                    : AppColors.warningContainer,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    isDirect
+                                        ? Icons.verified_rounded
+                                        : Icons.swap_horiz_rounded,
+                                    size: 16,
+                                    color: isDirect
+                                        ? AppColors.onSuccessContainer
+                                        : AppColors.onWarningContainer,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      isDirect
+                                          ? 'Compatible Donor Match ($donorGroup → ${widget.request.bloodGroup})'
+                                          : 'Exchange Donation Mode ($donorGroup for ${widget.request.bloodGroup} via Hospital Blood Bank)',
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: isDirect
+                                            ? AppColors.onSuccessContainer
+                                            : AppColors.onWarningContainer,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
 
                         // Donor Info summary
                         Container(
