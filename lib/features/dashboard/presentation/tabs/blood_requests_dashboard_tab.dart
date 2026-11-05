@@ -995,7 +995,7 @@ class _BloodRequestsDashboardTabState extends State<BloodRequestsDashboardTab> {
     required List<DonationHistoryRecord> history,
     required String donorName,
   }) {
-    final offers = controller.offers;
+    final activeOffers = controller.activeOffers;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1049,14 +1049,14 @@ class _BloodRequestsDashboardTabState extends State<BloodRequestsDashboardTab> {
 
         const SizedBox(height: AppSpacing.md),
 
-        // Active offer in progress banner (if any)
-        if (offers.isNotEmpty) ...[
+        // Active offer in progress banner (rendered only when an offer is genuinely in progress)
+        if (activeOffers.isNotEmpty) ...[
           GlassCard(
             borderRadius: 18,
             accentColor: AppColors.secondary,
             padding: const EdgeInsets.all(AppSpacing.md),
             onTap: () {
-              final firstOffer = offers.first;
+              final firstOffer = activeOffers.first;
               final req = controller.getRequestById(firstOffer.requestId) ??
                   controller.requests.first;
               Navigator.push(
@@ -1097,7 +1097,7 @@ class _BloodRequestsDashboardTabState extends State<BloodRequestsDashboardTab> {
                         ),
                       ),
                       Text(
-                        'Offer status: ${offers.first.progress.name} • Tap to view tracking',
+                        'Offer status: ${_formatOfferProgress(activeOffers.first.progress)} • Tap to view tracking',
                         style: const TextStyle(
                           fontSize: 11,
                           color: AppColors.textSecondary,
@@ -1293,6 +1293,27 @@ class _BloodRequestsDashboardTabState extends State<BloodRequestsDashboardTab> {
         ],
       ),
     );
+  }
+
+  String _formatOfferProgress(DonationOfferProgress progress) {
+    switch (progress) {
+      case DonationOfferProgress.offerSent:
+        return 'Offer sent';
+      case DonationOfferProgress.coordinationConfirmed:
+        return 'Coordination confirmed';
+      case DonationOfferProgress.onTheWay:
+        return 'On the way to hospital';
+      case DonationOfferProgress.arrivedAtHospital:
+        return 'Arrived at hospital';
+      case DonationOfferProgress.donationStarted:
+        return 'Donation procedure started';
+      case DonationOfferProgress.donationReportedComplete:
+        return 'Awaiting receipt confirmation';
+      case DonationOfferProgress.unableToProceed:
+        return 'Unable to proceed';
+      case DonationOfferProgress.withdrawn:
+        return 'Withdrawn';
+    }
   }
 }
 

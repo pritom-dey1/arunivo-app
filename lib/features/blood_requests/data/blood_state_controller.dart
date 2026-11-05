@@ -41,6 +41,56 @@ class BloodStateController extends ChangeNotifier {
   bool get hasDonorProfile => _currentDonorProfile != null;
   bool get isLoadingFromDb => _isLoadingFromDb;
 
+  /// Checks whether a donation offer is currently active (in progress).
+  ///
+  /// An offer is considered no longer active if:
+  /// - It was withdrawn or unable to proceed (medically deferred).
+  /// - The associated request has blood receipt confirmed (`BloodReceiptConfirmation.bloodReceived`).
+  /// - The associated request has been fulfilled (`BloodRequestStatus.fulfilled`).
+  /// - A donation certificate/history record has already been issued for it.
+  bool isOfferActive(DonationOfferModel offer) {
+    if (offer.progress == DonationOfferProgress.withdrawn ||
+        offer.progress == DonationOfferProgress.unableToProceed) {
+      return false;
+    }
+
+    final req = getRequestById(offer.requestId);
+    if (req != null) {
+      if (req.receiptConfirmation == BloodReceiptConfirmation.bloodReceived ||
+          req.status == BloodRequestStatus.fulfilled ||
+          req.status == BloodRequestStatus.cancelled ||
+          req.status == BloodRequestStatus.expired) {
+        return false;
+      }
+    }
+
+    if (offer.progress == DonationOfferProgress.donationReportedComplete) {
+      if (req == null ||
+          req.receiptConfirmation == BloodReceiptConfirmation.bloodReceived ||
+          req.status == BloodRequestStatus.fulfilled) {
+        return false;
+      }
+    }
+
+    // Also check if this donation is already recorded in donation history
+    final hasHistory = _donationHistory.any(
+      (h) =>
+          h.id.contains(offer.requestId) ||
+          (req != null &&
+              h.hospitalName == req.hospitalName &&
+              h.recipientName == req.contactName),
+    );
+    if (hasHistory) {
+      return false;
+    }
+
+    return true;
+  }
+
+  /// Returns only currently active donation offers (excluding completed, fulfilled, or cancelled donations).
+  List<DonationOfferModel> get activeOffers =>
+      _offers.where(isOfferActive).toList();
+
   bool get _isTestEnv =>
       !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
 

@@ -47,7 +47,7 @@ class _DonorProfileSheetState extends State<DonorProfileSheet> {
 
         final willing = profile.willingToBeContacted;
         final history = controller.donationHistory;
-        final activeOffers = controller.offers;
+        final activeOffers = controller.activeOffers;
 
         return Align(
           alignment: Alignment.bottomCenter,

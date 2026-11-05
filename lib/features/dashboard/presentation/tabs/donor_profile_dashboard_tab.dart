@@ -203,7 +203,7 @@ class DonorProfileDashboardTab extends StatelessWidget {
     DonorProfileModel profile,
     BloodStateController controller,
   ) {
-    final offers = controller.offers;
+    final activeOffers = controller.activeOffers;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -325,10 +325,10 @@ class DonorProfileDashboardTab extends StatelessWidget {
 
         const SizedBox(height: AppSpacing.lg),
 
-        // Donation Offers & Tracking Entry
-        if (offers.isNotEmpty) ...[
+        // Donation Offers & Tracking Entry (only shown when an offer is actively in progress)
+        if (activeOffers.isNotEmpty) ...[
           Text(
-            'Active Donation Offers (${offers.length})',
+            'Active Donation Offers (${activeOffers.length})',
             style: AppTypography.titleSmall.copyWith(
               fontWeight: FontWeight.w700,
             ),
@@ -343,7 +343,7 @@ class DonorProfileDashboardTab extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           AppCard(
             onTap: () {
-              final firstOffer = offers.first;
+              final firstOffer = activeOffers.first;
               final offerRequest =
                   controller.getRequestById(firstOffer.requestId) ??
                   controller.requests.first;
