@@ -87,7 +87,10 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
     final isUrgent = request.urgency == BloodUrgencyLevel.urgent;
     final isPending = request.status == BloodRequestStatus.pendingReview;
     final isFulfilled = request.status == BloodRequestStatus.fulfilled;
-    final userOffer = _controller.getOfferForRequest(request.id);
+    final isCancelled = request.status == BloodRequestStatus.cancelled;
+    final userOffer = request.isCreatedByCurrentUser
+        ? null
+        : _controller.getUserOfferForRequest(request.id);
     final allOffers = _controller.getOffersForRequest(request.id);
 
     return Scaffold(
@@ -108,7 +111,13 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // SECTION A: Request Summary Card
-                _buildSummaryCard(request, isUrgent, isPending, isFulfilled),
+                _buildSummaryCard(
+                  request,
+                  isUrgent,
+                  isPending,
+                  isFulfilled,
+                  isCancelled,
+                ),
                 const SizedBox(height: AppSpacing.md),
 
                 // SECTION B: Request Information & Safe Notes
@@ -124,7 +133,14 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
                 const SizedBox(height: AppSpacing.xl),
 
                 // SECTION D: Primary Action
-                _buildBottomAction(request, userOffer, isPending, isFulfilled),
+                _buildBottomAction(
+                  request,
+                  userOffer,
+                  isPending,
+                  isFulfilled,
+                  isCancelled,
+                  allOffers,
+                ),
               ],
             ),
           ),
@@ -138,6 +154,7 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
     bool isUrgent,
     bool isPending,
     bool isFulfilled,
+    bool isCancelled,
   ) {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -260,21 +277,27 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
                 decoration: BoxDecoration(
                   color: isPending
                       ? AppColors.warningContainer
-                      : (isFulfilled
-                            ? AppColors.successContainer
-                            : AppColors.primaryContainer),
+                      : (isCancelled
+                            ? AppColors.errorContainer
+                            : (isFulfilled
+                                  ? AppColors.successContainer
+                                  : AppColors.primaryContainer)),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   isPending
                       ? 'Pending Review'
-                      : (isFulfilled ? 'Fulfilled' : 'Active Request'),
+                      : (isCancelled
+                            ? 'Cancelled'
+                            : (isFulfilled ? 'Fulfilled' : 'Active Request')),
                   style: TextStyle(
                     color: isPending
                         ? AppColors.onWarningContainer
-                        : (isFulfilled
-                              ? AppColors.onSuccessContainer
-                              : AppColors.onPrimaryContainer),
+                        : (isCancelled
+                              ? AppColors.onErrorContainer
+                              : (isFulfilled
+                                    ? AppColors.onSuccessContainer
+                                    : AppColors.onPrimaryContainer)),
                     fontWeight: FontWeight.w700,
                     fontSize: 11,
                   ),
@@ -914,6 +937,8 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
     DonationOfferModel? userOffer,
     bool isPending,
     bool isFulfilled,
+    bool isCancelled,
+    List<DonationOfferModel> allOffers,
   ) {
     if (userOffer != null) {
       return AppButton.primary(
@@ -966,6 +991,14 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
       );
     }
 
+    if (isCancelled) {
+      return OutlinedButton(
+        onPressed: null,
+        style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+        child: const Text('This request has been cancelled'),
+      );
+    }
+
     if (isFulfilled) {
       return OutlinedButton(
         onPressed: null,
@@ -975,22 +1008,59 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
     }
 
     if (request.isCreatedByCurrentUser) {
-      return AppButton.primary(
-        label: 'Mark Request Fulfilled',
-        icon: Icons.check_circle_outline_rounded,
-        onPressed: () {
-          _controller.updateRequestStatus(
-            request.id,
-            BloodRequestStatus.fulfilled,
-          );
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Blood request marked as fulfilled.'),
-              backgroundColor: AppColors.success,
-              behavior: SnackBarBehavior.floating,
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (allOffers.isNotEmpty) ...[
+            AppButton.primary(
+              label: 'View Donor Coordination (${allOffers.length} offer)',
+              icon: Icons.handshake_rounded,
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => DonationTrackingScreen(
+                      request: request,
+                      offer: allOffers.first,
+                    ),
+                  ),
+                );
+              },
             ),
-          );
-        },
+            const SizedBox(height: AppSpacing.sm),
+          ],
+          AppButton(
+            label: 'Mark Request Fulfilled',
+            icon: Icons.check_circle_outline_rounded,
+            onPressed: () {
+              _controller.updateRequestStatus(
+                request.id,
+                BloodRequestStatus.fulfilled,
+              );
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Blood request marked as fulfilled.'),
+                  backgroundColor: AppColors.success,
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.cancel_outlined, size: 18),
+            label: const Text('Cancel Request'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.error,
+              side: const BorderSide(color: AppColors.error),
+              minimumSize: const Size(0, 46),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            onPressed: () => _confirmCancelRequest(request),
+          ),
+        ],
       );
     }
 
@@ -999,6 +1069,40 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
       icon: Icons.favorite_rounded,
       onPressed: () => _handleDonate(request),
     );
+  }
+
+  Future<void> _confirmCancelRequest(BloodRequestModel request) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Cancel Blood Request?'),
+        content: const Text(
+          'Are you sure you want to cancel this request? It will no longer appear as active to voluntary donors.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Keep Active'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Yes, Cancel Request'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      _controller.updateRequestStatus(request.id, BloodRequestStatus.cancelled);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Blood request has been cancelled.'),
+          backgroundColor: AppColors.navy,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   Widget _buildInfoRow(String label, String value) {

@@ -230,64 +230,43 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
           onPressed: () => Navigator.of(context).pop(),
         ),
         actions: [
-          // Demo Role Selector
           Padding(
             padding: const EdgeInsets.only(right: AppSpacing.md),
-            child: PopupMenuButton<TrackingDemoRole>(
-              initialValue: _activeRole,
-              tooltip: 'Switch Demo Role Preview',
-              onSelected: (role) => setState(() => _activeRole = role),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryContainer,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: AppColors.primary.withValues(alpha: 0.3),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      _activeRole == TrackingDemoRole.donor
-                          ? Icons.volunteer_activism_rounded
-                          : Icons.person_pin_rounded,
-                      size: 14,
-                      color: AppColors.primary,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      _activeRole == TrackingDemoRole.donor
-                          ? 'Donor View'
-                          : 'Requester View',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                    const Icon(
-                      Icons.arrow_drop_down,
-                      size: 16,
-                      color: AppColors.primary,
-                    ),
-                  ],
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 6,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.primaryContainer,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: AppColors.primary.withValues(alpha: 0.3),
                 ),
               ),
-              itemBuilder: (context) => [
-                const PopupMenuItem(
-                  value: TrackingDemoRole.donor,
-                  child: Text('Preview as Voluntary Donor'),
-                ),
-                const PopupMenuItem(
-                  value: TrackingDemoRole.requester,
-                  child: Text('Preview as Patient / Requester'),
-                ),
-              ],
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    _activeRole == TrackingDemoRole.donor
+                        ? Icons.volunteer_activism_rounded
+                        : Icons.person_pin_rounded,
+                    size: 14,
+                    color: AppColors.primary,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    _activeRole == TrackingDemoRole.donor
+                        ? 'Donor View'
+                        : 'Requester View',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -322,7 +301,7 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
                       const SizedBox(width: AppSpacing.sm),
                       Expanded(
                         child: Text(
-                          'Updates are self-reported in this prototype and are not hospital verification.',
+                          'Status updates are self-reported between donor and requester during coordination.',
                           style: AppTypography.bodySmall.copyWith(
                             color: AppColors.textSecondary,
                             fontSize: 11.5,
@@ -471,7 +450,7 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${request.area}, ${request.district} • Demo ID: ${request.id}',
+                      '${request.area}, ${request.district} • ID: ${request.id}',
                       style: AppTypography.bodySmall.copyWith(
                         color: AppColors.textSecondary,
                         fontSize: 11.5,
@@ -971,7 +950,7 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Donor Demo Actions',
+          'Donor Coordination Steps',
           style: AppTypography.titleSmall.copyWith(
             fontWeight: FontWeight.w700,
             color: AppColors.navy,

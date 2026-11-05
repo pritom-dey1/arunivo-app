@@ -50,6 +50,8 @@ class _BloodRequestBottomSheetState extends State<BloodRequestBottomSheet> {
   // Step 2: Hospital and contact
   final _hospitalController = TextEditingController();
   final _areaController = TextEditingController();
+  final _patientNameController = TextEditingController();
+  final _wardBedController = TextEditingController();
   final _contactNameController = TextEditingController();
   final _contactPhoneController = TextEditingController();
   final _coordinationNoteController = TextEditingController();
@@ -101,6 +103,8 @@ class _BloodRequestBottomSheetState extends State<BloodRequestBottomSheet> {
   void dispose() {
     _hospitalController.dispose();
     _areaController.dispose();
+    _patientNameController.dispose();
+    _wardBedController.dispose();
     _contactNameController.dispose();
     _contactPhoneController.dispose();
     _coordinationNoteController.dispose();
@@ -109,6 +113,8 @@ class _BloodRequestBottomSheetState extends State<BloodRequestBottomSheet> {
 
   bool _isDirty() {
     return _hospitalController.text.isNotEmpty ||
+        _patientNameController.text.isNotEmpty ||
+        _wardBedController.text.isNotEmpty ||
         _contactNameController.text.isNotEmpty ||
         _contactPhoneController.text.isNotEmpty;
   }
@@ -192,8 +198,21 @@ class _BloodRequestBottomSheetState extends State<BloodRequestBottomSheet> {
       return;
     }
 
+    final extraDetails = [
+      if (_patientNameController.text.trim().isNotEmpty)
+        'Patient: ${_patientNameController.text.trim()}',
+      if (_wardBedController.text.trim().isNotEmpty)
+        'Ward/Bed: ${_wardBedController.text.trim()}',
+    ].join(' | ');
+
+    final combinedNote = [
+      if (extraDetails.isNotEmpty) '[$extraDetails]',
+      if (_coordinationNoteController.text.trim().isNotEmpty)
+        _coordinationNoteController.text.trim(),
+    ].join(' ');
+
     final newReq = BloodRequestModel(
-      id: 'REQ-BD-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
+      id: 'REQ-BD-${DateTime.now().millisecondsSinceEpoch}-${DateTime.now().microsecond % 1000}',
       bloodGroup: _selectedBloodGroup,
       componentType: _selectedComponentType,
       patientCondition: _selectedCondition,
@@ -210,9 +229,7 @@ class _BloodRequestBottomSheetState extends State<BloodRequestBottomSheet> {
       contactName: _contactNameController.text.trim(),
       contactPhone: _contactPhoneController.text.trim(),
       relationshipToPatient: _selectedRelationship,
-      coordinationNote: _coordinationNoteController.text.trim().isEmpty
-          ? null
-          : _coordinationNoteController.text.trim(),
+      coordinationNote: combinedNote.isEmpty ? null : combinedNote,
       createdAt: DateTime.now(),
       isCreatedByCurrentUser: true,
     );
@@ -1056,6 +1073,40 @@ class _BloodRequestBottomSheetState extends State<BloodRequestBottomSheet> {
                   labelText: 'Area / Thana *',
                   hintText: 'e.g. Bakshibazar',
                   errorText: _areaError,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+
+        // Patient Name & Ward/Bed No. (Crucial for BD Hospital Requisition)
+        Row(
+          children: [
+            Expanded(
+              child: TextFormField(
+                controller: _patientNameController,
+                decoration: InputDecoration(
+                  labelText: 'Patient Name (Optional)',
+                  hintText: 'e.g. Mohammad Ali',
+                  prefixIcon: const Icon(Icons.person_rounded, size: 20),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: TextFormField(
+                controller: _wardBedController,
+                decoration: InputDecoration(
+                  labelText: 'Ward / Cabin / Bed (Optional)',
+                  hintText: 'e.g. Ward 4, Bed 12',
+                  prefixIcon: const Icon(Icons.meeting_room_outlined, size: 20),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),

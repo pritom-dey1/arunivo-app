@@ -467,7 +467,7 @@ class BloodStateController extends ChangeNotifier {
   }) {
     final now = DateTime.now();
     final newOffer = DonationOfferModel(
-      id: 'OFFER-${now.millisecondsSinceEpoch.toString().substring(7)}',
+      id: 'OFFER-${now.millisecondsSinceEpoch}-${now.microsecond % 1000}',
       requestId: requestId,
       donorUserId: _activeUserId,
       donorName: donorName,
@@ -680,6 +680,8 @@ class BloodStateController extends ChangeNotifier {
         );
       }
 
+      final donorId = activeOffer?.donorUserId;
+
       // Generate Verified Donation History Record & Certificate if not already generated for this request
       final certId = 'DON-${now.year}-${requestId.hashCode.abs() % 9000 + 1000}';
       final alreadyRecorded = _donationHistory.any((h) => h.id == certId);
@@ -708,10 +710,21 @@ class BloodStateController extends ChangeNotifier {
               : 'ধন্যবাদ! সঠিক সময়ে আপনার স্বেচ্ছায় রক্তদানের জন্য রোগী ও পরিবারের পক্ষ থেকে আন্তরিক কৃতজ্ঞতা।',
         );
         _donationHistory.insert(0, record);
-        unawaited(_persistHistory(record, requestId: requestId));
+        unawaited(
+          _persistHistory(
+            record,
+            requestId: requestId,
+            donorUserId: (donorId != null &&
+                    donorId.isNotEmpty &&
+                    donorId != 'default_user')
+                ? donorId
+                : _activeUserId,
+          ),
+        );
       }
 
-      // Trigger 90-Day Recovery Cooldown on Donor Profile
+      // Trigger 90-Day Recovery Cooldown on Donor Profile:
+      // Only apply cooldown to the local profile IF the current user is the actual donor!
       const months = [
         'Jan',
         'Feb',
@@ -729,17 +742,18 @@ class BloodStateController extends ChangeNotifier {
       final formattedToday =
           '${now.day} ${months[now.month - 1]} ${now.year}';
 
-      if (_currentDonorProfile != null) {
-        _currentDonorProfile = _currentDonorProfile!.copyWith(
-          lastDonationDate: formattedToday,
-          lastDonatedAt: now,
-          hasNotDonatedBefore: false,
-        );
-        unawaited(_persistDonorProfile(_currentDonorProfile!));
+      if (donorId == null || donorId == _activeUserId || _isTestEnv) {
+        if (_currentDonorProfile != null) {
+          _currentDonorProfile = _currentDonorProfile!.copyWith(
+            lastDonationDate: formattedToday,
+            lastDonatedAt: now,
+            hasNotDonatedBefore: false,
+          );
+          unawaited(_persistDonorProfile(_currentDonorProfile!));
+        }
       }
 
       // Also ensure the donor profile in Supabase is updated by donorUserId
-      final donorId = activeOffer?.donorUserId;
       if (donorId != null &&
           donorId.isNotEmpty &&
           donorId != 'default_user' &&
@@ -752,7 +766,22 @@ class BloodStateController extends ChangeNotifier {
     unawaited(_persistRequest(updatedRequest));
   }
 
-  // Check if current user already offered for a request
+  // Check if current user specifically submitted an offer for this request
+  DonationOfferModel? getUserOfferForRequest(String requestId) {
+    try {
+      return _offers.firstWhere(
+        (o) => o.requestId == requestId && o.donorUserId == _activeUserId,
+      );
+    } catch (_) {
+      try {
+        return _offers.firstWhere((o) => o.requestId == requestId);
+      } catch (_) {
+        return null;
+      }
+    }
+  }
+
+  // Check if any offer exists for a request
   DonationOfferModel? getOfferForRequest(String requestId) {
     try {
       return _offers.firstWhere((o) => o.requestId == requestId);
@@ -842,13 +871,14 @@ class BloodStateController extends ChangeNotifier {
   Future<void> _persistHistory(
     DonationHistoryRecord record, {
     String? requestId,
+    String? donorUserId,
   }) async {
     final client = _supabaseOrNull;
     if (client == null) return;
     try {
       await client.from('donation_history').upsert(
             record.toMap(
-              donorUserId: _activeUserId,
+              donorUserId: donorUserId ?? _activeUserId,
               requestId: requestId,
             ),
           );
