@@ -7,10 +7,10 @@ import '../../../../core/theme/app_typography.dart';
 import '../../data/blood_state_controller.dart';
 import '../../data/models/blood_request_model.dart';
 
-enum TrackingDemoRole { donor, requester }
+enum DonationTrackingRole { donor, requester }
 
 /// Premium interactive donation coordination tracking screen with a vertical
-/// timeline and development-only demo controls for both donor and requester viewpoints.
+/// timeline for both donor and requester viewpoints.
 class DonationTrackingScreen extends StatefulWidget {
   final BloodRequestModel request;
   final DonationOfferModel offer;
@@ -26,7 +26,7 @@ class DonationTrackingScreen extends StatefulWidget {
 }
 
 class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
-  late TrackingDemoRole _activeRole;
+  late DonationTrackingRole _activeRole;
   late BloodStateController _controller;
   final TextEditingController _thankYouNoteController = TextEditingController();
 
@@ -36,8 +36,8 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
     _controller = BloodStateController();
     _controller.addListener(_onStateChanged);
     _activeRole = widget.request.isCreatedByCurrentUser
-        ? TrackingDemoRole.requester
-        : TrackingDemoRole.donor;
+        ? DonationTrackingRole.requester
+        : DonationTrackingRole.donor;
   }
 
   @override
@@ -248,7 +248,7 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    _activeRole == TrackingDemoRole.donor
+                    _activeRole == DonationTrackingRole.donor
                         ? Icons.volunteer_activism_rounded
                         : Icons.person_pin_rounded,
                     size: 14,
@@ -256,7 +256,7 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    _activeRole == TrackingDemoRole.donor
+                    _activeRole == DonationTrackingRole.donor
                         ? 'Donor View'
                         : 'Requester View',
                     style: const TextStyle(
@@ -529,10 +529,10 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
                     Expanded(
                       child: Text(
                         offer.isContactRevealed
-                            ? (_activeRole == TrackingDemoRole.donor
+                            ? (_activeRole == DonationTrackingRole.donor
                                   ? 'Requester (${request.contactName}): ${request.contactPhone}'
                                   : 'Donor (${offer.donorName}): ${offer.donorPhone}')
-                            : (_activeRole == TrackingDemoRole.donor
+                            : (_activeRole == DonationTrackingRole.donor
                                   ? 'Requester Phone: ${BloodCompatibilityHelper.maskPhoneNumber(request.contactPhone)} (Unlocks on confirmation)'
                                   : 'Donor Phone: ${BloodCompatibilityHelper.maskPhoneNumber(offer.donorPhone)} (Accept offer to unlock)'),
                         style: TextStyle(
@@ -550,7 +550,7 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
                         borderRadius: BorderRadius.circular(8),
                         onTap: () {
                           final phoneToCopy =
-                              _activeRole == TrackingDemoRole.donor
+                              _activeRole == DonationTrackingRole.donor
                               ? request.contactPhone
                               : offer.donorPhone;
                           Clipboard.setData(ClipboardData(text: phoneToCopy));
@@ -935,7 +935,7 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
       );
     }
 
-    if (_activeRole == TrackingDemoRole.donor) {
+    if (_activeRole == DonationTrackingRole.donor) {
       return _buildDonorControls(request, offer);
     } else {
       return _buildRequesterControls(request, offer);

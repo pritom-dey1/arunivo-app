@@ -411,7 +411,10 @@ class _DonorProfileSheetState extends State<DonorProfileSheet> {
                                             controller.getRequestById(
                                               firstOffer.requestId,
                                             ) ??
-                                            controller.requests.first;
+                                            (controller.requests.isNotEmpty
+                                                ? controller.requests.first
+                                                : null);
+                                        if (req == null) return;
                                         Navigator.of(context).pop();
                                         Navigator.of(context).push(
                                           MaterialPageRoute(

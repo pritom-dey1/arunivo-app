@@ -353,7 +353,8 @@ class DonorProfileDashboardTab extends StatelessWidget {
               final firstOffer = activeOffers.first;
               final offerRequest =
                   controller.getRequestById(firstOffer.requestId) ??
-                  controller.requests.first;
+                  (controller.requests.isNotEmpty ? controller.requests.first : null);
+              if (offerRequest == null) return;
               Navigator.push(
                 context,
                 MaterialPageRoute(

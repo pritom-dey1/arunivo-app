@@ -1048,7 +1048,8 @@ class _BloodRequestsDashboardTabState extends State<BloodRequestsDashboardTab> {
             onTap: () {
               final firstOffer = activeOffers.first;
               final req = controller.getRequestById(firstOffer.requestId) ??
-                  controller.requests.first;
+                  (controller.requests.isNotEmpty ? controller.requests.first : null);
+              if (req == null) return;
               Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -1334,6 +1335,10 @@ class _DashboardBloodRequestCard extends StatelessWidget {
       statusColor = const Color(0xFFD97706);
       statusBg = const Color(0xFFFEF3C7);
       statusText = 'Pending Review';
+    } else if (request.isPastDue) {
+      statusColor = AppColors.textSecondary;
+      statusBg = const Color(0xFFF1F5F9);
+      statusText = 'Past Due';
     } else {
       statusColor = AppColors.bloodRed;
       statusBg = AppColors.bloodRedContainer;

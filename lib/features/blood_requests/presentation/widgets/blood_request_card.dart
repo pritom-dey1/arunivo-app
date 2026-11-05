@@ -184,6 +184,37 @@ class BloodRequestCard extends StatelessWidget {
                         ),
                       ),
                     )
+                  else if (request.isPastDue)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFCBD5E1)),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.schedule_rounded,
+                            size: 11,
+                            color: AppColors.textSecondary,
+                          ),
+                          SizedBox(width: 2),
+                          Text(
+                            'Past Due',
+                            style: TextStyle(
+                              color: AppColors.textSecondary,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 10,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
                   else if (isUrgent)
                     Container(
                       padding: const EdgeInsets.symmetric(

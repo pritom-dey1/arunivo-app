@@ -67,7 +67,8 @@ class BloodStateController extends ChangeNotifier {
   /// - A donation certificate/history record has already been issued for it.
   bool isOfferActive(DonationOfferModel offer) {
     if (offer.progress == DonationOfferProgress.withdrawn ||
-        offer.progress == DonationOfferProgress.unableToProceed) {
+        offer.progress == DonationOfferProgress.unableToProceed ||
+        offer.progress == DonationOfferProgress.donationReportedComplete) {
       return false;
     }
 
@@ -77,14 +78,6 @@ class BloodStateController extends ChangeNotifier {
           req.status == BloodRequestStatus.fulfilled ||
           req.status == BloodRequestStatus.cancelled ||
           req.status == BloodRequestStatus.expired) {
-        return false;
-      }
-    }
-
-    if (offer.progress == DonationOfferProgress.donationReportedComplete) {
-      if (req == null ||
-          req.receiptConfirmation == BloodReceiptConfirmation.bloodReceived ||
-          req.status == BloodRequestStatus.fulfilled) {
         return false;
       }
     }
@@ -105,9 +98,15 @@ class BloodStateController extends ChangeNotifier {
     return true;
   }
 
-  /// Returns only currently active donation offers (excluding completed, fulfilled, or cancelled donations).
-  List<DonationOfferModel> get activeOffers =>
-      _offers.where(isOfferActive).toList();
+  /// Returns only currently active donation offers submitted by the current user
+  /// (excluding completed, fulfilled, or cancelled donations).
+  List<DonationOfferModel> get activeOffers => _offers
+      .where((o) =>
+          (o.donorUserId == null ||
+              o.donorUserId == _activeUserId ||
+              _activeUserId == 'default_user') &&
+          isOfferActive(o))
+      .toList();
 
   bool get _isTestEnv =>
       !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');

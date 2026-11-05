@@ -203,6 +203,20 @@ class BloodRequestModel {
     this.receiptNote,
   });
 
+  /// Whether the request's required date has already passed.
+  bool get isPastDue {
+    if (status == BloodRequestStatus.fulfilled ||
+        status == BloodRequestStatus.cancelled ||
+        status == BloodRequestStatus.expired) {
+      return false;
+    }
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final reqDate =
+        DateTime(requiredDate.year, requiredDate.month, requiredDate.day);
+    return reqDate.isBefore(today);
+  }
+
   BloodRequestModel copyWith({
     String? id,
     String? creatorUserId,
