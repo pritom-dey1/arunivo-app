@@ -6,6 +6,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../data/blood_state_controller.dart';
+import '../../data/hospital_directory_service.dart';
 import '../../data/models/blood_request_model.dart';
 
 /// Multi-step modal bottom sheet allowing patients or family members to create
@@ -39,7 +40,7 @@ class _BloodRequestBottomSheetState extends State<BloodRequestBottomSheet> {
 
   // Step 1: Blood requirement
   String _selectedBloodGroup = 'O+';
-  String _selectedComponentType = 'Whole Blood';
+  static const String _selectedComponentType = 'Whole Blood';
   String _selectedCondition = 'Emergency Surgery';
   int _units = 1;
   DateTime _requiredDate = DateTime.now().add(const Duration(days: 1));
@@ -54,10 +55,11 @@ class _BloodRequestBottomSheetState extends State<BloodRequestBottomSheet> {
   final _coordinationNoteController = TextEditingController();
   String _selectedDistrict = 'Dhaka';
   String _selectedRelationship = 'Brother';
+  HospitalModel? _selectedHospital;
+  List<HospitalModel> _hospitalSuggestions = const [];
 
   // Step 3: Review and consent
   bool _authorizedConsent = false;
-  bool _contactSharingConsent = true;
 
   // Validation errors
   String? _hospitalError;
@@ -76,17 +78,7 @@ class _BloodRequestBottomSheetState extends State<BloodRequestBottomSheet> {
     'O-',
   ];
 
-  final List<String> _districts = [
-    'Dhaka',
-    'Chattogram',
-    'Sylhet',
-    'Rajshahi',
-    'Khulna',
-    'Barishal',
-    'Rangpur',
-    'Mymensingh',
-    'Cumilla',
-  ];
+  final List<String> _districts = HospitalDirectoryService.all64Districts;
 
   final List<String> _relationships = [
     'Self',
@@ -98,6 +90,12 @@ class _BloodRequestBottomSheetState extends State<BloodRequestBottomSheet> {
     'Relative',
     'Attendant / Friend',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    HospitalDirectoryService.instance.syncFromDatabase();
+  }
 
   @override
   void dispose() {
@@ -207,7 +205,7 @@ class _BloodRequestBottomSheetState extends State<BloodRequestBottomSheet> {
       requiredDate: _requiredDate,
       requiredTime: _requiredTime.format(context),
       urgency: _urgency,
-      status: BloodRequestStatus.pendingReview,
+      status: BloodRequestStatus.active,
       receiptConfirmation: BloodReceiptConfirmation.awaitingConfirmation,
       contactName: _contactNameController.text.trim(),
       contactPhone: _contactPhoneController.text.trim(),
@@ -494,37 +492,6 @@ class _BloodRequestBottomSheetState extends State<BloodRequestBottomSheet> {
         ),
         const SizedBox(height: AppSpacing.md),
 
-        // Blood Component Type
-        const Text(
-          'Blood component type',
-          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: BloodCompatibilityHelper.componentTypes.map((comp) {
-            final isSelected = _selectedComponentType == comp;
-            return ChoiceChip(
-              label: Text(comp, style: const TextStyle(fontSize: 12)),
-              selected: isSelected,
-              selectedColor: AppColors.primaryContainer,
-              side: BorderSide(
-                color: isSelected ? AppColors.primary : AppColors.border,
-                width: 1.2,
-              ),
-              labelStyle: TextStyle(
-                fontWeight: FontWeight.w700,
-                color: isSelected ? AppColors.primary : AppColors.navy,
-              ),
-              onSelected: (val) {
-                if (val) setState(() => _selectedComponentType = comp);
-              },
-            );
-          }).toList(),
-        ),
-        const SizedBox(height: AppSpacing.md),
-
         // Patient Case / Reason
         const Text(
           'Medical case / transfusion reason',
@@ -799,17 +766,257 @@ class _BloodRequestBottomSheetState extends State<BloodRequestBottomSheet> {
       key: const ValueKey(1),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Hospital Name
+        // Hospital Name with 64-District Autocomplete
         TextFormField(
           controller: _hospitalController,
+          onChanged: (value) {
+            final trimmed = value.trim();
+            setState(() {
+              if (_selectedHospital != null &&
+                  _selectedHospital!.name != trimmed) {
+                _selectedHospital = null;
+              }
+              if (trimmed.isEmpty) {
+                _hospitalSuggestions = const [];
+              } else {
+                _hospitalSuggestions = HospitalDirectoryService.instance.search(
+                  trimmed,
+                  preferredDistrict: _selectedDistrict,
+                  limit: 5,
+                );
+              }
+              if (_hospitalError != null && trimmed.isNotEmpty) {
+                _hospitalError = null;
+              }
+            });
+          },
           decoration: InputDecoration(
             labelText: 'Hospital Name *',
-            hintText: 'e.g. Dhaka Medical College Hospital',
+            hintText: 'Type name or short code (e.g. DMCH, CMCH, Square)',
             errorText: _hospitalError,
             prefixIcon: const Icon(Icons.local_hospital_outlined, size: 20),
+            suffixIcon: _hospitalController.text.isNotEmpty
+                ? IconButton(
+                    tooltip: 'Clear hospital',
+                    icon: const Icon(Icons.clear_rounded, size: 18),
+                    onPressed: () {
+                      setState(() {
+                        _hospitalController.clear();
+                        _selectedHospital = null;
+                        _hospitalSuggestions = const [];
+                      });
+                    },
+                  )
+                : const Icon(
+                    Icons.search_rounded,
+                    size: 18,
+                    color: AppColors.textMuted,
+                  ),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
         ),
+
+        // Verified Hospital Selected Badge
+        if (_selectedHospital != null) ...[
+          const SizedBox(height: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppColors.successContainer,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: AppColors.success.withValues(alpha: 0.3),
+              ),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.verified_rounded,
+                  size: 15,
+                  color: AppColors.success,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Verified ${_selectedHospital!.categoryLabel} • Auto-filled ${_selectedHospital!.area}, ${_selectedHospital!.district}',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.onSuccessContainer,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 11.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+
+        // Live Autocomplete Suggestions Panel
+        if (_hospitalSuggestions.isNotEmpty && _selectedHospital == null) ...[
+          const SizedBox(height: 6),
+          Container(
+            constraints: const BoxConstraints(maxHeight: 210),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: AppColors.primary.withValues(alpha: 0.35),
+                width: 1.2,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.navy.withValues(alpha: 0.08),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: const BoxDecoration(
+                    color: AppColors.primaryContainer,
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(11),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Expanded(
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.auto_awesome_rounded,
+                              size: 13,
+                              color: AppColors.primary,
+                            ),
+                            SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                'Verified Hospitals (Tap to auto-fill)',
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      InkWell(
+                        onTap: () {
+                          setState(() => _hospitalSuggestions = const []);
+                        },
+                        child: const Text(
+                          'Dismiss',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    padding: EdgeInsets.zero,
+                    itemCount: _hospitalSuggestions.length,
+                    separatorBuilder: (_, _) =>
+                        const Divider(height: 1, color: AppColors.border),
+                    itemBuilder: (context, index) {
+                      final hospital = _hospitalSuggestions[index];
+                      return InkWell(
+                        onTap: () {
+                          setState(() {
+                            _selectedHospital = hospital;
+                            _hospitalController.text = hospital.name;
+                            _selectedDistrict = hospital.district;
+                            _areaController.text = hospital.area;
+                            _hospitalSuggestions = const [];
+                            _hospitalError = null;
+                            _areaError = null;
+                          });
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.local_hospital_rounded,
+                                size: 17,
+                                color: AppColors.bloodRed,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      hospital.name,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 12.5,
+                                        color: AppColors.navy,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      '${hospital.area}, ${hospital.district}',
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.surfaceVariant,
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(color: AppColors.border),
+                                ),
+                                child: Text(
+                                  hospital.categoryLabel,
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: AppSpacing.md),
 
         // District & Area
@@ -817,7 +1024,9 @@ class _BloodRequestBottomSheetState extends State<BloodRequestBottomSheet> {
           children: [
             Expanded(
               child: DropdownButtonFormField<String>(
+                key: ValueKey(_selectedDistrict),
                 initialValue: _selectedDistrict,
+                isExpanded: true,
                 decoration: InputDecoration(
                   labelText: 'District *',
                   border: OutlineInputBorder(
@@ -825,7 +1034,14 @@ class _BloodRequestBottomSheetState extends State<BloodRequestBottomSheet> {
                   ),
                 ),
                 items: _districts.map((d) {
-                  return DropdownMenuItem(value: d, child: Text(d));
+                  return DropdownMenuItem(
+                    value: d,
+                    child: Text(
+                      d,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 13.5),
+                    ),
+                  );
                 }).toList(),
                 onChanged: (val) {
                   if (val != null) setState(() => _selectedDistrict = val);
@@ -1032,7 +1248,7 @@ class _BloodRequestBottomSheetState extends State<BloodRequestBottomSheet> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Component: $_selectedComponentType • Case: $_selectedCondition',
+                'Case: $_selectedCondition',
                 style: AppTypography.bodySmall.copyWith(
                   color: AppColors.primary,
                   fontWeight: FontWeight.w600,
@@ -1146,7 +1362,7 @@ class _BloodRequestBottomSheetState extends State<BloodRequestBottomSheet> {
         ),
         const SizedBox(height: AppSpacing.md),
 
-        // Checkboxes
+        // Checkbox
         CheckboxListTile(
           value: _authorizedConsent,
           contentPadding: EdgeInsets.zero,
@@ -1159,20 +1375,6 @@ class _BloodRequestBottomSheetState extends State<BloodRequestBottomSheet> {
             ),
           ),
           onChanged: (val) => setState(() => _authorizedConsent = val ?? false),
-        ),
-        CheckboxListTile(
-          value: _contactSharingConsent,
-          contentPadding: EdgeInsets.zero,
-          controlAffinity: ListTileControlAffinity.leading,
-          title: Text(
-            'Allow voluntary donors to receive contact coordination upon offer.',
-            style: AppTypography.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-              fontSize: 12,
-            ),
-          ),
-          onChanged: (val) =>
-              setState(() => _contactSharingConsent = val ?? true),
         ),
         const SizedBox(height: AppSpacing.sm),
 

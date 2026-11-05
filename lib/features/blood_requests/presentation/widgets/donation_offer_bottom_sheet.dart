@@ -54,6 +54,7 @@ class _DonationOfferBottomSheetState extends State<DonationOfferBottomSheet> {
   final _messageController = TextEditingController();
   final _arrivalTimeController = TextEditingController();
   bool _shareContactConsent = true;
+  bool _confirmExchangeDonation = false;
   bool _isSubmitting = false;
 
   @override
@@ -64,6 +65,19 @@ class _DonationOfferBottomSheetState extends State<DonationOfferBottomSheet> {
   }
 
   void _submitOffer() async {
+    if (widget.request.isCreatedByCurrentUser) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'You cannot submit a donation offer to your own blood request.',
+          ),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
+
     if (!_shareContactConsent) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -87,6 +101,25 @@ class _DonationOfferBottomSheetState extends State<DonationOfferBottomSheet> {
           ),
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
+
+    final donorGroup = profile?.bloodGroup ?? widget.request.bloodGroup;
+    final isDirect = BloodCompatibilityHelper.isDirectMatch(
+      donorGroup: donorGroup,
+      recipientGroup: widget.request.bloodGroup,
+    );
+
+    if (!isDirect && !_confirmExchangeDonation) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Your blood group ($donorGroup) does not directly match ${widget.request.bloodGroup}. Please confirm Hospital Blood Bank Exchange before offering.',
+          ),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.warning,
         ),
       );
       return;
@@ -343,48 +376,96 @@ class _DonationOfferBottomSheetState extends State<DonationOfferBottomSheet> {
                               );
                             }
 
-                            return Container(
-                              margin: const EdgeInsets.only(
-                                bottom: AppSpacing.sm,
-                              ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isDirect
-                                    ? AppColors.successContainer
-                                    : AppColors.warningContainer,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    isDirect
-                                        ? Icons.verified_rounded
-                                        : Icons.swap_horiz_rounded,
-                                    size: 16,
-                                    color: isDirect
-                                        ? AppColors.onSuccessContainer
-                                        : AppColors.onWarningContainer,
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Container(
+                                  margin: const EdgeInsets.only(
+                                    bottom: AppSpacing.sm,
                                   ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      isDirect
-                                          ? 'Compatible Donor Match ($donorGroup → ${widget.request.bloodGroup})'
-                                          : 'Exchange Donation Mode ($donorGroup for ${widget.request.bloodGroup} via Hospital Blood Bank)',
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w700,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isDirect
+                                        ? AppColors.successContainer
+                                        : AppColors.warningContainer,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        isDirect
+                                            ? Icons.verified_rounded
+                                            : Icons.swap_horiz_rounded,
+                                        size: 16,
                                         color: isDirect
                                             ? AppColors.onSuccessContainer
                                             : AppColors.onWarningContainer,
                                       ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          isDirect
+                                              ? 'Compatible Donor Match ($donorGroup → ${widget.request.bloodGroup})'
+                                              : 'Exchange Donation Mode ($donorGroup for ${widget.request.bloodGroup} via Hospital Blood Bank)',
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: isDirect
+                                                ? AppColors.onSuccessContainer
+                                                : AppColors.onWarningContainer,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (!isDirect)
+                                  Container(
+                                    margin: const EdgeInsets.only(
+                                      bottom: AppSpacing.sm,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.warningContainer
+                                          .withValues(alpha: 0.35),
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                        color: AppColors.warning.withValues(
+                                          alpha: 0.4,
+                                        ),
+                                      ),
+                                    ),
+                                    child: Material(
+                                      color: Colors.transparent,
+                                      child: CheckboxListTile(
+                                        value: _confirmExchangeDonation,
+                                        dense: true,
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                            ),
+                                        controlAffinity:
+                                            ListTileControlAffinity.leading,
+                                        title: Text(
+                                          'I confirm this hospital accepts Blood Bank Exchange ($donorGroup for ${widget.request.bloodGroup}).',
+                                          style: AppTypography.bodySmall
+                                              .copyWith(
+                                                fontWeight: FontWeight.w700,
+                                                fontSize: 11.5,
+                                                color:
+                                                    AppColors.onWarningContainer,
+                                              ),
+                                        ),
+                                        onChanged: (val) => setState(
+                                          () => _confirmExchangeDonation =
+                                              val ?? false,
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ],
-                              ),
+                              ],
                             );
                           },
                         ),

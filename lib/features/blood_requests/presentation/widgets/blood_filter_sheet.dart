@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../data/hospital_directory_service.dart';
 import '../../data/models/blood_request_model.dart';
 
 /// Immutable model representing criteria for filtering blood requests.
@@ -99,6 +100,9 @@ class _BloodFilterSheetState extends State<BloodFilterSheet> {
     'Sylhet',
     'Rajshahi',
     'Khulna',
+    'Barishal',
+    'Rangpur',
+    'Mymensingh',
   ];
 
   @override
@@ -303,6 +307,36 @@ class _BloodFilterSheetState extends State<BloodFilterSheet> {
                           },
                         );
                       }).toList(),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    DropdownButtonFormField<String?>(
+                      key: ValueKey(_selectedDistrict),
+                      initialValue: _selectedDistrict,
+                      decoration: InputDecoration(
+                        labelText: 'Or select from all 64 districts',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                      ),
+                      items: [
+                        const DropdownMenuItem<String?>(
+                          value: null,
+                          child: Text('All 64 Districts (Any)'),
+                        ),
+                        ...HospitalDirectoryService.all64Districts.map(
+                          (d) => DropdownMenuItem<String?>(
+                            value: d,
+                            child: Text(d),
+                          ),
+                        ),
+                      ],
+                      onChanged: (val) {
+                        setState(() => _selectedDistrict = val);
+                      },
                     ),
 
                     const SizedBox(height: AppSpacing.xl),

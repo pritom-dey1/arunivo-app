@@ -626,29 +626,39 @@ class BloodStateController extends ChangeNotifier {
       }
 
       // Trigger 90-Day Recovery Cooldown on Donor Profile
+      const months = [
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec',
+      ];
+      final formattedToday =
+          '${now.day} ${months[now.month - 1]} ${now.year}';
+
       if (_currentDonorProfile != null) {
-        const months = [
-          'Jan',
-          'Feb',
-          'Mar',
-          'Apr',
-          'May',
-          'Jun',
-          'Jul',
-          'Aug',
-          'Sep',
-          'Oct',
-          'Nov',
-          'Dec',
-        ];
-        final formattedToday =
-            '${now.day} ${months[now.month - 1]} ${now.year}';
         _currentDonorProfile = _currentDonorProfile!.copyWith(
           lastDonationDate: formattedToday,
           lastDonatedAt: now,
           hasNotDonatedBefore: false,
         );
         unawaited(_persistDonorProfile(_currentDonorProfile!));
+      }
+
+      // Also ensure the donor profile in Supabase is updated by donorUserId
+      final donorId = activeOffer?.donorUserId;
+      if (donorId != null &&
+          donorId.isNotEmpty &&
+          donorId != 'default_user' &&
+          donorId != _activeUserId) {
+        unawaited(_updateSpecificDonorCooldown(donorId, now, formattedToday));
       }
     }
 
@@ -699,6 +709,25 @@ class BloodStateController extends ChangeNotifier {
       await client.from('blood_requests').upsert(request.toMap());
     } catch (e) {
       debugPrint('BloodStateController: failed to persist request ($e)');
+    }
+  }
+
+  Future<void> _updateSpecificDonorCooldown(
+    String userId,
+    DateTime now,
+    String formattedDate,
+  ) async {
+    final client = _supabaseOrNull;
+    if (client == null) return;
+    try {
+      await client.from('donor_profiles').update({
+        'last_donation_date': formattedDate,
+        'last_donated_at': now.toIso8601String(),
+        'has_not_donated_before': false,
+        'updated_at': now.toIso8601String(),
+      }).eq('user_id', userId);
+    } catch (e) {
+      debugPrint('BloodStateController: failed to update specific donor cooldown ($e)');
     }
   }
 

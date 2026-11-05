@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../blood_requests/data/blood_state_controller.dart';
+import '../../../blood_requests/data/hospital_directory_service.dart';
 import '../../../blood_requests/data/models/blood_request_model.dart';
 
 /// Modal bottom sheet allowing voluntary blood donors to update their details,
@@ -52,17 +53,7 @@ class _DonorProfileEditSheetState extends State<DonorProfileEditSheet> {
     'O-',
   ];
 
-  final List<String> _districts = const [
-    'Dhaka',
-    'Chattogram',
-    'Sylhet',
-    'Rajshahi',
-    'Khulna',
-    'Barishal',
-    'Rangpur',
-    'Mymensingh',
-    'Cumilla',
-  ];
+  final List<String> _districts = HospitalDirectoryService.all64Districts;
 
   @override
   void initState() {
@@ -166,56 +157,60 @@ class _DonorProfileEditSheetState extends State<DonorProfileEditSheet> {
         AppSpacing.lg,
         MediaQuery.paddingOf(context).bottom + AppSpacing.lg,
       ),
-      child: SafeArea(
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Drag Handle
-              Center(
-                child: Container(
-                  width: 44,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: AppSpacing.md),
-                  decoration: BoxDecoration(
-                    color: AppColors.borderSubtle,
-                    borderRadius: BorderRadius.circular(2),
+      child: Material(
+        color: Colors.transparent,
+        child: SafeArea(
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Drag Handle
+                Center(
+                  child: Container(
+                    width: 44,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: AppSpacing.md),
+                    decoration: BoxDecoration(
+                      color: AppColors.borderSubtle,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
-              ),
 
-              // Title Row
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Update Donor Profile',
-                        style: AppTypography.titleLarge.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.navy,
-                        ),
+                // Title Row
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Update Donor Profile',
+                            style: AppTypography.titleLarge.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.navy,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Keep your blood group and readiness status accurate.',
+                            style: AppTypography.bodySmall.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Keep your blood group and readiness status accurate.',
-                        style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close_rounded),
-                    color: AppColors.textSecondary,
-                  ),
-                ],
-              ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.close_rounded),
+                      color: AppColors.textSecondary,
+                    ),
+                  ],
+                ),
 
               const SizedBox(height: AppSpacing.lg),
 
@@ -308,6 +303,7 @@ class _DonorProfileEditSheetState extends State<DonorProfileEditSheet> {
                         const SizedBox(height: AppSpacing.xs),
                         DropdownButtonFormField<String>(
                           initialValue: _selectedDistrict,
+                          isExpanded: true,
                           decoration: const InputDecoration(
                             contentPadding: EdgeInsets.symmetric(
                               horizontal: AppSpacing.md,
@@ -315,7 +311,13 @@ class _DonorProfileEditSheetState extends State<DonorProfileEditSheet> {
                             ),
                           ),
                           items: _districts.map((d) {
-                            return DropdownMenuItem(value: d, child: Text(d));
+                            return DropdownMenuItem(
+                              value: d,
+                              child: Text(
+                                d,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            );
                           }).toList(),
                           onChanged: (val) {
                             if (val != null) {
@@ -528,6 +530,7 @@ class _DonorProfileEditSheetState extends State<DonorProfileEditSheet> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

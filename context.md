@@ -18,9 +18,8 @@
 ## 2. Current Development State
 - **Product Foundation**: Core app shell with approved persistent navigation (`Home`, `Doctors`, `Blood`, `Community` placeholder) and top frosted header with `PatientDashboardScreen` access.
 - **Doctor Discovery UI**: Specialty shortcuts, query passing, multi-criteria filter sheet, and doctor profile view.
-- **Interactive Blood Support UI**: Full, in-memory interactive prototype (`BloodSupportScreen`, `BloodRequestBottomSheet`, `DonorOnboardingBottomSheet`, `DonorProfileSheet`, `DonationOfferBottomSheet`, `RequestDetailsScreen`, `DonationTrackingScreen`).
-- **Tooling Verification**: `flutter analyze` and all 21 `flutter test` cases pass with zero errors.
-- **Backend Isolation**: Zero Supabase or external network calls; in-memory demonstration state managed via ChangeNotifier singleton.
+- **Interactive & Database-Synced Blood Support**: End-to-end 5-stage blood donation coordination (`BloodSupportScreen`, `BloodRequestBottomSheet`, `DonorOnboardingBottomSheet`, `DonorProfileSheet`, `DonationOfferBottomSheet`, `RequestDetailsScreen`, `DonationTrackingScreen`, `DonationCertificateSheet`) connected to `public.donor_profiles`, `public.blood_requests`, `public.donation_offers`, and `public.donation_history` with 90-day recovery cooldown enforcement, Two-Way Handshake phone masking, Anti-Scam safety shield, and automated digital certificate issuance.
+- **Tooling Verification**: `flutter analyze` and all 74 `flutter test` cases pass with zero errors.
 
 ---
 
@@ -191,3 +190,4 @@ The repository follows a **Pragmatic Feature-First Architecture**:
 - [Technical Decisions & Open Questions](file:///home/pritom-dey/projects/arunivo_app/docs/decisions.md)
 - [Tasks & Implementation Roadmap](file:///home/pritom-dey/projects/arunivo_app/docs/tasks.md)
 - [Blood Support Flow & Tracking Specification](file:///home/pritom-dey/projects/arunivo_app/docs/blood-support-flow.md)
+- [End-to-End Blood Donation Workflow & Safety Architecture](file:///home/pritom-dey/projects/arunivo_app/feature_workflow/blood_donation_flow.md)

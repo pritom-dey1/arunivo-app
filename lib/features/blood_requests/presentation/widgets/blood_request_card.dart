@@ -12,6 +12,7 @@ class BloodRequestCard extends StatelessWidget {
   final bool hasOffered;
   final VoidCallback onDonate;
   final VoidCallback onViewDetails;
+  final VoidCallback? onActivate;
 
   const BloodRequestCard({
     super.key,
@@ -19,6 +20,7 @@ class BloodRequestCard extends StatelessWidget {
     this.hasOffered = false,
     required this.onDonate,
     required this.onViewDetails,
+    this.onActivate,
   });
 
   String _formatDateTime(DateTime date, String time) {
@@ -339,20 +341,47 @@ class BloodRequestCard extends StatelessWidget {
                         onPressed: onDonate,
                       )
                     : isPending
-                    ? OutlinedButton(
-                        onPressed: null,
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(0, 38),
-                          padding: const EdgeInsets.symmetric(vertical: 11),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: const Text(
-                          'Awaiting Review',
-                          style: TextStyle(fontSize: 12.5),
-                        ),
-                      )
+                    ? (request.isCreatedByCurrentUser && onActivate != null
+                          ? FilledButton.icon(
+                              icon: const Icon(
+                                Icons.verified_rounded,
+                                size: 15,
+                                color: Colors.white,
+                              ),
+                              label: const Text(
+                                'Verify & Activate',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: AppColors.primary,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 11,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              onPressed: onActivate,
+                            )
+                          : OutlinedButton(
+                              onPressed: null,
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(0, 38),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 11,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              child: const Text(
+                                'Awaiting Review',
+                                style: TextStyle(fontSize: 12.5),
+                              ),
+                            ))
                     : isFulfilled
                     ? OutlinedButton(
                         onPressed: null,
@@ -382,6 +411,34 @@ class BloodRequestCard extends StatelessWidget {
                           isExpired ? 'Expired' : 'Cancelled',
                           style: const TextStyle(fontSize: 12.5),
                         ),
+                      )
+                    : request.isCreatedByCurrentUser
+                    ? OutlinedButton.icon(
+                        icon: const Icon(
+                          Icons.tune_rounded,
+                          size: 15,
+                          color: AppColors.primary,
+                        ),
+                        label: const Text(
+                          'Manage Request',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 38),
+                          side: const BorderSide(
+                            color: AppColors.primary,
+                            width: 1.2,
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 11),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: onViewDetails,
                       )
                     : FilledButton.icon(
                         icon: const Icon(

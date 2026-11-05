@@ -6,6 +6,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../blood_requests/data/blood_state_controller.dart';
+import '../../../blood_requests/data/hospital_directory_service.dart';
 import '../../../blood_requests/data/models/blood_request_model.dart';
 
 /// Reusable multi-step modal bottom sheet for voluntary donor onboarding.
@@ -80,17 +81,7 @@ class _DonorOnboardingBottomSheetState
     'O-',
   ];
 
-  final List<String> _districts = [
-    'Chattogram',
-    'Dhaka',
-    'Sylhet',
-    'Rajshahi',
-    'Khulna',
-    'Barishal',
-    'Rangpur',
-    'Mymensingh',
-    'Cumilla',
-  ];
+  final List<String> _districts = HospitalDirectoryService.all64Districts;
 
   @override
   void dispose() {
@@ -443,6 +434,7 @@ class _DonorOnboardingBottomSheetState
             Expanded(
               child: DropdownButtonFormField<String>(
                 initialValue: _selectedDistrict,
+                isExpanded: true,
                 decoration: InputDecoration(
                   labelText: 'District *',
                   border: OutlineInputBorder(
@@ -450,7 +442,13 @@ class _DonorOnboardingBottomSheetState
                   ),
                 ),
                 items: _districts.map((d) {
-                  return DropdownMenuItem(value: d, child: Text(d));
+                  return DropdownMenuItem(
+                    value: d,
+                    child: Text(
+                      d,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  );
                 }).toList(),
                 onChanged: (val) {
                   if (val != null) setState(() => _selectedDistrict = val);

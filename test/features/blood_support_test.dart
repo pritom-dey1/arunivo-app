@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:arunivo_app/app/main_shell.dart';
 import 'package:arunivo_app/core/theme/app_theme.dart';
 import 'package:arunivo_app/features/blood_requests/data/blood_state_controller.dart';
+import 'package:arunivo_app/features/blood_requests/data/hospital_directory_service.dart';
 import 'package:arunivo_app/features/blood_requests/data/models/blood_request_model.dart';
 import 'package:arunivo_app/features/blood_requests/presentation/screens/blood_support_placeholder_screen.dart';
 import 'package:arunivo_app/features/blood_requests/presentation/screens/donation_tracking_screen.dart';
@@ -438,6 +439,163 @@ void main() {
         // Donor is now in 90-day recovery cooldown
         expect(controller.currentDonorProfile!.isEligibleByCooldown, isFalse);
         expect(controller.currentDonorProfile!.cooldownDaysRemaining, 90);
+      },
+    );
+
+    testWidgets(
+      '10. 64-District Hospital Directory & Autocomplete auto-fills District and Area',
+      (WidgetTester tester) async {
+        configureTestSize(tester);
+        final service = HospitalDirectoryService.instance;
+
+        // Verify 100% 64-district coverage & 250 verified hospitals
+        expect(HospitalDirectoryService.all64Districts.length, 64);
+        expect(service.hospitals.length, 250);
+        for (final district in HospitalDirectoryService.all64Districts) {
+          final matches = service.hospitals
+              .where((h) => h.district == district)
+              .toList();
+          expect(
+            matches.isNotEmpty,
+            isTrue,
+            reason: 'Missing hospital coverage for district: $district',
+          );
+        }
+
+        // Verify alias & Bangla search accuracy across Tier 1 & Tier 2
+        expect(
+          service.search('DMCH').first.name,
+          'Dhaka Medical College Hospital (DMCH)',
+        );
+        expect(
+          service.search('পিজি').first.name,
+          'Bangabandhu Sheikh Mujib Medical University (BSMMU / PG Hospital)',
+        );
+        expect(
+          service.search('JIMCH').first.name,
+          'Jahurul Islam Medical College & Hospital',
+        );
+        expect(
+          service.search('CMH Savar').first.name,
+          'Combined Military Hospital (CMH) Savar',
+        );
+        expect(
+          service.search('Feni').first.district,
+          'Feni',
+        );
+
+        // Open BloodRequestBottomSheet and test live autocomplete auto-fill
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const Scaffold(body: BloodSupportScreen()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Find blood'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Continue'));
+        await tester.pumpAndSettle();
+
+        // Type 'RMCH' in Hospital Name *
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Hospital Name *'),
+          'RMCH',
+        );
+        await tester.pumpAndSettle();
+
+        // Suggestion should appear
+        expect(
+          find.text('Verified Hospitals (Tap to auto-fill)'),
+          findsOneWidget,
+        );
+        expect(
+          find.text('Rajshahi Medical College Hospital (RMCH)'),
+          findsOneWidget,
+        );
+
+        // Tap the suggestion
+        await tester.tap(
+          find.text('Rajshahi Medical College Hospital (RMCH)'),
+        );
+        await tester.pumpAndSettle();
+
+        // Verify Verified badge and auto-filled Area & District
+        expect(
+          find.textContaining(
+            'Verified Govt. Medical • Auto-filled Laxmipur, Rajshahi',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Laxmipur'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      '11. Real-world guards: self-request management, exchange confirmation, certificates & edit sheet in DonorProfileSheet',
+      (WidgetTester tester) async {
+        configureTestSize(tester);
+        final controller = BloodStateController();
+
+        // Register an AB+ donor (not a direct match for O+ request REQ-BD-101)
+        controller.saveDonorProfile(
+          DonorProfileModel(
+            fullName: 'Tanvir Ahmed',
+            phone: '+880 1715-998877',
+            district: 'Dhaka',
+            area: 'Dhanmondi',
+            bloodGroup: 'AB+',
+            hasNotDonatedBefore: false,
+            lastDonationDate: '10 Jan 2025',
+            registeredAt: DateTime.now(),
+          ),
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const Scaffold(body: BloodSupportScreen()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // 1. User's own active request (REQ-BD-102) displays 'Manage Request' instead of 'I want to donate'
+        expect(find.text('Manage Request'), findsOneWidget);
+
+        // 2. Tap 'I want to donate' on REQ-BD-101 (O+ request) with AB+ donor
+        await tester.tap(find.text('I want to donate').first);
+        await tester.pumpAndSettle();
+
+        // Exchange Donation Mode warning & mandatory confirmation checkbox appear
+        expect(
+          find.textContaining('Exchange Donation Mode (AB+ for O+'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining(
+            'I confirm this hospital accepts Blood Bank Exchange (AB+ for O+).',
+          ),
+          findsOneWidget,
+        );
+
+        // Close offer sheet
+        await tester.tap(find.byIcon(Icons.close_rounded));
+        await tester.pumpAndSettle();
+
+        // 3. Open 'Donor profile' from Hero section -> verify Verified Certificates & Edit Donor Profile
+        await tester.tap(find.text('Donor profile'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(DonorProfileSheet), findsOneWidget);
+        expect(find.text('Verified Certificates'), findsOneWidget);
+        expect(find.text('Certificate'), findsWidgets);
+
+        // Tap 'Edit Donor Profile' -> opens DonorProfileEditSheet with saved donor name
+        await tester.tap(find.text('Edit Donor Profile'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Tanvir Ahmed'), findsOneWidget);
       },
     );
   });

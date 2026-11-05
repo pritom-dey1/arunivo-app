@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -398,7 +399,7 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
                 const SizedBox(height: AppSpacing.md),
 
                 // Vertical Timeline
-                _buildVerticalTimeline(currentOffer),
+                _buildVerticalTimeline(currentReq, currentOffer),
                 const SizedBox(height: AppSpacing.xl),
 
                 // Action Controls based on demo role
@@ -564,6 +565,60 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
                         ),
                       ),
                     ),
+                    if (offer.isContactRevealed) ...[
+                      const SizedBox(width: 6),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () {
+                          final phoneToCopy =
+                              _activeRole == TrackingDemoRole.donor
+                              ? request.contactPhone
+                              : offer.donorPhone;
+                          Clipboard.setData(ClipboardData(text: phoneToCopy));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'Copied $phoneToCopy to clipboard',
+                              ),
+                              behavior: SnackBarBehavior.floating,
+                              backgroundColor: AppColors.navy,
+                            ),
+                          );
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.8),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: AppColors.success.withValues(alpha: 0.4),
+                            ),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.copy_rounded,
+                                size: 12,
+                                color: AppColors.onSuccessContainer,
+                              ),
+                              SizedBox(width: 4),
+                              Text(
+                                'Copy Number',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.onSuccessContainer,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 3),
@@ -620,7 +675,10 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
   }
 
   // Vertical Timeline with clear icons, text, and actor labels
-  Widget _buildVerticalTimeline(DonationOfferModel offer) {
+  Widget _buildVerticalTimeline(
+    BloodRequestModel request,
+    DonationOfferModel offer,
+  ) {
     final stages = [
       _TimelineStage(
         stage: DonationOfferProgress.offerSent,
@@ -650,7 +708,7 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
       _TimelineStage(
         stage: DonationOfferProgress.donationReportedComplete,
         title: 'Donation Reported Complete',
-        defaultDesc: 'Donor self-reported completion of donation.',
+        defaultDesc: 'Confirmed completed upon blood receipt.',
       ),
     ];
 
@@ -681,8 +739,16 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
               ),
             );
 
-            final isCompleted = _isStagePassed(offer.progress, stage.stage);
-            final isCurrent = offer.progress == stage.stage;
+            final isDonationCompleted =
+                stage.stage == DonationOfferProgress.donationReportedComplete;
+            final isCompleted = _isStagePassed(offer.progress, stage.stage) ||
+                (isDonationCompleted &&
+                    request.receiptConfirmation ==
+                        BloodReceiptConfirmation.bloodReceived);
+            final isCurrent = offer.progress == stage.stage &&
+                !(isDonationCompleted &&
+                    request.receiptConfirmation ==
+                        BloodReceiptConfirmation.bloodReceived);
             final isUpcoming = !isCompleted && !isCurrent;
             final isLast = index == stages.length - 1;
 
@@ -891,13 +957,16 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
     }
 
     if (_activeRole == TrackingDemoRole.donor) {
-      return _buildDonorControls(offer);
+      return _buildDonorControls(request, offer);
     } else {
       return _buildRequesterControls(request, offer);
     }
   }
 
-  Widget _buildDonorControls(DonationOfferModel offer) {
+  Widget _buildDonorControls(
+    BloodRequestModel request,
+    DonationOfferModel offer,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1009,24 +1078,33 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
             },
           )
         else if (offer.progress ==
-            DonationOfferProgress.donationReportedComplete)
+            DonationOfferProgress.donationReportedComplete) ...[
           Container(
             padding: const EdgeInsets.all(AppSpacing.md),
             decoration: BoxDecoration(
               color: AppColors.successContainer,
               borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: AppColors.success.withValues(alpha: 0.35),
+              ),
             ),
-            child: const Row(
+            child: Row(
               children: [
                 Icon(
-                  Icons.check_circle_rounded,
+                  request.receiptConfirmation ==
+                          BloodReceiptConfirmation.bloodReceived
+                      ? Icons.verified_rounded
+                      : Icons.check_circle_rounded,
                   color: AppColors.onSuccessContainer,
                 ),
-                SizedBox(width: 8),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Donation reported complete. Awaiting requester receipt acknowledgement.',
-                    style: TextStyle(
+                    request.receiptConfirmation ==
+                            BloodReceiptConfirmation.bloodReceived
+                        ? 'Blood receipt confirmed by requester! Appreciation certificate issued and 90-day recovery cycle started.'
+                        : 'Donation reported complete. Awaiting requester receipt acknowledgement.',
+                    style: const TextStyle(
                       color: AppColors.onSuccessContainer,
                       fontWeight: FontWeight.w600,
                       fontSize: 12,
@@ -1036,8 +1114,8 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
               ],
             ),
           ),
-
-        const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.sm),
+        ],
 
         if (offer.progress == DonationOfferProgress.arrivedAtHospital ||
             offer.progress == DonationOfferProgress.donationStarted) ...[
@@ -1080,6 +1158,9 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
     BloodRequestModel request,
     DonationOfferModel offer,
   ) {
+    final isReceiptConfirmed =
+        request.receiptConfirmation == BloodReceiptConfirmation.bloodReceived;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1092,7 +1173,9 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
         ),
         const SizedBox(height: 4),
         Text(
-          'Accept donor coordination, confirm blood receipt, or report safety issues:',
+          isReceiptConfirmed
+              ? 'Blood receipt has been confirmed. Thank you note and donor certificate issued.'
+              : 'Accept donor coordination, confirm blood receipt, or report safety issues:',
           style: AppTypography.bodySmall.copyWith(
             color: AppColors.textMuted,
             fontSize: 11.5,
@@ -1100,7 +1183,8 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
         ),
         const SizedBox(height: AppSpacing.md),
 
-        if (offer.progress == DonationOfferProgress.offerSent) ...[
+        if (offer.progress == DonationOfferProgress.offerSent &&
+            !isReceiptConfirmed) ...[
           FilledButton.icon(
             icon: const Icon(Icons.handshake_outlined, size: 18),
             label: const Text('Acknowledge Coordination with Donor'),
@@ -1118,8 +1202,7 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
           const SizedBox(height: AppSpacing.sm),
         ],
 
-        if (request.receiptConfirmation !=
-            BloodReceiptConfirmation.bloodReceived) ...[
+        if (!isReceiptConfirmed) ...[
           TextField(
             controller: _thankYouNoteController,
             maxLines: 2,
@@ -1139,51 +1222,97 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
           const SizedBox(height: AppSpacing.sm),
         ],
 
-        // Confirm Receipt
-        FilledButton.icon(
-          icon: const Icon(Icons.check_rounded, size: 18),
-          label: const Text('Confirm Blood Received / Support Completed'),
-          style: FilledButton.styleFrom(
-            backgroundColor: AppColors.success,
-            padding: const EdgeInsets.symmetric(vertical: 13),
-            shape: RoundedRectangleBorder(
+        // Confirm Receipt / Completed Status Banner
+        if (isReceiptConfirmed)
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            decoration: BoxDecoration(
+              color: AppColors.successContainer,
               borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: AppColors.success.withValues(alpha: 0.35),
+              ),
             ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.verified_rounded,
+                  color: AppColors.onSuccessContainer,
+                  size: 22,
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Support Successfully Completed',
+                        style: AppTypography.titleSmall.copyWith(
+                          color: AppColors.onSuccessContainer,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      const Text(
+                        'You verified blood receipt. Donor certificate issued and 90-day recovery active.',
+                        style: TextStyle(
+                          color: AppColors.onSuccessContainer,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          FilledButton.icon(
+            icon: const Icon(Icons.check_rounded, size: 18),
+            label: const Text('Confirm Blood Received / Support Completed'),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.success,
+              padding: const EdgeInsets.symmetric(vertical: 13),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            onPressed: () => _confirmReceipt(true),
           ),
-          onPressed: () => _confirmReceipt(true),
-        ),
         const SizedBox(height: AppSpacing.sm),
 
-        // Report Not Received / Needs Follow-up
-        OutlinedButton.icon(
-          icon: const Icon(Icons.error_outline_rounded, size: 18),
-          label: const Text('Report "Not Received / Needs Follow-up"'),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: AppColors.warning,
-            side: const BorderSide(color: AppColors.warning),
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+        // Report Not Received / Needs Follow-up (Only if not yet confirmed)
+        if (!isReceiptConfirmed) ...[
+          OutlinedButton.icon(
+            icon: const Icon(Icons.error_outline_rounded, size: 18),
+            label: const Text('Report "Not Received / Needs Follow-up"'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.warning,
+              side: const BorderSide(color: AppColors.warning),
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
+            onPressed: () => _confirmReceipt(false),
           ),
-          onPressed: () => _confirmReceipt(false),
-        ),
-        const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.sm),
 
-        // Anti-Scam Safety Action: Report Fraud / Asked for Money
-        OutlinedButton.icon(
-          icon: const Icon(Icons.gpp_bad_outlined, size: 18),
-          label: const Text('Report Fraud / Asked for Money'),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: AppColors.error,
-            side: const BorderSide(color: AppColors.error),
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+          // Anti-Scam Safety Action: Report Fraud / Asked for Money
+          OutlinedButton.icon(
+            icon: const Icon(Icons.gpp_bad_outlined, size: 18),
+            label: const Text('Report Fraud / Asked for Money'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.error,
+              side: const BorderSide(color: AppColors.error),
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
+            onPressed: _showReportFraudDialog,
           ),
-          onPressed: _showReportFraudDialog,
-        ),
+        ],
       ],
     );
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -440,14 +441,57 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Phone: ${request.contactPhone}',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.onSuccessContainer,
-                    ),
+                  const SizedBox(height: 4),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Phone: ${request.contactPhone}',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.onSuccessContainer,
+                          ),
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: () {
+                          Clipboard.setData(
+                            ClipboardData(text: request.contactPhone),
+                          );
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'Copied ${request.contactPhone} to clipboard',
+                              ),
+                              behavior: SnackBarBehavior.floating,
+                              backgroundColor: AppColors.navy,
+                            ),
+                          );
+                        },
+                        icon: const Icon(
+                          Icons.copy_rounded,
+                          size: 14,
+                          color: AppColors.onSuccessContainer,
+                        ),
+                        label: const Text(
+                          'Copy Number',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.onSuccessContainer,
+                          ),
+                        ),
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -684,6 +728,45 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
+                        if (offer.isContactRevealed) ...[
+                          TextButton.icon(
+                            onPressed: () {
+                              Clipboard.setData(
+                                ClipboardData(text: offer.donorPhone),
+                              );
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'Copied donor phone ${offer.donorPhone}',
+                                  ),
+                                  behavior: SnackBarBehavior.floating,
+                                  backgroundColor: AppColors.navy,
+                                ),
+                              );
+                            },
+                            icon: const Icon(
+                              Icons.copy_rounded,
+                              size: 13,
+                              color: AppColors.primary,
+                            ),
+                            label: const Text(
+                              'Copy Number',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                            style: TextButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                        ],
                         if (isPendingAccept) ...[
                           FilledButton.icon(
                             onPressed: () {
@@ -812,7 +895,9 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
             ),
           ] else ...[
             Text(
-              'No donation offers submitted by you yet. You can volunteer to support this hospital request below.',
+              request.isCreatedByCurrentUser
+                  ? 'No voluntary donor offers received yet. Eligible donors in ${request.district} will see your request and coordinate here.'
+                  : 'No donation offers submitted by you yet. You can volunteer to support this hospital request below.',
               style: AppTypography.bodySmall.copyWith(
                 color: AppColors.textSecondary,
                 fontSize: 11.5,
@@ -886,6 +971,26 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
         onPressed: null,
         style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
         child: const Text('This request has been fulfilled'),
+      );
+    }
+
+    if (request.isCreatedByCurrentUser) {
+      return AppButton.primary(
+        label: 'Mark Request Fulfilled',
+        icon: Icons.check_circle_outline_rounded,
+        onPressed: () {
+          _controller.updateRequestStatus(
+            request.id,
+            BloodRequestStatus.fulfilled,
+          );
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Blood request marked as fulfilled.'),
+              backgroundColor: AppColors.success,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        },
       );
     }
 

@@ -155,9 +155,11 @@ class _BloodSupportScreenState extends State<BloodSupportScreen>
     if (result == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Blood request submitted. Pending review.'),
+          content: Text(
+            'Blood request posted successfully and active for voluntary donors.',
+          ),
           behavior: SnackBarBehavior.floating,
-          backgroundColor: AppColors.primary,
+          backgroundColor: AppColors.success,
         ),
       );
     }
@@ -611,6 +613,21 @@ class _BloodSupportScreenState extends State<BloodSupportScreen>
                       request: req,
                       hasOffered: hasOffered,
                       onDonate: () => _handleDonateOnCard(req),
+                      onActivate: () {
+                        _controller.updateRequestStatus(
+                          req.id,
+                          BloodRequestStatus.active,
+                        );
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Blood request verified & activated for voluntary donors.',
+                            ),
+                            backgroundColor: AppColors.success,
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                      },
                       onViewDetails: () {
                         Navigator.push(
                           context,
