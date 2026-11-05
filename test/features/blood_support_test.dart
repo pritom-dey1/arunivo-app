@@ -74,7 +74,7 @@ void main() {
     });
 
     testWidgets(
-      '3. "Find blood" opens bottom sheet and submits pending request',
+      '3. "Find blood" opens bottom sheet and submits request immediately active',
       (WidgetTester tester) async {
         configureTestSize(tester);
         await tester.pumpWidget(buildTestApp());
@@ -139,9 +139,9 @@ void main() {
         // Verify sheet is closed
         expect(find.byType(BloodRequestBottomSheet), findsNothing);
 
-        // Verify new request appears in feed with "Pending review" status
+        // Verify new request appears in feed directly as active request (Manage Request for creator)
         expect(find.text('Chittagong General Hospital'), findsOneWidget);
-        expect(find.text('Pending review'), findsAtLeastNWidgets(1));
+        expect(find.text('Manage Request'), findsAtLeastNWidgets(1));
       },
     );
 
