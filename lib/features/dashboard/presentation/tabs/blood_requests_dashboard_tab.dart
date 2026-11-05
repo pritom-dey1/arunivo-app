@@ -1,3 +1,6 @@
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -5,6 +8,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/glass_card.dart';
+import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../blood_requests/data/blood_state_controller.dart';
 import '../../../blood_requests/data/models/blood_request_model.dart';
 import '../../../blood_requests/presentation/screens/donation_tracking_screen.dart';
@@ -32,6 +36,14 @@ class BloodRequestsDashboardTab extends StatefulWidget {
 class _BloodRequestsDashboardTabState extends State<BloodRequestsDashboardTab> {
   // 0 = Requests, 1 = Donor Profile, 2 = Donation History
   int _activeSubTab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!kIsWeb && !Platform.environment.containsKey('FLUTTER_TEST')) {
+      BloodStateController().loadFromDatabase();
+    }
+  }
 
   void _openCreateRequestSheet(BuildContext context) {
     BloodRequestBottomSheet.show(context);
@@ -100,96 +112,104 @@ class _BloodRequestsDashboardTabState extends State<BloodRequestsDashboardTab> {
           ),
           child: ScrollConfiguration(
             behavior: const _NoScrollbarBehavior(),
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg,
-                vertical: AppSpacing.md,
-              ),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 600),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Header Row: Heading & Create Button
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'My blood requests',
-                                  style: AppTypography.titleLarge,
-                                ),
-                                const SizedBox(height: AppSpacing.xxs),
-                                Text(
-                                  'Track voluntary requests, donor readiness & donation history',
-                                  style: AppTypography.bodySmall.copyWith(
-                                    color: AppColors.textSecondary,
+            child: RefreshIndicator(
+              color: AppColors.bloodRed,
+              onRefresh: () => controller.loadFromDatabase(),
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                  vertical: AppSpacing.md,
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 600),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Header Row: Heading & Create Button
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'My blood requests',
+                                    style: AppTypography.titleLarge,
                                   ),
+                                  const SizedBox(height: AppSpacing.xxs),
+                                  Text(
+                                    'Track voluntary requests, donor readiness & donation history',
+                                    style: AppTypography.bodySmall.copyWith(
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            FilledButton.icon(
+                              onPressed: () => _openCreateRequestSheet(context),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: AppColors.bloodRed,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.md,
+                                  vertical: AppSpacing.sm,
                                 ),
-                              ],
-                            ),
-                          ),
-                          FilledButton.icon(
-                            onPressed: () => _openCreateRequestSheet(context),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: AppColors.bloodRed,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: AppSpacing.md,
-                                vertical: AppSpacing.sm,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
                               ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
+                              icon: const Icon(Icons.add_rounded, size: 18),
+                              label: const Text('Create request'),
                             ),
-                            icon: const Icon(Icons.add_rounded, size: 18),
-                            label: const Text('Create request'),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: AppSpacing.md),
-
-                      // Segmented Glass Sub-Tabs Controller
-                      _buildSubTabsBar(
-                        myRequestsCount: myRequests.length,
-                        hasDonorProfile: donorProfile != null,
-                        isWilling: donorProfile?.willingToBeContacted ?? false,
-                        historyCount: donationHistory.length,
-                      ),
-
-                      const SizedBox(height: AppSpacing.lg),
-
-                      // Tab Content Rendering
-                      if (_activeSubTab == 0)
-                        _buildRequestsTabContent(
-                          context,
-                          myRequests: myRequests,
-                          activeRequests: activeRequests,
-                          historyRequests: historyRequests,
-                        )
-                      else if (_activeSubTab == 1)
-                        _buildDonorProfileTabContent(
-                          context,
-                          controller: controller,
-                          profile: donorProfile,
-                        )
-                      else
-                        _buildDonationHistoryTabContent(
-                          context,
-                          controller: controller,
-                          history: donationHistory,
-                          donorName: donorProfile?.fullName ?? 'Pritom Dey',
+                          ],
                         ),
 
-                      const SizedBox(height: 96),
-                    ],
+                        const SizedBox(height: AppSpacing.md),
+
+                        // Segmented Glass Sub-Tabs Controller
+                        _buildSubTabsBar(
+                          myRequestsCount: myRequests.length,
+                          hasDonorProfile: donorProfile != null,
+                          isWilling: donorProfile?.willingToBeContacted ?? false,
+                          historyCount: donationHistory.length,
+                        ),
+
+                        const SizedBox(height: AppSpacing.lg),
+
+                        // Tab Content Rendering
+                        if (_activeSubTab == 0)
+                          _buildRequestsTabContent(
+                            context,
+                            myRequests: myRequests,
+                            activeRequests: activeRequests,
+                            historyRequests: historyRequests,
+                          )
+                        else if (_activeSubTab == 1)
+                          _buildDonorProfileTabContent(
+                            context,
+                            controller: controller,
+                            profile: donorProfile,
+                          )
+                        else
+                          _buildDonationHistoryTabContent(
+                            context,
+                            controller: controller,
+                            history: donationHistory,
+                            donorName: donorProfile?.fullName ??
+                                AuthController.instance.currentUser?.fullName ??
+                                'Donor',
+                          ),
+
+                        const SizedBox(height: 96),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -583,43 +603,13 @@ class _BloodRequestsDashboardTabState extends State<BloodRequestsDashboardTab> {
               desc: 'Track lives impacted with digital certificates and seals.',
             ),
             const SizedBox(height: AppSpacing.xl),
-            Row(
-              children: [
-                Expanded(
-                  child: AppButton.primary(
-                    label: 'Be a donor',
-                    icon: Icons.favorite_rounded,
-                    onPressed: () => DonorOnboardingBottomSheet.show(context),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    icon: const Icon(Icons.flash_on_rounded, size: 16),
-                    label: const Text('Demo Profile'),
-                    onPressed: () {
-                      controller.saveDonorProfile(
-                        DonorProfileModel(
-                          fullName: 'Pritom Dey',
-                          phone: '+880 1812-345678',
-                          district: 'Chattogram',
-                          area: 'Panchlaish',
-                          bloodGroup: 'O+',
-                          willingToBeContacted: true,
-                          lastDonationDate: '15 Jan 2026',
-                          registeredAt: DateTime.now(),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ],
+            SizedBox(
+              width: double.infinity,
+              child: AppButton.primary(
+                label: 'Be a donor',
+                icon: Icons.favorite_rounded,
+                onPressed: () => DonorOnboardingBottomSheet.show(context),
+              ),
             ),
           ],
         ),

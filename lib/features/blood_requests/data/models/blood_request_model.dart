@@ -287,10 +287,10 @@ class BloodRequestModel {
     String? currentUserId,
   }) {
     final creatorId = map['creator_user_id'] as String?;
-    final isOwn = (creatorId != null &&
-            currentUserId != null &&
-            creatorId == currentUserId) ||
-        creatorId == 'default_user';
+    final isOwn = creatorId != null &&
+        currentUserId != null &&
+        (creatorId == currentUserId ||
+            (currentUserId == 'default_user' && creatorId == 'default_user'));
 
     return BloodRequestModel(
       id: map['id'] as String,
@@ -612,6 +612,7 @@ class DonorProfileModel {
 /// Model representing a verified past or active blood donation made by the user.
 class DonationHistoryRecord {
   final String id;
+  final String? requestId;
   final String recipientName;
   final String recipientRelation;
   final String hospitalName;
@@ -628,6 +629,7 @@ class DonationHistoryRecord {
 
   const DonationHistoryRecord({
     required this.id,
+    this.requestId,
     required this.recipientName,
     this.recipientRelation = 'Patient',
     required this.hospitalName,
@@ -647,7 +649,7 @@ class DonationHistoryRecord {
     return {
       'id': id,
       'donor_user_id': donorUserId,
-      'request_id': requestId,
+      'request_id': requestId ?? this.requestId,
       'recipient_name': recipientName,
       'recipient_relation': recipientRelation,
       'hospital_name': hospitalName,
@@ -668,6 +670,7 @@ class DonationHistoryRecord {
   factory DonationHistoryRecord.fromMap(Map<String, dynamic> map) {
     return DonationHistoryRecord(
       id: map['id'] as String,
+      requestId: map['request_id'] as String?,
       recipientName: map['recipient_name'] as String? ?? 'Patient',
       recipientRelation: map['recipient_relation'] as String? ?? 'Patient',
       hospitalName: map['hospital_name'] as String? ?? '',

@@ -20,12 +20,29 @@ class BloodStateController extends ChangeNotifier {
   factory BloodStateController() => _instance;
 
   BloodStateController._internal() {
-    _initSampleData();
+    if (_isTestEnv) {
+      _initSampleData();
+    }
     AuthController.instance.addListener(_onAuthChanged);
     if (!_isTestEnv) {
       unawaited(loadFromDatabase());
     }
   }
+
+  /// Hardcoded mock/sample request IDs from early prototype fixtures.
+  static const Set<String> mockRequestIds = {
+    'REQ-BD-101',
+    'REQ-BD-102',
+    'REQ-BD-103',
+    'REQ-BD-104',
+    'REQ-BD-105',
+  };
+
+  /// Hardcoded mock/sample donation history IDs.
+  static const Set<String> mockHistoryIds = {
+    'DON-2026-001',
+    'DON-2026-002',
+  };
 
   final List<BloodRequestModel> _requests = [];
   final List<DonationOfferModel> _offers = [];
@@ -75,6 +92,7 @@ class BloodStateController extends ChangeNotifier {
     // Also check if this donation is already recorded in donation history
     final hasHistory = _donationHistory.any(
       (h) =>
+          (h.requestId != null && h.requestId == offer.requestId) ||
           h.id.contains(offer.requestId) ||
           (req != null &&
               h.hospitalName == req.hospitalName &&
@@ -94,8 +112,19 @@ class BloodStateController extends ChangeNotifier {
   bool get _isTestEnv =>
       !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
 
-  String get _activeUserId =>
-      AuthController.instance.currentUser?.id ?? 'default_user';
+  String get _activeUserId {
+    final customUserId = AuthController.instance.currentUser?.id;
+    if (customUserId != null && customUserId.isNotEmpty) {
+      return customUserId;
+    }
+    try {
+      final supaUserId = Supabase.instance.client.auth.currentUser?.id;
+      if (supaUserId != null && supaUserId.isNotEmpty) {
+        return supaUserId;
+      }
+    } catch (_) {}
+    return 'default_user';
+  }
 
   SupabaseClient? get _supabaseOrNull {
     if (_isTestEnv) return null;
@@ -129,18 +158,18 @@ class BloodStateController extends ChangeNotifier {
           .select()
           .order('created_at', ascending: false);
 
-      if (reqRows.isNotEmpty) {
-        _requests
-          ..clear()
-          ..addAll(
-            reqRows.map(
-              (row) => BloodRequestModel.fromMap(
-                row,
-                currentUserId: userId,
+      _requests
+        ..clear()
+        ..addAll(
+          reqRows
+              .where((row) => !mockRequestIds.contains(row['id']))
+              .map(
+                (row) => BloodRequestModel.fromMap(
+                  row,
+                  currentUserId: userId,
+                ),
               ),
-            ),
-          );
-      }
+        );
 
       // 2. Fetch Donation Offers
       final offerRows = await client
@@ -148,11 +177,13 @@ class BloodStateController extends ChangeNotifier {
           .select()
           .order('created_at', ascending: false);
 
-      if (offerRows.isNotEmpty) {
-        _offers
-          ..clear()
-          ..addAll(offerRows.map(DonationOfferModel.fromMap));
-      }
+      _offers
+        ..clear()
+        ..addAll(
+          offerRows
+              .where((row) => !mockRequestIds.contains(row['request_id']))
+              .map(DonationOfferModel.fromMap),
+        );
 
       // 3. Fetch Current User's Donor Profile
       final profileRow = await client
@@ -163,23 +194,27 @@ class BloodStateController extends ChangeNotifier {
 
       if (profileRow != null) {
         _currentDonorProfile = DonorProfileModel.fromMap(profileRow);
-      } else if (userId != 'default_user') {
+      } else {
         _currentDonorProfile = null;
       }
 
-      // 4. Fetch Donation History
-      final historyRows = await client
-          .from('donation_history')
-          .select()
-          .order('donation_date', ascending: false);
-
-      if (historyRows.isNotEmpty) {
-        _donationHistory
-          ..clear()
-          ..addAll(historyRows.map(DonationHistoryRecord.fromMap));
+      // 4. Fetch Donation History (filtered for this user if authenticated)
+      var historyQuery = client.from('donation_history').select();
+      if (userId != 'default_user') {
+        historyQuery = historyQuery.eq('donor_user_id', userId);
       }
+      final historyRows =
+          await historyQuery.order('donation_date', ascending: false);
+
+      _donationHistory
+        ..clear()
+        ..addAll(
+          historyRows
+              .where((row) => !mockHistoryIds.contains(row['id']))
+              .map(DonationHistoryRecord.fromMap),
+        );
     } catch (e) {
-      debugPrint('BloodStateController: database sync skipped ($e)');
+      debugPrint('BloodStateController: database sync error ($e)');
     } finally {
       _isLoadingFromDb = false;
       notifyListeners();
@@ -653,6 +688,7 @@ class BloodStateController extends ChangeNotifier {
             'ARU-DON-${now.year}-${(now.millisecondsSinceEpoch % 9000 + 1000)}';
         final record = DonationHistoryRecord(
           id: certId,
+          requestId: requestId,
           recipientName: current.contactName,
           recipientRelation: current.relationshipToPatient ?? 'Patient',
           hospitalName: current.hospitalName,

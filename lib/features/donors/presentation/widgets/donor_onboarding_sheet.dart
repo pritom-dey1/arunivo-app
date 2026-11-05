@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../blood_requests/data/blood_state_controller.dart';
 import '../../../blood_requests/data/hospital_directory_service.dart';
 import '../../../blood_requests/data/models/blood_request_model.dart';
@@ -46,11 +47,25 @@ class _DonorOnboardingBottomSheetState
   int _currentStep = 0;
 
   // Step 1: Basic Information
-  final _nameController = TextEditingController(text: 'Pritom Dey');
-  final _phoneController = TextEditingController(text: '+880 1812-345678');
+  late final TextEditingController _nameController;
+  late final TextEditingController _phoneController;
   final _areaController = TextEditingController(text: 'Panchlaish');
   final _ageController = TextEditingController(text: '27');
   String _selectedDistrict = 'Chattogram';
+
+  @override
+  void initState() {
+    super.initState();
+    final user = AuthController.instance.currentUser;
+    final defaultName = user != null && user.fullName.trim().isNotEmpty
+        ? user.fullName.trim()
+        : 'Pritom Dey';
+    final defaultPhone = user != null && user.phone.trim().isNotEmpty
+        ? user.phone.trim()
+        : '+880 1812-345678';
+    _nameController = TextEditingController(text: defaultName);
+    _phoneController = TextEditingController(text: defaultPhone);
+  }
 
   // Step 2: Donor Details
   String _selectedBloodGroup = 'O+';

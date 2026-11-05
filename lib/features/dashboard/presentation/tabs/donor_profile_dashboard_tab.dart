@@ -24,71 +24,78 @@ class DonorProfileDashboardTab extends StatelessWidget {
       builder: (context, _) {
         final profile = controller.currentDonorProfile;
 
-        return SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.md,
-          ),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 600),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Heading
-                  const Text('Donor profile', style: AppTypography.titleLarge),
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text(
-                    'Manage voluntary blood donation readiness & privacy',
-                    style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+        return RefreshIndicator(
+          color: AppColors.bloodRed,
+          onRefresh: () => controller.loadFromDatabase(),
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
+            ),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.md,
+            ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 600),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Heading
+                    const Text('Donor profile', style: AppTypography.titleLarge),
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      'Manage voluntary blood donation readiness & privacy',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
                     ),
-                  ),
 
-                  const SizedBox(height: AppSpacing.lg),
+                    const SizedBox(height: AppSpacing.lg),
 
-                  // State A or State B
-                  if (profile == null)
-                    _buildNotRegisteredState(context)
-                  else
-                    _buildRegisteredProfile(context, profile, controller),
+                    // State A or State B
+                    if (profile == null)
+                      _buildNotRegisteredState(context)
+                    else
+                      _buildRegisteredProfile(context, profile, controller),
 
-                  const SizedBox(height: AppSpacing.xl),
+                    const SizedBox(height: AppSpacing.xl),
 
-                  // Mandatory Facility Disclaimer
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceVariant,
-                      borderRadius: AppSpacing.roundedMd,
-                      border: Border.all(color: AppColors.borderSubtle),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.verified_user_outlined,
-                          size: 18,
-                          color: AppColors.primary,
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: Text(
-                            'Donation suitability is assessed by qualified staff at the facility.\nArunivo records voluntary self-reported interest and does not certify clinical blood eligibility.',
-                            style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.textSecondary,
-                              fontSize: 11,
-                              height: 1.4,
+                    // Mandatory Facility Disclaimer
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceVariant,
+                        borderRadius: AppSpacing.roundedMd,
+                        border: Border.all(color: AppColors.borderSubtle),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(
+                            Icons.verified_user_outlined,
+                            size: 18,
+                            color: AppColors.primary,
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: Text(
+                              'Donation suitability is assessed by qualified staff at the facility.\nArunivo records voluntary self-reported interest and does not certify clinical blood eligibility.',
+                              style: AppTypography.bodySmall.copyWith(
+                                color: AppColors.textSecondary,
+                                fontSize: 11,
+                                height: 1.4,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
 
-                  const SizedBox(height: 96),
-                ],
+                    const SizedBox(height: 96),
+                  ],
+                ),
               ),
             ),
           ),

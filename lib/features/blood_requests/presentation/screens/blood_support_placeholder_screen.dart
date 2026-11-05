@@ -97,6 +97,7 @@ class _BloodSupportScreenState extends State<BloodSupportScreen>
       _entranceController.value = 1.0;
     } else {
       _entranceController.forward();
+      _controller.loadFromDatabase();
     }
   }
 
@@ -279,49 +280,53 @@ class _BloodSupportScreenState extends State<BloodSupportScreen>
                 ),
                 child: ScrollConfiguration(
                   behavior: const _NoScrollbarBehavior(),
-                  child: CustomScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(
-                      parent: BouncingScrollPhysics(),
-                    ),
-                    slivers: [
-                      // Space below the floating pill header
-                      SliverToBoxAdapter(
-                        child: Builder(
-                          builder: (context) {
-                            final topPadding =
-                                MediaQuery.paddingOf(context).top;
-                            return SizedBox(height: topPadding + 80.0);
-                          },
-                        ),
+                  child: RefreshIndicator(
+                    color: AppColors.bloodRed,
+                    onRefresh: () => _controller.loadFromDatabase(),
+                    child: CustomScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(
+                        parent: BouncingScrollPhysics(),
                       ),
-
-                      // 1. Mobile-Native Frosted Glass Hero Section
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.lg,
+                      slivers: [
+                        // Space below the floating pill header
+                        SliverToBoxAdapter(
+                          child: Builder(
+                            builder: (context) {
+                              final topPadding =
+                                  MediaQuery.paddingOf(context).top;
+                              return SizedBox(height: topPadding + 80.0);
+                            },
                           ),
-                          child: FadeTransition(
-                            opacity: _heroFade,
-                            child: SlideTransition(
-                              position: _heroSlide,
-                              child: BloodHeroSection(
-                                onFindBlood: _handleFindBlood,
-                                onBecomeDonor: _handleBecomeDonor,
-                                hasDonorProfile: _controller.hasDonorProfile,
+                        ),
+
+                        // 1. Mobile-Native Frosted Glass Hero Section
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.lg,
+                            ),
+                            child: FadeTransition(
+                              opacity: _heroFade,
+                              child: SlideTransition(
+                                position: _heroSlide,
+                                child: BloodHeroSection(
+                                  onFindBlood: _handleFindBlood,
+                                  onBecomeDonor: _handleBecomeDonor,
+                                  hasDonorProfile: _controller.hasDonorProfile,
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
 
-                      const SliverToBoxAdapter(
-                        child: SizedBox(height: AppSpacing.md),
-                      ),
+                        const SliverToBoxAdapter(
+                          child: SizedBox(height: AppSpacing.md),
+                        ),
 
-                      // Blood Requests Feed
-                      ..._buildRequestsSlivers(requests),
-                    ],
+                        // Blood Requests Feed
+                        ..._buildRequestsSlivers(requests),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -581,7 +586,7 @@ class _BloodSupportScreenState extends State<BloodSupportScreen>
                       ? 'No requests created by you'
                       : 'No matching blood requests',
                   description: _activeFeedTab == 1
-                      ? 'You have not created any demo blood requests yet. Tap "Find blood" above to create one.'
+                      ? 'You have not created any blood requests yet. Tap "Find blood" above to create one.'
                       : 'Try adjusting your blood group or district filter to view more requests.',
                   actionLabel:
                       _hasActiveFilters ? 'Clear filters' : null,
