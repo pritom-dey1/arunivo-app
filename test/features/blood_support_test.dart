@@ -436,9 +436,10 @@ void main() {
           'অসংখ্য ধন্যবাদ আপনার মহৎ রক্তদানের জন্য।',
         );
 
-        // Donor is now in 90-day recovery cooldown
+        // Donor is now in 90-day recovery cooldown & active offers are cleared
         expect(controller.currentDonorProfile!.isEligibleByCooldown, isFalse);
         expect(controller.currentDonorProfile!.cooldownDaysRemaining, 90);
+        expect(controller.activeOffers, isEmpty);
       },
     );
 
