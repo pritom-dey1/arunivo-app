@@ -44,6 +44,9 @@
 - [ ] **Task 4.2**: Build doctor schedule management and incoming appointment request review screens.
 - [x] **Task 4.3**: Build voluntary donor registration and availability toggle UI in `lib/features/donors/presentation/` (`DonorOnboardingBottomSheet`, `DonorProfileSheet`, profile reuse).
 - [x] **Task 4.4**: Build blood request feed, request creation form, request-specific donation offers, and vertical tracking timeline in `lib/features/blood_requests/presentation/` (`BloodSupportScreen`, `BloodRequestBottomSheet`, `DonationOfferBottomSheet`, `RequestDetailsScreen`, `DonationTrackingScreen`).
+- [x] **Task 4.5**: Implement automated SMTP email notifications for blood donation coordination (`supabase/functions/blood-notification/index.ts`, `supabase/functions/_shared/mailer.ts`, `BloodStateController`):
+  - **Flow A**: Branded email alert to the requester when a donor submits a blood offer (with Two-Way Handshake instructions and Anti-Scam safety notice).
+  - **Flow B**: Smart-filtered urgent blood request email alert to eligible voluntary donors matching 5 criteria (exact blood group, same district, not the requester, 90-day recovery cooldown cleared, `willing_to_be_contacted == true`, and 48-hour per-donor rate limit).
 
 ### Phase 5: Prescription UI
 - [ ] **Task 5.1**: Build doctor digital prescription authoring screen in `lib/features/prescriptions/presentation/` (symptoms, clinical findings, medicine items with dosage/duration, instructions, follow-up date).

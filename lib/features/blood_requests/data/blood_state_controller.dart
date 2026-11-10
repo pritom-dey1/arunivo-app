@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/config/supabase_config.dart';
 import '../../auth/presentation/controllers/auth_controller.dart';
 import 'models/blood_request_model.dart';
 
@@ -382,17 +385,20 @@ class BloodStateController extends ChangeNotifier {
     );
     _requests.insert(0, enriched);
     notifyListeners();
-    unawaited(_persistRequest(enriched));
+    unawaited(_persistRequest(enriched, isNewRequest: true));
   }
 
   // 2. Request Status updater (e.g., approve pending -> active, cancel, fulfill)
   void updateRequestStatus(String requestId, BloodRequestStatus newStatus) {
     final index = _requests.indexWhere((r) => r.id == requestId);
     if (index != -1) {
+      final previousStatus = _requests[index].status;
       final updated = _requests[index].copyWith(status: newStatus);
       _requests[index] = updated;
       notifyListeners();
-      unawaited(_persistRequest(updated));
+      final becameActive = previousStatus != BloodRequestStatus.active &&
+          newStatus == BloodRequestStatus.active;
+      unawaited(_persistRequest(updated, isNewRequest: becameActive));
     }
   }
 
@@ -491,7 +497,7 @@ class BloodStateController extends ChangeNotifier {
 
     _offers.insert(0, newOffer);
     notifyListeners();
-    unawaited(_persistOffer(newOffer));
+    unawaited(_persistOffer(newOffer, isNewOffer: true));
   }
 
   // 5. Update Offer Progress
@@ -780,13 +786,29 @@ class BloodStateController extends ChangeNotifier {
     }
   }
 
-  // Check if any offer exists for a request
+  // Check if any offer exists for a request (prioritizing coordinated/completed offers over pending or withdrawn)
   DonationOfferModel? getOfferForRequest(String requestId) {
-    try {
-      return _offers.firstWhere((o) => o.requestId == requestId);
-    } catch (_) {
-      return null;
+    final matching = _offers.where((o) => o.requestId == requestId).toList();
+    if (matching.isEmpty) return null;
+
+    // 1. Prioritize offers that have been accepted/coordinated or completed
+    for (final offer in matching) {
+      if (offer.progress != DonationOfferProgress.offerSent &&
+          offer.progress != DonationOfferProgress.withdrawn &&
+          offer.progress != DonationOfferProgress.unableToProceed) {
+        return offer;
+      }
     }
+
+    // 2. Next prioritize pending offers (offerSent)
+    for (final offer in matching) {
+      if (offer.progress == DonationOfferProgress.offerSent) {
+        return offer;
+      }
+    }
+
+    // 3. Fallback to any offer (e.g. withdrawn / unableToProceed)
+    return matching.first;
   }
 
   // Get request by ID
@@ -816,11 +838,36 @@ class BloodStateController extends ChangeNotifier {
   // ============================================================
   // SUPABASE PERSISTENCE HELPERS
   // ============================================================
-  Future<void> _persistRequest(BloodRequestModel request) async {
+  Future<void> _persistRequest(
+    BloodRequestModel request, {
+    bool isNewRequest = false,
+  }) async {
     final client = _supabaseOrNull;
     if (client == null) return;
     try {
       await client.from('blood_requests').upsert(request.toMap());
+      if (isNewRequest &&
+          request.urgency == BloodUrgencyLevel.urgent &&
+          request.status == BloodRequestStatus.active) {
+        unawaited(
+          _triggerBloodNotification({
+            'action': 'urgent_request_created',
+            'request_id': request.id,
+            'creator_user_id': request.creatorUserId,
+            'blood_group': request.bloodGroup,
+            'component_type': request.componentType,
+            'patient_condition': request.patientCondition,
+            'units_requested': request.unitsRequested,
+            'hospital_name': request.hospitalName,
+            'district': request.district,
+            'area': request.area,
+            'required_date': request.requiredDate.toIso8601String(),
+            'required_time': request.requiredTime,
+            'urgency': request.urgency.name,
+            'status': request.status.name,
+          }),
+        );
+      }
     } catch (e) {
       debugPrint('BloodStateController: failed to persist request ($e)');
     }
@@ -857,13 +904,58 @@ class BloodStateController extends ChangeNotifier {
     }
   }
 
-  Future<void> _persistOffer(DonationOfferModel offer) async {
+  Future<void> _persistOffer(
+    DonationOfferModel offer, {
+    bool isNewOffer = false,
+  }) async {
     final client = _supabaseOrNull;
     if (client == null) return;
     try {
       await client.from('donation_offers').upsert(offer.toMap());
+      if (isNewOffer) {
+        final req = getRequestById(offer.requestId);
+        unawaited(
+          _triggerBloodNotification({
+            'action': 'offer_submitted',
+            'offer_id': offer.id,
+            'request_id': offer.requestId,
+            'donor_user_id': offer.donorUserId,
+            'donor_name': offer.donorName,
+            'donor_blood_group': offer.donorBloodGroup,
+            'preferred_arrival_time': offer.preferredArrivalTime,
+            'coordination_message': offer.coordinationMessage,
+            if (req != null) ...{
+              'creator_user_id': req.creatorUserId,
+              'hospital_name': req.hospitalName,
+              'district': req.district,
+              'area': req.area,
+              'patient_condition': req.patientCondition,
+            },
+          }),
+        );
+      }
     } catch (e) {
       debugPrint('BloodStateController: failed to persist offer ($e)');
+    }
+  }
+
+  Future<void> _triggerBloodNotification(Map<String, dynamic> payload) async {
+    if (_isTestEnv) return;
+    try {
+      final uri =
+          Uri.parse('${SupabaseConfig.url}/functions/v1/blood-notification');
+      await http
+          .post(
+            uri,
+            headers: {
+              'Content-Type': 'application/json',
+              'apikey': SupabaseConfig.publishableKey,
+            },
+            body: jsonEncode(payload),
+          )
+          .timeout(const Duration(seconds: 15));
+    } catch (e) {
+      debugPrint('BloodStateController: notification dispatch error ($e)');
     }
   }
 

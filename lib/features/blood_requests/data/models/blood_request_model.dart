@@ -571,15 +571,29 @@ class DonorProfileModel {
     String? preferredArea,
     DateTime? registeredAt,
   }) {
+    final effectiveHasNotDonated =
+        hasNotDonatedBefore ?? this.hasNotDonatedBefore;
+    final effectiveLastDateStr = effectiveHasNotDonated
+        ? null
+        : (lastDonationDate ?? this.lastDonationDate);
+    final effectiveLastDonatedAt = effectiveHasNotDonated
+        ? null
+        : (lastDonatedAt ??
+            (lastDonationDate != null
+                ? BloodCompatibilityHelper.tryParseFlexibleDate(
+                    lastDonationDate,
+                  )
+                : this.lastDonatedAt));
+
     return DonorProfileModel(
       fullName: fullName ?? this.fullName,
       phone: phone ?? this.phone,
       district: district ?? this.district,
       area: area ?? this.area,
       bloodGroup: bloodGroup ?? this.bloodGroup,
-      lastDonationDate: lastDonationDate ?? this.lastDonationDate,
-      lastDonatedAt: lastDonatedAt ?? this.lastDonatedAt,
-      hasNotDonatedBefore: hasNotDonatedBefore ?? this.hasNotDonatedBefore,
+      lastDonationDate: effectiveLastDateStr,
+      lastDonatedAt: effectiveLastDonatedAt,
+      hasNotDonatedBefore: effectiveHasNotDonated,
       willingToBeContacted: willingToBeContacted ?? this.willingToBeContacted,
       preferredArea: preferredArea ?? this.preferredArea,
       registeredAt: registeredAt ?? this.registeredAt,

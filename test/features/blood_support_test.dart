@@ -599,5 +599,176 @@ void main() {
         expect(find.text('Tanvir Ahmed'), findsOneWidget);
       },
     );
+
+    test(
+      '12. Complete E2E lifecycle: Post -> Multi-Offer (Deferral & Fraud) -> Handshake -> Donation -> 90-Day Cooldown -> Post-90-Day Re-eligibility',
+      () {
+        final controller = BloodStateController();
+        controller.resetDemoState();
+
+        // 1. Register an eligible B+ donor in Dhaka
+        controller.saveDonorProfile(
+          DonorProfileModel(
+            fullName: 'Kamrul Hasan Sowrub',
+            phone: '+880 1711-223344',
+            district: 'Dhaka',
+            area: 'Bakshibazar',
+            bloodGroup: 'B+',
+            hasNotDonatedBefore: true,
+            willingToBeContacted: true,
+            registeredAt: DateTime.now(),
+          ),
+        );
+        expect(controller.currentDonorProfile!.isEligibleByCooldown, isTrue);
+        expect(controller.currentDonorProfile!.cooldownDaysRemaining, 0);
+
+        // 2. Post an urgent B+ blood request (1 unit)
+        final req = BloodRequestModel(
+          id: 'REQ-E2E-LIFECYCLE',
+          creatorUserId: 'requester_user_1',
+          bloodGroup: 'B+',
+          componentType: 'Whole Blood',
+          patientCondition: 'Emergency Cardiac Surgery',
+          unitsRequested: 1,
+          hospitalName: 'Dhaka Medical College Hospital (DMCH)',
+          district: 'Dhaka',
+          area: 'Bakshibazar',
+          requiredDate: DateTime.now().add(const Duration(hours: 6)),
+          requiredTime: 'Within 6 Hours',
+          urgency: BloodUrgencyLevel.urgent,
+          status: BloodRequestStatus.active,
+          contactName: 'Pritom Dey',
+          contactPhone: '+880 1819-001122',
+          relationshipToPatient: 'Brother',
+          createdAt: DateTime.now(),
+        );
+        controller.addBloodRequest(req);
+        expect(controller.getRequestById('REQ-E2E-LIFECYCLE')!.isPastDue, isFalse);
+
+        // 3. First donor offer is medically deferred at screening
+        controller.submitDonationOffer(
+          requestId: 'REQ-E2E-LIFECYCLE',
+          donorName: 'Deferred Donor',
+          donorBloodGroup: 'B+',
+          donorPhone: '+880 1700-000001',
+        );
+        final deferredOfferId = controller.offers.first.id;
+        controller.markMedicallyDeferred(
+          deferredOfferId,
+          reason: 'Low hemoglobin at hospital screening',
+        );
+        expect(
+          controller.offers
+              .firstWhere((o) => o.id == deferredOfferId)
+              .progress,
+          DonationOfferProgress.unableToProceed,
+        );
+        expect(
+          controller.getRequestById('REQ-E2E-LIFECYCLE')!.status,
+          BloodRequestStatus.active,
+        );
+
+        // 4. Second donor offer is flagged by Anti-Scam Shield
+        controller.submitDonationOffer(
+          requestId: 'REQ-E2E-LIFECYCLE',
+          donorName: 'Scam Actor',
+          donorBloodGroup: 'B+',
+          donorPhone: '+880 1700-000002',
+        );
+        final fraudOfferId = controller.offers.first.id;
+        controller.reportOfferFraud(
+          fraudOfferId,
+          'Demanded advance bKash money before coming',
+        );
+        final fraudOffer =
+            controller.offers.firstWhere((o) => o.id == fraudOfferId);
+        expect(fraudOffer.isFlaggedFraud, isTrue);
+        expect(fraudOffer.progress, DonationOfferProgress.withdrawn);
+
+        // 5. Third (real) donor submits offer -> prioritized over deferred/withdrawn offers
+        controller.submitDonationOffer(
+          requestId: 'REQ-E2E-LIFECYCLE',
+          donorName: 'Kamrul Hasan Sowrub',
+          donorBloodGroup: 'B+',
+          donorPhone: '+880 1711-223344',
+          preferredArrivalTime: 'Within 1 hour',
+        );
+        final realOfferId = controller.offers.first.id;
+        var activeOffer = controller.getOfferForRequest('REQ-E2E-LIFECYCLE')!;
+        expect(activeOffer.id, realOfferId);
+        expect(activeOffer.isContactRevealed, isFalse);
+
+        // 6. Requester accepts offer -> Two-Way Handshake unlocks contact
+        controller.acceptOffer(realOfferId);
+        activeOffer = controller.getOfferForRequest('REQ-E2E-LIFECYCLE')!;
+        expect(
+          activeOffer.progress,
+          DonationOfferProgress.coordinationConfirmed,
+        );
+        expect(activeOffer.isContactRevealed, isTrue);
+
+        // 7. Donor progresses through hospital arrival & donation stages
+        controller.updateOfferProgress(
+          realOfferId,
+          DonationOfferProgress.onTheWay,
+          'Departed for DMCH.',
+        );
+        controller.updateOfferProgress(
+          realOfferId,
+          DonationOfferProgress.arrivedAtHospital,
+          'Reached DMCH Blood Bank.',
+        );
+        controller.updateOfferProgress(
+          realOfferId,
+          DonationOfferProgress.donationStarted,
+          'Cross-matching passed, donation started.',
+        );
+        controller.updateOfferProgress(
+          realOfferId,
+          DonationOfferProgress.donationReportedComplete,
+          '1 unit whole blood donated.',
+        );
+        // Request remains active until requester confirms receipt
+        expect(
+          controller.getRequestById('REQ-E2E-LIFECYCLE')!.status,
+          BloodRequestStatus.active,
+        );
+
+        // 8. Requester confirms Blood Received -> fulfills request, issues certificate, starts 90-day cooldown
+        controller.updateReceiptConfirmation(
+          'REQ-E2E-LIFECYCLE',
+          BloodReceiptConfirmation.bloodReceived,
+          thankYouMessage: 'অশেষ ধন্যবাদ ভাইয়া!',
+        );
+        final fulfilledReq = controller.getRequestById('REQ-E2E-LIFECYCLE')!;
+        expect(fulfilledReq.status, BloodRequestStatus.fulfilled);
+        expect(fulfilledReq.unitsCollected, 1);
+        expect(controller.activeOffers, isEmpty);
+
+        // Verify 90-day cooldown is now active (Day 0 -> 90 days remaining)
+        expect(controller.currentDonorProfile!.isEligibleByCooldown, isFalse);
+        expect(controller.currentDonorProfile!.cooldownDaysRemaining, 90);
+
+        // 9. Simulate Day 45 of cooldown -> still ineligible (45 days remaining)
+        controller.updateDonorProfile(
+          lastDonatedAt: DateTime.now().subtract(const Duration(days: 45)),
+          hasNotDonatedBefore: false,
+        );
+        expect(controller.currentDonorProfile!.isEligibleByCooldown, isFalse);
+        expect(controller.currentDonorProfile!.cooldownDaysRemaining, 45);
+
+        // 10. Simulate Day 91 (after 90-day cooldown expires) -> eligible again!
+        controller.updateDonorProfile(
+          lastDonatedAt: DateTime.now().subtract(const Duration(days: 91)),
+          hasNotDonatedBefore: false,
+        );
+        expect(controller.currentDonorProfile!.isEligibleByCooldown, isTrue);
+        expect(controller.currentDonorProfile!.cooldownDaysRemaining, 0);
+        expect(
+          controller.currentDonorProfile!.cooldownStatusLabel,
+          'Ready to Donate',
+        );
+      },
+    );
   });
 }
