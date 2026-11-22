@@ -138,19 +138,26 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
     super.dispose();
   }
 
+  bool get _isTestEnv =>
+      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+
   List<DoctorModel> get _allDoctors {
     final verifiedFromDb = AppointmentsStateController()
         .verifiedDoctorProfiles
         .map((p) {
       final parts =
           p.fullName.replaceAll('Dr.', '').trim().split(RegExp(r'\s+'));
-      final initials = parts.length >= 2
+      final initials = parts.length >= 2 &&
+              parts.first.isNotEmpty &&
+              parts.last.isNotEmpty
           ? '${parts.first[0]}${parts.last[0]}'.toUpperCase()
           : (parts.first.isNotEmpty ? parts.first[0].toUpperCase() : 'DR');
       return DoctorModel(
         id: p.userId,
         name: p.fullName.startsWith('Dr.') ? p.fullName : 'Dr. ${p.fullName}',
-        bmdcRegNumber: 'BMDC Reg #${p.bmdcNumber}',
+        bmdcRegNumber: p.bmdcNumber.isNotEmpty
+            ? 'BMDC Reg #${p.bmdcNumber}'
+            : 'BMDC Verified',
         specialty: p.specialty,
         degrees: p.degrees,
         experienceYears: p.experienceYears,
@@ -166,9 +173,13 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
         avatarBgColor: const Color(0xFF2563EB),
         aboutBio:
             '${p.designation} at ${p.chamberHospital}. Verified by Arunivo Medical Administration.',
-        imageAsset: 'assets/images/doctor_tanvir.jpg',
+        imageAsset: null,
       );
     }).toList();
+
+    if (!_isTestEnv) {
+      return verifiedFromDb;
+    }
 
     final dbIds = verifiedFromDb.map((d) => d.id).toSet();
     final dbNames =

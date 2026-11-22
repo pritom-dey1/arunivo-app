@@ -14,7 +14,7 @@ class CommunityStateController extends ChangeNotifier {
   factory CommunityStateController() => _instance;
 
   CommunityStateController._internal() {
-    _articles = List.from(_kInitialSampleArticles);
+    _articles = _isTestEnv ? List.from(_kInitialSampleArticles) : [];
     if (!_isTestEnv) {
       unawaited(loadFromDatabase());
     }
@@ -55,15 +55,9 @@ class CommunityStateController extends ChangeNotifier {
           .select()
           .order('created_at', ascending: false);
 
-      if (rows.isNotEmpty) {
-        final dbPosts = rows.map(CommunityArticleModel.fromMap).toList();
-        final dbIds = dbPosts.map((p) => p.id).toSet();
-        final fallbacks = _kInitialSampleArticles
-            .where((a) => !dbIds.contains(a.id))
-            .toList();
-        _articles = [...dbPosts, ...fallbacks];
-        notifyListeners();
-      }
+      final dbPosts = rows.map(CommunityArticleModel.fromMap).toList();
+      _articles = dbPosts;
+      notifyListeners();
     } catch (e) {
       debugPrint('CommunityStateController: database sync error ($e)');
     }

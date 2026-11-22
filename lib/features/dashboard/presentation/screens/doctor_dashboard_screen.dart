@@ -7,6 +7,7 @@ import '../../../appointments/data/appointments_state_controller.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../auth/presentation/screens/auth_screen.dart';
 import '../../../home/presentation/widgets/doctor_consultations_section.dart';
+import '../../data/user_profile_controller.dart';
 import '../tabs/doctor_appointments_dashboard_tab.dart';
 import '../tabs/doctor_settings_dashboard_tab.dart';
 import '../widgets/dashboard_bottom_nav_bar.dart';
@@ -169,55 +170,74 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final currentUser = AuthController.instance.currentUser;
-    final doctorName = currentUser?.fullName.isNotEmpty == true
-        ? (currentUser!.fullName.startsWith('Dr.')
-            ? currentUser.fullName
-            : 'Dr. ${currentUser.fullName}')
-        : 'Dr. Tanvir Rahman';
+    final profileCtrl = UserProfileController();
+    final apptCtrl = AppointmentsStateController();
 
-    return PopScope(
-      canPop: true,
-      child: Scaffold(
-        backgroundColor: AppColors.background,
-        extendBody: true,
-        appBar: PatientDashboardHeader(
-          onBackToHome: () => Navigator.of(context).maybePop(),
-          patientName: doctorName,
-          greeting: 'Good Morning,',
-          avatarUrl: currentUser?.avatarUrl,
-          avatarPath: (currentUser?.avatarUrl == null || currentUser!.avatarUrl!.isEmpty)
-              ? 'assets/images/doctor_tanvir.jpg'
-              : null,
-          hasAvatar: true,
-          backButtonKey: const Key('doctor_dashboard_back_button'),
-        ),
-        body: SafeArea(
-          bottom: false,
-          child: IndexedStack(
-            index: _currentIndex,
-            children: [
-              // Tab 0: Dashboard (Overview)
-              _buildOverviewTab(),
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        AuthController.instance,
+        profileCtrl,
+        apptCtrl,
+      ]),
+      builder: (context, _) {
+        final currentUser = AuthController.instance.currentUser;
+        final doctorName = currentUser?.fullName.isNotEmpty == true
+            ? (currentUser!.fullName.startsWith('Dr.')
+                ? currentUser.fullName
+                : 'Dr. ${currentUser.fullName}')
+            : (apptCtrl.doctorProfile.fullName.isNotEmpty
+                ? apptCtrl.doctorProfile.fullName
+                : 'Doctor');
 
-              // Tab 1: Appointment
-              DoctorAppointmentsDashboardTab(
-                onScheduleChamber: () {},
+        final remoteAvatar = currentUser?.avatarUrl;
+        final hasRealAvatar =
+            (remoteAvatar != null && remoteAvatar.isNotEmpty) ||
+                (profileCtrl.avatarBytes != null &&
+                    profileCtrl.avatarBytes!.isNotEmpty);
+
+        return PopScope(
+          canPop: true,
+          child: Scaffold(
+            backgroundColor: AppColors.background,
+            extendBody: true,
+            appBar: PatientDashboardHeader(
+              onBackToHome: () => Navigator.of(context).maybePop(),
+              patientName: doctorName,
+              greeting: 'Good Morning,',
+              avatarUrl: remoteAvatar ?? profileCtrl.avatarUrl,
+              avatarBytes: profileCtrl.avatarBytes,
+              avatarPath: null,
+              hasAvatar: hasRealAvatar,
+              backButtonKey: const Key('doctor_dashboard_back_button'),
+            ),
+            body: SafeArea(
+              bottom: false,
+              child: IndexedStack(
+                index: _currentIndex,
+                children: [
+                  // Tab 0: Dashboard (Overview)
+                  _buildOverviewTab(),
+
+                  // Tab 1: Appointment
+                  DoctorAppointmentsDashboardTab(
+                    onScheduleChamber: () {},
+                  ),
+
+                  // Tab 2: Setting
+                  DoctorSettingsDashboardTab(
+                    onLogout: _handleLogout,
+                  ),
+                ],
               ),
-
-              // Tab 2: Setting
-              DoctorSettingsDashboardTab(
-                onLogout: _handleLogout,
-              ),
-            ],
+            ),
+            bottomNavigationBar: DashboardBottomNavBar(
+              currentIndex: _currentIndex,
+              onTap: _onTabChanged,
+              items: DashboardBottomNavBar.doctorDestinations,
+            ),
           ),
-        ),
-        bottomNavigationBar: DashboardBottomNavBar(
-          currentIndex: _currentIndex,
-          onTap: _onTabChanged,
-          items: DashboardBottomNavBar.doctorDestinations,
-        ),
-      ),
+        );
+      },
     );
   }
 }

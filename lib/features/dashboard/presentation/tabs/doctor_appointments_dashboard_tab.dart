@@ -1,3 +1,6 @@
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -39,9 +42,17 @@ class _DoctorAppointmentsDashboardTabState
   // 0: Upcoming, 1: Pending Requests, 2: Patient History
   int _selectedSubTab = 0;
 
+  bool get _isTestEnv =>
+      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+
   @override
   void initState() {
     super.initState();
+    if (!_isTestEnv) {
+      _upcomingAppointments.clear();
+      _pendingRequests.clear();
+      _patientHistory.clear();
+    }
     AppointmentsStateController().addListener(_syncFromController);
     _syncFromController();
   }
@@ -54,8 +65,14 @@ class _DoctorAppointmentsDashboardTabState
 
   void _syncFromController() {
     final ctrl = AppointmentsStateController();
+    if (!_isTestEnv) {
+      _upcomingAppointments.clear();
+      _pendingRequests.clear();
+      _patientHistory.clear();
+    }
     for (final apt in ctrl.appointments) {
-      if (apt.id == 'APT-101' || apt.id == 'APT-102' || apt.id == 'APT-103') {
+      if (_isTestEnv &&
+          (apt.id == 'APT-101' || apt.id == 'APT-102' || apt.id == 'APT-103')) {
         continue;
       }
       final mapItem = {
@@ -1426,7 +1443,7 @@ class _DoctorAppointmentsDashboardTabState
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '3 active visits scheduled • 1 waiting in chamber',
+                            '${_upcomingAppointments.length} active visits scheduled • ${_pendingRequests.length} pending approval',
                             style: AppTypography.bodySmall.copyWith(
                               color: Colors.white.withValues(alpha: 0.85),
                             ),

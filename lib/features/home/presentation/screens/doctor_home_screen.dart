@@ -171,12 +171,15 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
                 ),
               ),
 
-              // Main Doctor Home Feed (Facebook style)
-              CustomScrollView(
-                physics: const AlwaysScrollableScrollPhysics(
-                  parent: BouncingScrollPhysics(),
-                ),
-                slivers: [
+              // Main Doctor Home Feed (Facebook style) with Pull-to-Refresh
+              RefreshIndicator(
+                color: AppColors.primary,
+                onRefresh: () => _communityController.loadFromDatabase(),
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
+                  ),
+                  slivers: [
                   // Spacing under top floating header
                   SliverToBoxAdapter(
                     child: Builder(
@@ -288,6 +291,53 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
                           builder: (context, _) {
                             final articles = _communityController.articles;
 
+                            if (articles.isEmpty) {
+                              return FadeTransition(
+                                opacity: _feedFade,
+                                child: SlideTransition(
+                                  position: _feedSlide,
+                                  child: Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.all(AppSpacing.xl),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(20),
+                                      border: Border.all(
+                                        color: AppColors.borderLight,
+                                      ),
+                                    ),
+                                    child: Column(
+                                      children: [
+                                        const Icon(
+                                          Icons.article_outlined,
+                                          size: 40,
+                                          color: AppColors.primary,
+                                        ),
+                                        const SizedBox(height: AppSpacing.sm),
+                                        Text(
+                                          'No community posts published yet',
+                                          style:
+                                              AppTypography.titleSmall.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.navy,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          'Share your first clinical guidance or publish from the Admin Dashboard.',
+                                          textAlign: TextAlign.center,
+                                          style:
+                                              AppTypography.bodySmall.copyWith(
+                                            color: AppColors.textSecondary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }
+
                             return FadeTransition(
                               opacity: _feedFade,
                               child: SlideTransition(
@@ -335,6 +385,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
                     ),
                   ),
                 ],
+              ),
               ),
 
               // Pinned Floating Top Header (Profile avatar opens Doctor Dashboard)

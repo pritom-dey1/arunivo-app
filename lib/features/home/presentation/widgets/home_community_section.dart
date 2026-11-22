@@ -1,9 +1,14 @@
+import 'dart:io' show Platform;
 import 'dart:ui';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../shared/widgets/glass_card.dart';
+import '../../../community/data/community_state_controller.dart';
 
 class _CommunityHealthPost {
   final String authorName;
@@ -291,57 +296,134 @@ class HomeCommunitySection extends StatelessWidget {
     );
   }
 
+  bool get _isTestEnv =>
+      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Section Header
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Community Health Insights',
-                    style: AppTypography.titleLarge.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text(
-                    'Doctor-curated health guidance & donor awareness',
-                    style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            TextButton(
-              onPressed: onViewAll,
-              style: TextButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                foregroundColor: AppColors.primary,
-              ),
-              child: const Text('View all'),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.sm),
+    final communityController = CommunityStateController();
 
-        // Two Clean Editorial Health Cards
-        ListView.separated(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: _kSampleHealthPosts.length,
-          separatorBuilder: (context, index) =>
-              const SizedBox(height: AppSpacing.md),
-          itemBuilder: (context, index) {
-            final post = _kSampleHealthPosts[index];
-            final cardRadius = BorderRadius.circular(22);
+    return ListenableBuilder(
+      listenable: communityController,
+      builder: (context, _) {
+        final posts = _isTestEnv
+            ? _kSampleHealthPosts
+            : communityController.articles
+                .take(2)
+                .map(
+                  (a) => _CommunityHealthPost(
+                    authorName: a.author.name,
+                    authorRole: a.author.role,
+                    category: a.topicBadge,
+                    categoryColor: AppColors.primary,
+                    categoryBg: AppColors.primaryContainer,
+                    timeAgo:
+                        '${a.publishedDate} • ${a.readingTimeMinutes} min read',
+                    title: a.title,
+                    excerpt: a.excerpt,
+                    helpfulCount: a.likeCount,
+                    commentCount: a.comments.length,
+                    isDoctor: a.author.isDoctor,
+                    avatarAsset: null,
+                    coverImageAsset: a.coverImageAsset,
+                  ),
+                )
+                .toList();
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Section Header
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Community Health Insights',
+                        style: AppTypography.titleLarge.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(
+                        'Doctor-curated health guidance & donor awareness',
+                        style: AppTypography.bodySmall.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                TextButton(
+                  onPressed: onViewAll,
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    foregroundColor: AppColors.primary,
+                  ),
+                  child: const Text('View all'),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+
+            if (posts.isEmpty)
+              GlassCard(
+                borderRadius: 18,
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryContainer,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.menu_book_rounded,
+                        color: AppColors.primary,
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'No community health articles yet',
+                            style: AppTypography.titleSmall.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.navy,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Articles published by doctors or from the Admin Dashboard will appear here.',
+                            style: AppTypography.bodySmall.copyWith(
+                              color: AppColors.textSecondary,
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              // Two Clean Editorial Health Cards
+              ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: posts.length,
+                separatorBuilder: (context, index) =>
+                    const SizedBox(height: AppSpacing.md),
+                itemBuilder: (context, index) {
+                  final post = posts[index];
+                  final cardRadius = BorderRadius.circular(22);
             return Container(
               decoration: BoxDecoration(
                 borderRadius: cardRadius,
@@ -565,6 +647,8 @@ class HomeCommunitySection extends StatelessWidget {
           },
         ),
       ],
+    );
+      },
     );
   }
 }

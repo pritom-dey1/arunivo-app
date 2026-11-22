@@ -10,6 +10,7 @@ import '../../../../shared/widgets/glass_card.dart';
 import '../../../appointments/data/appointments_state_controller.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../doctor_verification/presentation/widgets/doctor_verification_sheet.dart';
+import '../../data/user_profile_controller.dart';
 import '../../services/avatar_upload_service.dart';
 
 /// Doctor Settings & Practice Preferences Tab:
@@ -32,23 +33,39 @@ class DoctorSettingsDashboardTab extends StatefulWidget {
 
 class _DoctorSettingsDashboardTabState
     extends State<DoctorSettingsDashboardTab> {
-  // Profile Picture state
+  // Profile Picture state (no dummy asset photo by default)
   Uint8List? _doctorAvatarBytes;
-  String? _doctorAvatarAsset = 'assets/images/doctor_tanvir.jpg';
+  String? _doctorAvatarAsset;
 
   // Practice & Chamber Settings state
-  String _visitingDays = 'Mon - Fri';
-  String _visitingStartTime = '04:00 PM';
+  String _visitingDays = 'Sun - Thu';
+  String _visitingStartTime = '05:00 PM';
   String _visitingEndTime = '09:00 PM';
-  String _chamberHospital = 'Labaid Specialized Hospital';
-  String _chamberArea = 'Dhanmondi, Dhaka';
-  String _chamberRoom = 'Room 402, 4th Floor';
-  int _newPatientFee = 1000;
-  int _followUpFee = 700;
+  String _chamberHospital = 'Not Configured Yet';
+  String _chamberArea = 'Dhaka';
+  String _chamberRoom = 'Not Set';
+  int _newPatientFee = 500;
+  int _followUpFee = 300;
 
   @override
   void initState() {
     super.initState();
+    _syncFromDoctorProfile();
+    AppointmentsStateController().addListener(_onDoctorProfileChanged);
+  }
+
+  @override
+  void dispose() {
+    AppointmentsStateController().removeListener(_onDoctorProfileChanged);
+    super.dispose();
+  }
+
+  void _onDoctorProfileChanged() {
+    if (!mounted) return;
+    setState(_syncFromDoctorProfile);
+  }
+
+  void _syncFromDoctorProfile() {
     final docProfile = AppointmentsStateController().doctorProfile;
     _visitingDays = docProfile.visitingDays;
     _visitingStartTime = docProfile.visitingStartTime;
@@ -187,7 +204,12 @@ class _DoctorSettingsDashboardTabState
                             fileExtension: fileExt,
                           );
                           await authController.updateCurrentUserAvatar(publicUrl);
+                          UserProfileController().updateAvatarBytes(
+                            bytes,
+                            remoteUrl: publicUrl,
+                          );
                         } catch (e) {
+                          UserProfileController().updateAvatarBytes(bytes);
                           debugPrint('[DoctorAvatarPicker] Upload notice: $e');
                         }
 
@@ -202,15 +224,10 @@ class _DoctorSettingsDashboardTabState
                         }
                       }
                     } catch (e) {
-                      // Fallback for missing plugin or simulator
-                      setState(() {
-                        _doctorAvatarAsset = 'assets/images/doctor_tanvir.jpg';
-                        _doctorAvatarBytes = null;
-                      });
                       if (mounted) {
                         messenger.showSnackBar(
                           SnackBar(
-                            content: Text('Photo selected: ${e.toString().contains('MissingPluginException') ? 'Profile picture updated from demo storage.' : e}'),
+                            content: Text('Could not pick photo: $e'),
                             behavior: SnackBarBehavior.floating,
                           ),
                         );
@@ -274,7 +291,12 @@ class _DoctorSettingsDashboardTabState
                             fileExtension: fileExt,
                           );
                           await authController.updateCurrentUserAvatar(publicUrl);
+                          UserProfileController().updateAvatarBytes(
+                            bytes,
+                            remoteUrl: publicUrl,
+                          );
                         } catch (e) {
+                          UserProfileController().updateAvatarBytes(bytes);
                           debugPrint('[DoctorAvatarPicker] Camera upload notice: $e');
                         }
 
@@ -288,98 +310,57 @@ class _DoctorSettingsDashboardTabState
                           );
                         }
                       }
-                    } catch (_) {
-                      setState(() {
-                        _doctorAvatarAsset = 'assets/images/doctor_tanvir.jpg';
-                        _doctorAvatarBytes = null;
-                      });
-                    }
+                    } catch (_) {}
                   },
                 ),
 
-                const SizedBox(height: AppSpacing.md),
-
-                // Option 3: Preset Doctor Avatars
-                Text(
-                  'Or select preset avatar',
-                  style: AppTypography.labelMedium.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.navy,
+                if (_doctorAvatarBytes != null ||
+                    _doctorAvatarAsset != null ||
+                    (AuthController.instance.currentUser?.avatarUrl?.isNotEmpty ==
+                        true)) ...[
+                  const SizedBox(height: 6),
+                  ListTile(
+                    leading: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppColors.error.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.delete_outline_rounded,
+                        color: AppColors.error,
+                        size: 22,
+                      ),
+                    ),
+                    title: const Text(
+                      'Remove Current Photo',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.error,
+                      ),
+                    ),
+                    subtitle: const Text('Use clean name initials instead'),
+                    onTap: () {
+                      Navigator.pop(bottomSheetCtx);
+                      setState(() {
+                        _doctorAvatarBytes = null;
+                        _doctorAvatarAsset = null;
+                      });
+                      UserProfileController().updateAvatar(null);
+                      messenger.showSnackBar(
+                        const SnackBar(
+                          content: Text('Profile photo removed.'),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    },
                   ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    _buildPresetAvatarItem('Dr. Tanvir', 'assets/images/doctor_tanvir.jpg', bottomSheetCtx),
-                    _buildPresetAvatarItem('Dr. Meherun', 'assets/images/doctor_meherun.jpg', bottomSheetCtx),
-                    _buildPresetAvatarItem('Dr. Nusrat', 'assets/images/doctor_nusrat.jpg', bottomSheetCtx),
-                    _buildPresetAvatarItem('Dr. Kamrul', 'assets/images/doctor_kamrul.jpg', bottomSheetCtx),
-                  ],
-                ),
+                ],
               ],
             ),
           ),
         );
       },
-    );
-  }
-
-  Widget _buildPresetAvatarItem(String name, String assetPath, BuildContext sheetCtx) {
-    final isSelected = _doctorAvatarAsset == assetPath && _doctorAvatarBytes == null;
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          _doctorAvatarAsset = assetPath;
-          _doctorAvatarBytes = null;
-        });
-        Navigator.pop(sheetCtx);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('$name avatar selected!'),
-            backgroundColor: const Color(0xFF10B981),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      },
-      child: Column(
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: isSelected ? AppColors.primary : const Color(0xFFE2E8F0),
-                width: isSelected ? 2.5 : 1.2,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 6,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: ClipOval(
-              child: Image.asset(
-                assetPath,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => const Icon(Icons.person_rounded),
-              ),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            name,
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
-              color: isSelected ? AppColors.primary : AppColors.textSecondary,
-            ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -956,14 +937,20 @@ class _DoctorSettingsDashboardTabState
   }
 
   Widget _buildDoctorInitials(String doctorName) {
+    final cleaned = doctorName
+        .replaceAll(RegExp(r'^Dr\.\s*', caseSensitive: false), '')
+        .trim();
+    final parts = cleaned.split(RegExp(r'\s+'));
+    final initials = parts.length >= 2 &&
+            parts.first.isNotEmpty &&
+            parts.last.isNotEmpty
+        ? '${parts.first[0]}${parts.last[0]}'.toUpperCase()
+        : (cleaned.isNotEmpty ? cleaned[0].toUpperCase() : 'DR');
+
     return CircleAvatar(
       backgroundColor: AppColors.primaryContainer,
       child: Text(
-        doctorName
-            .split(' ')
-            .map((p) => p.isNotEmpty ? p[0] : '')
-            .take(2)
-            .join(),
+        initials,
         style: AppTypography.titleMedium.copyWith(
           fontWeight: FontWeight.w700,
           color: AppColors.primary,
@@ -975,12 +962,17 @@ class _DoctorSettingsDashboardTabState
   @override
   Widget build(BuildContext context) {
     final currentUser = AuthController.instance.currentUser;
+    final docProfile = AppointmentsStateController().doctorProfile;
     final doctorName = currentUser?.fullName.isNotEmpty == true
         ? (currentUser!.fullName.startsWith('Dr.')
             ? currentUser.fullName
             : 'Dr. ${currentUser.fullName}')
-        : 'Dr. Tanvir Rahman';
-    final doctorEmail = currentUser?.email ?? 'dr.tanvir@arunivo.com';
+        : (docProfile.fullName.isNotEmpty ? docProfile.fullName : 'Doctor');
+    final doctorEmail = currentUser?.email.isNotEmpty == true
+        ? currentUser!.email
+        : 'Not signed in';
+    final isVerified = docProfile.verificationStatus == 'verified';
+    final hasBmdc = docProfile.bmdcNumber.trim().isNotEmpty;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(
@@ -1071,40 +1063,50 @@ class _DoctorSettingsDashboardTabState
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
-                              const SizedBox(width: 4),
-                              const Icon(
-                                Icons.verified_rounded,
-                                size: 16,
-                                color: AppColors.primary,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            doctorEmail,
-                            style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.textSecondary,
+                                if (isVerified) ...[
+                                  const SizedBox(width: 4),
+                                  const Icon(
+                                    Icons.verified_rounded,
+                                    size: 16,
+                                    color: AppColors.primary,
+                                  ),
+                                ],
+                              ],
                             ),
-                          ),
-                          const SizedBox(height: 5),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF10B981).withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              'BMDC Reg No: BMDC-A-87291',
-                              style: AppTypography.labelSmall.copyWith(
-                                color: const Color(0xFF047857),
-                                fontWeight: FontWeight.w700,
-                                fontSize: 10,
+                            const SizedBox(height: 2),
+                            Text(
+                              doctorEmail,
+                              style: AppTypography.bodySmall.copyWith(
+                                color: AppColors.textSecondary,
                               ),
                             ),
-                          ),
+                            const SizedBox(height: 5),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isVerified
+                                    ? const Color(0xFF10B981)
+                                        .withValues(alpha: 0.12)
+                                    : const Color(0xFFF59E0B)
+                                        .withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                hasBmdc
+                                    ? 'BMDC Reg No: ${docProfile.bmdcNumber}${isVerified ? ' (Verified)' : ' (Pending Review)'}'
+                                    : 'BMDC Reg: Not Verified Yet',
+                                style: AppTypography.labelSmall.copyWith(
+                                  color: isVerified
+                                      ? const Color(0xFF047857)
+                                      : const Color(0xFFB45309),
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 10,
+                                ),
+                              ),
+                            ),
                         ],
                       ),
                     ),

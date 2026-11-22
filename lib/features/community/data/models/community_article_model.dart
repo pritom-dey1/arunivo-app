@@ -239,8 +239,9 @@ class CommunityArticleModel {
         name: map['author_name'] as String? ?? 'Arunivo Editorial Desk',
         role: map['author_role'] as String? ?? 'Verified Healthcare Editorial',
         isDoctor: map['author_is_doctor'] as bool? ?? true,
-        avatarAsset:
-            map['author_avatar'] as String? ?? 'assets/images/doctor_tanvir.jpg',
+        avatarAsset: (map['author_avatar'] as String?)?.trim().isNotEmpty == true
+            ? (map['author_avatar'] as String).trim()
+            : null,
       ),
       publishedDate: map['published_date'] as String? ?? 'Today',
       readingTimeMinutes: (map['reading_time_minutes'] as num?)?.toInt() ?? 3,

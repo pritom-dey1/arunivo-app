@@ -227,12 +227,22 @@ class PatientDashboardHeader extends StatelessWidget
   }
 
   Widget _buildInitials() {
+    final cleaned = patientName
+        .replaceAll(RegExp(r'^Dr\.\s*', caseSensitive: false), '')
+        .trim();
+    final parts = cleaned.split(RegExp(r'\s+'));
+    final initials = parts.length >= 2 &&
+            parts.first.isNotEmpty &&
+            parts.last.isNotEmpty
+        ? '${parts.first[0]}${parts.last[0]}'.toUpperCase()
+        : (cleaned.isNotEmpty ? cleaned[0].toUpperCase() : 'U');
+
     return Container(
       color: AppColors.primaryContainer,
       alignment: Alignment.center,
       child: Text(
-        patientName.isNotEmpty ? patientName[0].toUpperCase() : 'R',
-        style: AppTypography.titleMedium.copyWith(
+        initials,
+        style: AppTypography.titleSmall.copyWith(
           color: AppColors.primary,
           fontWeight: FontWeight.w700,
         ),

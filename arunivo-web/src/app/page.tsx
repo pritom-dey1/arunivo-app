@@ -494,7 +494,7 @@ export default function ArunivoAdminDashboard() {
         author_name: postAuthorName.trim() || "Arunivo Medical Board",
         author_role: postAuthorRole.trim() || "Verified Editorial Desk",
         author_is_doctor: postAuthorIsDoctor,
-        author_avatar: "assets/images/doctor_1.jpg",
+        author_avatar: "",
         published_date: "Just now",
         reading_time_minutes: Number(postReadingMinutes) || 4,
         cover_image_asset: postCoverAsset,

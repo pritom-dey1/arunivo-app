@@ -4,6 +4,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/glass_card.dart';
+import '../../../appointments/data/appointments_state_controller.dart';
+import '../../../appointments/data/models/appointment_model.dart';
 import '../../../dashboard/presentation/screens/doctor_dashboard_screen.dart';
 
 class DoctorConsultationsSection extends StatelessWidget {
@@ -13,128 +15,172 @@ class DoctorConsultationsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Section Header
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          crossAxisAlignment: CrossAxisAlignment.center,
+    final apptController = AppointmentsStateController();
+
+    return ListenableBuilder(
+      listenable: apptController,
+      builder: (context, _) {
+        final activeQueue = apptController.appointments
+            .where(
+              (a) =>
+                  a.status == AppointmentStatus.confirmed ||
+                  a.status == AppointmentStatus.pending,
+            )
+            .toList();
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                      "Today's Patient Queue",
-                      style: AppTypography.titleMedium.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.navy,
+            // Section Header
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          "Today's Patient Queue",
+                          style: AppTypography.titleMedium.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.navy,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryContainer,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          '${activeQueue.length} Scheduled',
+                          style: AppTypography.labelSmall.copyWith(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 10,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: AppSpacing.xs),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryContainer,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      '3 Scheduled',
-                      style: AppTypography.labelSmall.copyWith(
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                TextButton(
+                  key: const Key('doctor_home_view_all_consultations'),
+                  onPressed: onViewAll ??
+                      () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (context) =>
+                                const DoctorDashboardScreen(),
+                          ),
+                        );
+                      },
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Full Queue',
+                        style: AppTypography.labelMedium.copyWith(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      const Icon(
+                        Icons.arrow_forward_ios_rounded,
+                        size: 11,
                         color: AppColors.primary,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 10,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: AppSpacing.sm),
+
+            if (activeQueue.isEmpty)
+              GlassCard(
+                borderRadius: 18,
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryContainer,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.event_available_rounded,
+                        color: AppColors.primary,
+                        size: 22,
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: AppSpacing.xs),
-            TextButton(
-              key: const Key('doctor_home_view_all_consultations'),
-              onPressed: onViewAll ??
-                  () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (context) => const DoctorDashboardScreen(),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'No patient consultations scheduled yet',
+                            style: AppTypography.titleSmall.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.navy,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'New patient bookings from the database will appear here automatically.',
+                            style: AppTypography.bodySmall.copyWith(
+                              color: AppColors.textSecondary,
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ],
                       ),
-                    );
-                  },
-              style: TextButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Full Queue',
-                    style: AppTypography.labelMedium.copyWith(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.w600,
                     ),
-                  ),
-                  const SizedBox(width: 2),
-                  const Icon(
-                    Icons.arrow_forward_ios_rounded,
-                    size: 11,
-                    color: AppColors.primary,
-                  ),
-                ],
-              ),
-            ),
+                  ],
+                ),
+              )
+            else
+              for (int i = 0; i < activeQueue.length; i++) ...[
+                if (i > 0) const SizedBox(height: AppSpacing.sm),
+                _ConsultationCard(
+                  patientName: activeQueue[i].patientName,
+                  patientDetails: activeQueue[i].patientDetails,
+                  timeSlot: activeQueue[i].timeSlot,
+                  visitType: activeQueue[i].consultationType,
+                  status: activeQueue[i].status == AppointmentStatus.pending
+                      ? 'Pending Approval'
+                      : 'Confirmed',
+                  statusColor:
+                      activeQueue[i].status == AppointmentStatus.pending
+                          ? const Color(0xFFD97706)
+                          : AppColors.primary,
+                  statusBgColor:
+                      activeQueue[i].status == AppointmentStatus.pending
+                          ? const Color(0xFFFEF3C7)
+                          : AppColors.primaryContainer,
+                  chiefComplaint: activeQueue[i].symptomsSummary,
+                  isPriority: i == 0,
+                ),
+              ],
           ],
-        ),
-
-        const SizedBox(height: AppSpacing.sm),
-
-        // Consultation Card 1: Nasreen Akter (Arrived / Waiting)
-        _ConsultationCard(
-          patientName: 'Nasreen Akter',
-          patientDetails: '32 yrs • Female • Banani, Dhaka',
-          timeSlot: '11:15 AM (Next)',
-          visitType: 'Follow-Up Visit',
-          status: 'Waiting in Chamber',
-          statusColor: const Color(0xFF10B981),
-          statusBgColor: const Color(0xFFD1FAE5),
-          chiefComplaint: 'Blood pressure monitoring & medication adjustment',
-          isPriority: true,
-        ),
-
-        const SizedBox(height: AppSpacing.sm),
-
-        // Consultation Card 2: Rafiqul Islam (Confirmed)
-        _ConsultationCard(
-          patientName: 'Rafiqul Islam',
-          patientDetails: '45 yrs • Male • Gulshan-2, Dhaka',
-          timeSlot: '10:30 AM',
-          visitType: 'In-Person Consultation',
-          status: 'Confirmed',
-          statusColor: AppColors.primary,
-          statusBgColor: AppColors.primaryContainer,
-          chiefComplaint: 'Persistent fever and joint aches for 3 days',
-          isPriority: false,
-        ),
-
-        const SizedBox(height: AppSpacing.sm),
-
-        // Consultation Card 3: Fahim Chowdhury (Upcoming)
-        _ConsultationCard(
-          patientName: 'Fahim Chowdhury',
-          patientDetails: '28 yrs • Male • Dhanmondi, Dhaka',
-          timeSlot: '04:00 PM',
-          visitType: 'General Consultation',
-          status: 'Confirmed',
-          statusColor: AppColors.primary,
-          statusBgColor: AppColors.primaryContainer,
-          chiefComplaint: 'Seasonal allergic rhinitis check and nasal congestion',
-          isPriority: false,
-        ),
-      ],
+        );
+      },
     );
   }
 }

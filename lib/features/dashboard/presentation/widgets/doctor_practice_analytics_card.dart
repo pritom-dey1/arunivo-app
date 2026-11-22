@@ -5,6 +5,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/glass_card.dart';
+import '../../../appointments/data/appointments_state_controller.dart';
+import '../../../appointments/data/models/appointment_model.dart';
 
 /// Premium clinical analytics, weekly patient volume trend graph, and practice summary stats.
 class DoctorPracticeAnalyticsCard extends StatefulWidget {
@@ -20,332 +22,356 @@ class _DoctorPracticeAnalyticsCardState
   // 0: Patients Volume, 1: Chamber Hours, 2: Revenue
   int _selectedMetric = 0;
 
-  static const List<double> _patientVolumePoints = [
-    12.0,
-    18.0,
-    15.0,
-    24.0,
-    20.0,
-    30.0,
-    22.0,
-  ];
-
-  static const List<double> _chamberHoursPoints = [
-    4.5,
-    6.0,
-    5.0,
-    7.5,
-    6.5,
-    8.5,
-    6.0,
-  ];
-
-  static const List<double> _revenuePoints = [
-    14.0,
-    21.0,
-    18.0,
-    29.0,
-    24.0,
-    36.0,
-    26.0,
-  ];
-
   @override
   Widget build(BuildContext context) {
-    final points = _selectedMetric == 0
-        ? _patientVolumePoints
-        : _selectedMetric == 1
-            ? _chamberHoursPoints
-            : _revenuePoints;
+    final apptController = AppointmentsStateController();
 
-    final primaryColor = _selectedMetric == 0
-        ? AppColors.primary
-        : _selectedMetric == 1
-            ? const Color(0xFF0D9488)
-            : const Color(0xFF10B981);
+    return ListenableBuilder(
+      listenable: apptController,
+      builder: (context, _) {
+        final appointments = apptController.appointments;
+        final docProfile = apptController.doctorProfile;
 
-    final gradientColor = _selectedMetric == 0
-        ? const Color(0xFF60A5FA)
-        : _selectedMetric == 1
-            ? const Color(0xFF2DD4BF)
-            : const Color(0xFF34D399);
+        final totalAppointments = appointments.length;
+        final activeOrCompleted = appointments
+            .where((a) => a.status != AppointmentStatus.cancelled)
+            .toList();
+        final totalHours = activeOrCompleted.length * 0.5;
+        final totalRevenue = activeOrCompleted.fold<double>(
+          0,
+          (sum, a) => sum + a.consultationFee,
+        );
 
-    final metricTitle = _selectedMetric == 0
-        ? 'Weekly Patient Flow'
-        : _selectedMetric == 1
-            ? 'Clinical Practice Hours'
-            : 'Estimated Revenue';
+        // Compute 7-day buckets (Mon..Sun) from real appointments
+        final patientBuckets = List<double>.filled(7, 0.0);
+        final hourBuckets = List<double>.filled(7, 0.0);
+        final revBuckets = List<double>.filled(7, 0.0);
 
-    final metricSubtitle = _selectedMetric == 0
-        ? '141 patients consulted this week (+16% vs last week)'
-        : _selectedMetric == 1
-            ? '44.0 active consultation hours logged'
-            : '৳ 168,000 gross consultations revenue';
+        for (final apt in activeOrCompleted) {
+          final dayIdx = (apt.dateTime.weekday - 1).clamp(0, 6);
+          patientBuckets[dayIdx] += 1.0;
+          hourBuckets[dayIdx] += 0.5;
+          revBuckets[dayIdx] += apt.consultationFee / 1000.0;
+        }
 
-    return GlassCard(
-      accentColor: primaryColor,
-      borderRadius: 24,
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // 1. Header with Title + Metric Switcher Chips
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        final points = _selectedMetric == 0
+            ? patientBuckets
+            : _selectedMetric == 1
+                ? hourBuckets
+                : revBuckets;
+
+        final primaryColor = _selectedMetric == 0
+            ? AppColors.primary
+            : _selectedMetric == 1
+                ? const Color(0xFF0D9488)
+                : const Color(0xFF10B981);
+
+        final gradientColor = _selectedMetric == 0
+            ? const Color(0xFF60A5FA)
+            : _selectedMetric == 1
+                ? const Color(0xFF2DD4BF)
+                : const Color(0xFF34D399);
+
+        final metricTitle = _selectedMetric == 0
+            ? 'Weekly Patient Flow'
+            : _selectedMetric == 1
+                ? 'Clinical Practice Hours'
+                : 'Estimated Revenue';
+
+        final metricSubtitle = _selectedMetric == 0
+            ? '${activeOrCompleted.length} patients consulted'
+            : _selectedMetric == 1
+                ? '${totalHours.toStringAsFixed(1)} active consultation hours logged'
+                : '৳ ${totalRevenue.toInt()} gross consultations revenue';
+
+        final onlineCount =
+            appointments.where((a) => a.isOnline).length;
+        final inPersonCount = totalAppointments - onlineCount;
+        final inPersonPct = totalAppointments > 0
+            ? ((inPersonCount * 100) / totalAppointments).round()
+            : 0;
+        final onlinePct = totalAppointments > 0 ? (100 - inPersonPct) : 0;
+
+        final satisfactionValue = docProfile.reviewsCount > 0
+            ? '${docProfile.rating.toStringAsFixed(1)} ★'
+            : '0.0 ★';
+        final satisfactionTrend = '${docProfile.reviewsCount} reviews';
+
+        return GlassCard(
+          accentColor: primaryColor,
+          borderRadius: 24,
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+              // 1. Header with Title + Metric Switcher Chips
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            color: primaryColor.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Icon(
-                            _selectedMetric == 0
-                                ? Icons.people_alt_rounded
-                                : _selectedMetric == 1
-                                    ? Icons.timer_outlined
-                                    : Icons.trending_up_rounded,
-                            size: 16,
-                            color: primaryColor,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            metricTitle,
-                            style: AppTypography.titleSmall.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.navy,
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: primaryColor.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Icon(
+                                _selectedMetric == 0
+                                    ? Icons.people_alt_rounded
+                                    : _selectedMetric == 1
+                                        ? Icons.timer_outlined
+                                        : Icons.trending_up_rounded,
+                                size: 16,
+                                color: primaryColor,
+                              ),
                             ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                metricTitle,
+                                style: AppTypography.titleSmall.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.navy,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          metricSubtitle,
+                          style: AppTypography.bodySmall.copyWith(
+                            color: AppColors.textSecondary,
+                            fontSize: 11.5,
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      metricSubtitle,
-                      style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
-                        fontSize: 11.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              Container(
-                padding: const EdgeInsets.all(2),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceVariant,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _buildFilterChip('Patients', 0),
-                    _buildFilterChip('Hours', 1),
-                    _buildFilterChip('Rev', 2),
-                  ],
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: AppSpacing.md),
-
-          // 2. Summary KPI Metric Tiles
-          Row(
-            children: [
-              Expanded(
-                child: _buildMetricTile(
-                  label: 'Total Patients',
-                  value: '1,482',
-                  trend: '+14% MoM',
-                  trendUp: true,
-                  accentColor: AppColors.primary,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _buildMetricTile(
-                  label: 'Care Satisfaction',
-                  value: '4.9 ★',
-                  trend: '320 reviews',
-                  trendUp: true,
-                  accentColor: const Color(0xFFD97706),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _buildMetricTile(
-                  label: 'Avg Chamber',
-                  value: '18 min',
-                  trend: 'Optimal flow',
-                  trendUp: true,
-                  accentColor: const Color(0xFF10B981),
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: AppSpacing.lg),
-
-          // 3. Smooth Bezier Graph
-          SizedBox(
-            height: 145,
-            width: double.infinity,
-            child: CustomPaint(
-              painter: _DoctorTrendGraphPainter(
-                points: points,
-                primaryColor: primaryColor,
-                gradientColor: gradientColor,
-              ),
-            ),
-          ),
-
-          const SizedBox(height: AppSpacing.xs),
-
-          // 4. Days of week labels (Mon -> Sun) with Peak indicator
-          const Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _DayLabel('Mon', isPeak: false),
-              _DayLabel('Tue', isPeak: false),
-              _DayLabel('Wed', isPeak: false),
-              _DayLabel('Thu', isPeak: false),
-              _DayLabel('Fri', isPeak: false),
-              _DayLabel('Sat', isPeak: true),
-              _DayLabel('Sun', isPeak: false),
-            ],
-          ),
-
-          const SizedBox(height: AppSpacing.lg),
-
-          // 5. Consultation Channels Ratio Breakdown
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            decoration: BoxDecoration(
-              color: AppColors.background,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.borderLight),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Consultation Modes',
-                        style: AppTypography.labelMedium.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.navy,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'This Month',
-                      style: AppTypography.labelSmall.copyWith(
-                        color: AppColors.textSecondary,
-                        fontSize: 10.5,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                // Stacked Visual Progress Bar
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: SizedBox(
-                    height: 8,
-                    child: Row(
-                      children: [
-                        Expanded(
-                          flex: 65,
-                          child: Container(color: AppColors.primary),
-                        ),
-                        const SizedBox(width: 2),
-                        Expanded(
-                          flex: 35,
-                          child: Container(color: const Color(0xFF10B981)),
                         ),
                       ],
                     ),
                   ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Container(
+                    padding: const EdgeInsets.all(2),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceVariant,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _buildFilterChip('Patients', 0),
+                        _buildFilterChip('Hours', 1),
+                        _buildFilterChip('Rev', 2),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: AppSpacing.md),
+
+              // 2. Summary KPI Metric Tiles
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildMetricTile(
+                      label: 'Total Patients',
+                      value: '$totalAppointments',
+                      trend: totalAppointments > 0 ? 'Live DB' : 'No visits yet',
+                      trendUp: totalAppointments > 0,
+                      accentColor: AppColors.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _buildMetricTile(
+                      label: 'Care Satisfaction',
+                      value: satisfactionValue,
+                      trend: satisfactionTrend,
+                      trendUp: docProfile.reviewsCount > 0,
+                      accentColor: const Color(0xFFD97706),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _buildMetricTile(
+                      label: 'Avg Chamber',
+                      value: activeOrCompleted.isNotEmpty ? '15 min' : '0 min',
+                      trend: activeOrCompleted.isNotEmpty
+                          ? 'Active flow'
+                          : 'No sessions',
+                      trendUp: activeOrCompleted.isNotEmpty,
+                      accentColor: const Color(0xFF10B981),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: AppSpacing.lg),
+
+              // 3. Smooth Bezier Graph
+              SizedBox(
+                height: 145,
+                width: double.infinity,
+                child: CustomPaint(
+                  painter: _DoctorTrendGraphPainter(
+                    points: points,
+                    primaryColor: primaryColor,
+                    gradientColor: gradientColor,
+                  ),
                 ),
-                const SizedBox(height: 8),
-                Row(
+              ),
+
+              const SizedBox(height: AppSpacing.xs),
+
+              // 4. Days of week labels (Mon -> Sun)
+              const Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _DayLabel('Mon', isPeak: false),
+                  _DayLabel('Tue', isPeak: false),
+                  _DayLabel('Wed', isPeak: false),
+                  _DayLabel('Thu', isPeak: false),
+                  _DayLabel('Fri', isPeak: false),
+                  _DayLabel('Sat', isPeak: false),
+                  _DayLabel('Sun', isPeak: false),
+                ],
+              ),
+
+              const SizedBox(height: AppSpacing.lg),
+
+              // 5. Consultation Channels Ratio Breakdown
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: BoxDecoration(
+                  color: AppColors.background,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.borderLight),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: const BoxDecoration(
-                              color: AppColors.primary,
-                              shape: BoxShape.circle,
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Consultation Modes',
+                            style: AppTypography.labelMedium.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.navy,
                             ),
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              'In-Person: 65%',
-                              style: AppTypography.labelSmall.copyWith(
-                                color: AppColors.navy,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 11,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Live Summary',
+                          style: AppTypography.labelSmall.copyWith(
+                            color: AppColors.textSecondary,
+                            fontSize: 10.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    // Stacked Visual Progress Bar
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: SizedBox(
+                        height: 8,
+                        child: totalAppointments == 0
+                            ? Container(color: AppColors.borderLight)
+                            : Row(
+                                children: [
+                                  if (inPersonPct > 0)
+                                    Expanded(
+                                      flex: inPersonPct,
+                                      child: Container(color: AppColors.primary),
+                                    ),
+                                  if (inPersonPct > 0 && onlinePct > 0)
+                                    const SizedBox(width: 2),
+                                  if (onlinePct > 0)
+                                    Expanded(
+                                      flex: onlinePct,
+                                      child: Container(
+                                        color: const Color(0xFF10B981),
+                                      ),
+                                    ),
+                                ],
                               ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: const BoxDecoration(
-                              color: Color(0xFF10B981),
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              'Online: 35%',
-                              style: AppTypography.labelSmall.copyWith(
-                                color: AppColors.navy,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 11,
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 8,
+                                height: 8,
+                                decoration: const BoxDecoration(
+                                  color: AppColors.primary,
+                                  shape: BoxShape.circle,
+                                ),
                               ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  'In-Person: $inPersonPct%',
+                                  style: AppTypography.labelSmall.copyWith(
+                                    color: AppColors.navy,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 11,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 8,
+                                height: 8,
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFF10B981),
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  'Online: $onlinePct%',
+                                  style: AppTypography.labelSmall.copyWith(
+                                    color: AppColors.navy,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 11,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 

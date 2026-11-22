@@ -34,21 +34,21 @@ class DoctorPracticeProfile {
   const DoctorPracticeProfile({
     required this.userId,
     required this.fullName,
-    this.bmdcNumber = 'A-74291',
-    this.specialty = 'Cardiology & Internal Medicine',
-    this.degrees = 'MBBS, FCPS',
-    this.designation = 'Senior Consultant & Specialist',
-    this.experienceYears = 8,
-    this.chamberHospital = 'Labaid Specialized Hospital',
-    this.chamberArea = 'Dhanmondi, Dhaka',
-    this.chamberRoom = 'Room 402, 4th Floor',
-    this.visitingDays = 'Mon - Fri',
-    this.visitingStartTime = '04:00 PM',
+    this.bmdcNumber = '',
+    this.specialty = 'General Medicine',
+    this.degrees = 'MBBS',
+    this.designation = 'Consultant Physician',
+    this.experienceYears = 0,
+    this.chamberHospital = 'Not Configured Yet',
+    this.chamberArea = 'Dhaka',
+    this.chamberRoom = 'Not Set',
+    this.visitingDays = 'Sun - Thu',
+    this.visitingStartTime = '05:00 PM',
     this.visitingEndTime = '09:00 PM',
-    this.newPatientFee = 1000,
-    this.followUpFee = 700,
-    this.verificationStatus = 'unverified',
-    this.rating = 5.0,
+    this.newPatientFee = 500,
+    this.followUpFee = 300,
+    this.verificationStatus = 'pending',
+    this.rating = 0.0,
     this.reviewsCount = 0,
   });
 
@@ -119,27 +119,30 @@ class DoctorPracticeProfile {
   }
 
   factory DoctorPracticeProfile.fromMap(Map<String, dynamic> map) {
+    final rawDays = map['visiting_days'];
+    final parsedDays = rawDays is List
+        ? rawDays.map((e) => e.toString()).join(', ')
+        : (rawDays as String? ?? 'Sun - Thu');
+
     return DoctorPracticeProfile(
       userId: map['user_id'] as String? ?? 'default_doctor',
-      fullName: map['full_name'] as String? ?? 'Dr. Priya Dey',
-      bmdcNumber: map['bmdc_number'] as String? ?? 'A-74291',
-      specialty:
-          map['specialty'] as String? ?? 'Cardiology & Internal Medicine',
-      degrees: map['degrees'] as String? ?? 'MBBS, FCPS',
-      designation:
-          map['designation'] as String? ?? 'Senior Consultant & Specialist',
-      experienceYears: (map['experience_years'] as num?)?.toInt() ?? 8,
+      fullName: map['full_name'] as String? ?? 'Doctor',
+      bmdcNumber: map['bmdc_number'] as String? ?? '',
+      specialty: map['specialty'] as String? ?? 'General Medicine',
+      degrees: map['degrees'] as String? ?? 'MBBS',
+      designation: map['designation'] as String? ?? 'Consultant Physician',
+      experienceYears: (map['experience_years'] as num?)?.toInt() ?? 0,
       chamberHospital:
-          map['chamber_hospital'] as String? ?? 'Labaid Specialized Hospital',
-      chamberArea: map['chamber_area'] as String? ?? 'Dhanmondi, Dhaka',
-      chamberRoom: map['chamber_room'] as String? ?? 'Room 402, 4th Floor',
-      visitingDays: map['visiting_days'] as String? ?? 'Mon - Fri',
-      visitingStartTime: map['visiting_start_time'] as String? ?? '04:00 PM',
+          map['chamber_hospital'] as String? ?? 'Not Configured Yet',
+      chamberArea: map['chamber_area'] as String? ?? 'Dhaka',
+      chamberRoom: map['chamber_room'] as String? ?? 'Not Set',
+      visitingDays: parsedDays,
+      visitingStartTime: map['visiting_start_time'] as String? ?? '05:00 PM',
       visitingEndTime: map['visiting_end_time'] as String? ?? '09:00 PM',
-      newPatientFee: (map['new_patient_fee'] as num?)?.toInt() ?? 1000,
-      followUpFee: (map['follow_up_fee'] as num?)?.toInt() ?? 700,
-      verificationStatus: map['verification_status'] as String? ?? 'unverified',
-      rating: (map['rating'] as num?)?.toDouble() ?? 5.0,
+      newPatientFee: (map['new_patient_fee'] as num?)?.toInt() ?? 500,
+      followUpFee: (map['follow_up_fee'] as num?)?.toInt() ?? 300,
+      verificationStatus: map['verification_status'] as String? ?? 'pending',
+      rating: (map['rating'] as num?)?.toDouble() ?? 0.0,
       reviewsCount: (map['reviews_count'] as num?)?.toInt() ?? 0,
     );
   }
@@ -154,7 +157,9 @@ class AppointmentsStateController extends ChangeNotifier {
   factory AppointmentsStateController() => _instance;
 
   AppointmentsStateController._internal() {
-    _initSampleData();
+    if (_isTestEnv) {
+      _initSampleData();
+    }
     AuthController.instance.addListener(_onAuthChanged);
     if (!_isTestEnv) {
       unawaited(loadFromDatabase());
@@ -166,7 +171,7 @@ class AppointmentsStateController extends ChangeNotifier {
   final List<DoctorPracticeProfile> _verifiedDoctorProfiles = [];
   DoctorPracticeProfile _doctorProfile = const DoctorPracticeProfile(
     userId: 'default_doctor',
-    fullName: 'Dr. Priya Dey',
+    fullName: 'Doctor',
   );
   bool _isLoadingFromDb = false;
 
@@ -226,14 +231,17 @@ class AppointmentsStateController extends ChangeNotifier {
   void _onAuthChanged() {
     final user = AuthController.instance.currentUser;
     if (user != null && user.isDoctor) {
-      _doctorProfile = _doctorProfile.copyWith(
+      _doctorProfile = DoctorPracticeProfile(
         userId: user.id,
         fullName: user.fullName.startsWith('Dr.')
             ? user.fullName
             : 'Dr. ${user.fullName}',
         verificationStatus:
-            user.doctorApprovalStatus?.name ?? _doctorProfile.verificationStatus,
+            user.doctorApprovalStatus?.name ?? 'pending',
       );
+    } else if (user == null && !_isTestEnv) {
+      _appointments.clear();
+      _prescriptions.clear();
     }
     if (!_isTestEnv) {
       unawaited(loadFromDatabase());
@@ -250,42 +258,51 @@ class AppointmentsStateController extends ChangeNotifier {
 
     try {
       final userId = _activeUserId;
+      final currentUser = AuthController.instance.currentUser;
 
-      // 1. Load Appointments from public.appointments
+      // 1. Load Appointments from public.appointments (no dummy fallbacks)
       final aptRows = await client
           .from('appointments')
           .select()
           .order('appointment_date', ascending: false);
 
-      if (aptRows.isNotEmpty) {
-        final dbApts = aptRows.map(AppointmentModel.fromMap).toList();
-        final existingSampleIds = dbApts.map((a) => a.id).toSet();
-        final sampleFallbacks = _appointments
-            .where((a) => !existingSampleIds.contains(a.id))
-            .toList();
-        _appointments
-          ..clear()
-          ..addAll(dbApts)
-          ..addAll(sampleFallbacks);
-      }
+      final dbApts = aptRows.map(AppointmentModel.fromMap).where((apt) {
+        if (userId == 'default_user' || currentUser == null) return true;
+        if (currentUser.isDoctor) {
+          final docName = currentUser.fullName.startsWith('Dr.')
+              ? currentUser.fullName.toLowerCase()
+              : 'dr. ${currentUser.fullName}'.toLowerCase();
+          return apt.doctorUserId == userId ||
+              apt.doctorName.toLowerCase() == docName;
+        }
+        return apt.patientUserId == userId ||
+            apt.patientName.toLowerCase() ==
+                currentUser.fullName.trim().toLowerCase();
+      }).toList();
 
-      // 2. Load Prescriptions from public.prescriptions
+      _appointments
+        ..clear()
+        ..addAll(dbApts);
+
+      // 2. Load Prescriptions from public.prescriptions (no dummy fallbacks)
       final rxRows = await client
           .from('prescriptions')
           .select()
           .order('prescription_date', ascending: false);
 
-      if (rxRows.isNotEmpty) {
-        final dbRxs = rxRows.map(PrescriptionModel.fromMap).toList();
-        final existingRxIds = dbRxs.map((r) => r.id).toSet();
-        final sampleRxFallbacks = _prescriptions
-            .where((r) => !existingRxIds.contains(r.id))
-            .toList();
-        _prescriptions
-          ..clear()
-          ..addAll(dbRxs)
-          ..addAll(sampleRxFallbacks);
-      }
+      final dbRxs = rxRows.map(PrescriptionModel.fromMap).where((rx) {
+        if (userId == 'default_user' || currentUser == null) return true;
+        if (currentUser.isDoctor) {
+          return rx.doctorUserId == userId;
+        }
+        return rx.patientUserId == userId ||
+            rx.patientName.toLowerCase() ==
+                currentUser.fullName.trim().toLowerCase();
+      }).toList();
+
+      _prescriptions
+        ..clear()
+        ..addAll(dbRxs);
 
       // 3. Load all Admin-Verified Doctors for DoctorListingScreen
       final verifiedDocRows = await client
@@ -299,7 +316,6 @@ class AppointmentsStateController extends ChangeNotifier {
         ..addAll(verifiedDocRows.map(DoctorPracticeProfile.fromMap));
 
       // 4. Load or Auto-Register Current Doctor Profile if authenticated
-      final currentUser = AuthController.instance.currentUser;
       if (userId != 'default_user') {
         final docRow = await client
             .from('doctor_profiles')

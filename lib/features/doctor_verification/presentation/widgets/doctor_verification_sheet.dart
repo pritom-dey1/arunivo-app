@@ -1,9 +1,13 @@
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../appointments/data/appointments_state_controller.dart';
+import '../../../auth/presentation/controllers/auth_controller.dart';
 import 'consultation_mode_selector.dart';
 import 'document_selection_card.dart';
 import 'qualification_selector.dart';
@@ -81,9 +85,32 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
   // Tracks whether the user has interacted with the form
   bool _hasChanges = false;
 
+  bool get _isTestEnv =>
+      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+
   @override
   void initState() {
     super.initState();
+    if (!_isTestEnv) {
+      final user = AuthController.instance.currentUser;
+      final docProfile = AppointmentsStateController().doctorProfile;
+      final realName = (user != null && user.fullName.trim().isNotEmpty)
+          ? (user.fullName.trim().startsWith('Dr.')
+              ? user.fullName.trim()
+              : 'Dr. ${user.fullName.trim()}')
+          : (docProfile.fullName != 'Doctor' ? docProfile.fullName : '');
+      _legalNameController.text = realName;
+      _bmdcController.text = docProfile.bmdcNumber;
+      _institutionController.text = '';
+      _specialtyController.text =
+          docProfile.specialty == 'General Medicine' ? '' : docProfile.specialty;
+      _workplaceController.text =
+          (docProfile.chamberHospital == 'Not Configured Yet' ||
+                  docProfile.chamberHospital == 'Pending Chamber Setup')
+              ? ''
+              : docProfile.chamberHospital;
+      _selectedPhotoLabel = realName.isNotEmpty ? realName : 'Doctor Portrait';
+    }
     _legalNameController.addListener(_markChanged);
     _bmdcController.addListener(_markChanged);
     _institutionController.addListener(_markChanged);

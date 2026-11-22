@@ -133,7 +133,7 @@ class _CreateCommunityPostSheetState extends State<CreateCommunityPostSheet> {
         name: doctorName,
         role: 'Verified Medical Practitioner',
         isDoctor: true,
-        avatarAsset: 'assets/images/doctor_tanvir.jpg',
+        avatarAsset: null,
       ),
       publishedDate: 'Just now',
       readingTimeMinutes: (content.split(' ').length / 100).ceil().clamp(1, 10),
