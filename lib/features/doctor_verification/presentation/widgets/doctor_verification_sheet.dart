@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../appointments/data/appointments_state_controller.dart';
 import 'consultation_mode_selector.dart';
 import 'document_selection_card.dart';
 import 'qualification_selector.dart';
@@ -237,8 +238,21 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
 
     setState(() => _isSubmitting = true);
 
-    // Simulated local demo delay
+    // Simulated local demo delay & persist doctor verification submission to Supabase
     await Future<void>.delayed(const Duration(milliseconds: 650));
+
+    AppointmentsStateController().updateDoctorPracticeSettings(
+      fullName: _legalNameController.text.trim(),
+      bmdcNumber: _bmdcController.text.trim(),
+      specialty: _specialtyController.text.trim().isNotEmpty
+          ? _specialtyController.text.trim()
+          : 'General Medicine',
+      degrees: _selectedQualification ?? 'MBBS',
+      chamberHospital: _workplaceController.text.trim().isNotEmpty
+          ? _workplaceController.text.trim()
+          : 'Labaid Specialized Hospital',
+      verificationStatus: 'pending',
+    );
 
     if (!mounted) return;
 
