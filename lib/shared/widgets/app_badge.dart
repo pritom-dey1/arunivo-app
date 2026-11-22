@@ -4,7 +4,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 
-/// Reusable badge indicating doctor verification and demo status.
+/// Reusable badge indicating doctor verification status.
 class AppVerificationBadge extends StatelessWidget {
   final String label;
   final bool isDemo;
@@ -12,7 +12,7 @@ class AppVerificationBadge extends StatelessWidget {
   const AppVerificationBadge({
     super.key,
     this.label = 'BMDC Verified',
-    this.isDemo = true,
+    this.isDemo = false,
   });
 
   @override

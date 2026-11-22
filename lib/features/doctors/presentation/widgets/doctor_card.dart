@@ -209,7 +209,7 @@ class DoctorCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
 
-                // Next Available Slot Row & BMDC Demo Badge
+                // Next Available Slot Row & BMDC Verification Badge
                 Row(
                   children: [
                     Icon(
@@ -235,7 +235,10 @@ class DoctorCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: AppSpacing.xs),
-                    const AppVerificationBadge(label: 'BMDC', isDemo: true),
+                    const AppVerificationBadge(
+                      label: 'BMDC Verified',
+                      isDemo: false,
+                    ),
                   ],
                 ),
 

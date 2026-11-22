@@ -501,21 +501,9 @@ class DoctorProfileScreen extends StatelessWidget {
                               const SizedBox(height: AppSpacing.sm),
 
                               // Verification Badge
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const AppVerificationBadge(
-                                    label: 'BMDC Verified',
-                                    isDemo: true,
-                                  ),
-                                  const SizedBox(width: AppSpacing.sm),
-                                  Text(
-                                    doctor.bmdcRegNumber,
-                                    style: AppTypography.labelSmall.copyWith(
-                                      color: AppColors.textMuted,
-                                    ),
-                                  ),
-                                ],
+                              const AppVerificationBadge(
+                                label: 'BMDC Verified',
+                                isDemo: false,
                               ),
                             ],
                           ),

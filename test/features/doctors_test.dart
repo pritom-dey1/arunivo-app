@@ -54,6 +54,9 @@ void main() {
       // Verify doctor header details
       expect(find.text(sampleDoctor.name), findsOneWidget);
       expect(find.text(sampleDoctor.specialty), findsOneWidget);
+      expect(find.text('BMDC Verified'), findsOneWidget);
+      expect(find.textContaining('Demo'), findsNothing);
+      expect(find.text(sampleDoctor.bmdcRegNumber), findsNothing);
       expect(find.text('Request Appointment'), findsOneWidget);
 
       // Tap Request Appointment CTA

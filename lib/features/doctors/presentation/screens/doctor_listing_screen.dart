@@ -931,7 +931,7 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
               ),
               const SizedBox(height: 2),
               Text(
-                'Demo data — not real doctor listings.',
+                'BMDC-verified practitioners across Bangladesh.',
                 style: AppTypography.labelSmall.copyWith(
                   color: AppColors.textMuted,
                   fontSize: 10.5,
