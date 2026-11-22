@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -9,6 +11,7 @@ class VerificationReviewSummary extends StatelessWidget {
   final String legalName;
   final String? photoLabel;
   final String? photoPath;
+  final Uint8List? photoBytes;
   final String qualification;
   final String bmdcNumber;
   final String institution;
@@ -28,6 +31,7 @@ class VerificationReviewSummary extends StatelessWidget {
     required this.legalName,
     required this.photoLabel,
     required this.photoPath,
+    this.photoBytes,
     required this.qualification,
     required this.bmdcNumber,
     required this.institution,
@@ -90,7 +94,19 @@ class VerificationReviewSummary extends StatelessWidget {
           children: [
             Row(
               children: [
-                if (photoPath != null) ...[
+                if (photoBytes != null && photoBytes!.isNotEmpty) ...[
+                  CircleAvatar(
+                    radius: 18,
+                    backgroundImage: MemoryImage(photoBytes!),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                ] else if (photoPath != null && photoPath!.startsWith('http')) ...[
+                  CircleAvatar(
+                    radius: 18,
+                    backgroundImage: NetworkImage(photoPath!),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                ] else if (photoPath != null && photoPath!.isNotEmpty) ...[
                   CircleAvatar(
                     radius: 18,
                     backgroundImage: AssetImage(photoPath!),

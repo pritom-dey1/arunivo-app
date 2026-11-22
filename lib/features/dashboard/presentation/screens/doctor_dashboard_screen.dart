@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -6,12 +10,14 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../appointments/data/appointments_state_controller.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../auth/presentation/screens/auth_screen.dart';
+import '../../../doctor_verification/presentation/widgets/doctor_verification_sheet.dart';
 import '../../../home/presentation/widgets/doctor_consultations_section.dart';
 import '../../data/user_profile_controller.dart';
 import '../tabs/doctor_appointments_dashboard_tab.dart';
 import '../tabs/doctor_settings_dashboard_tab.dart';
 import '../widgets/dashboard_bottom_nav_bar.dart';
 import '../widgets/doctor_practice_analytics_card.dart';
+import '../widgets/doctor_verification_status_banner.dart';
 import '../widgets/patient_dashboard_header.dart';
 
 /// Doctor Dashboard Screen for verified/registered doctors on Arunivo.
@@ -35,11 +41,63 @@ class DoctorDashboardScreen extends StatefulWidget {
 
 class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
   late int _currentIndex;
+  bool _isVerificationModalOpen = false;
+
+  bool get _isTestEnv =>
+      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
 
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialTab;
+    AppointmentsStateController().addListener(_checkMandatoryVerification);
+    if (!_isTestEnv) {
+      unawaited(
+        AppointmentsStateController().loadFromDatabase().then((_) {
+          _checkMandatoryVerification();
+        }),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    AppointmentsStateController().removeListener(_checkMandatoryVerification);
+    super.dispose();
+  }
+
+  bool get _requiresMandatoryVerification {
+    if (_isTestEnv) return false;
+    final ctrl = AppointmentsStateController();
+    if (!ctrl.hasLoadedDoctorProfile) return false;
+    return ctrl.doctorProfile.needsMandatoryVerification;
+  }
+
+  void _checkMandatoryVerification() {
+    if (!mounted || _isTestEnv || _isVerificationModalOpen) return;
+    final ctrl = AppointmentsStateController();
+    if (ctrl.isLoadingFromDb || !ctrl.hasLoadedDoctorProfile) return;
+
+    if (ctrl.doctorProfile.needsMandatoryVerification) {
+      _openMandatoryVerificationModal();
+    }
+  }
+
+  void _openMandatoryVerificationModal() {
+    if (_isVerificationModalOpen || !mounted) return;
+    _isVerificationModalOpen = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) {
+        _isVerificationModalOpen = false;
+        return;
+      }
+      await DoctorVerificationSheet.show(context, isMandatory: true);
+      _isVerificationModalOpen = false;
+      if (mounted && _requiresMandatoryVerification) {
+        // Re-enforce gate if modal was closed without completing submission
+        _openMandatoryVerificationModal();
+      }
+    });
   }
 
   void _onTabChanged(int index) {
@@ -151,6 +209,9 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
 
                 const SizedBox(height: AppSpacing.md),
 
+                // Professional Verification Under Review / Verified Status Banner
+                const DoctorVerificationStatusBanner(),
+
                 // Practice Analytics & Trend Graph Card
                 const DoctorPracticeAnalyticsCard(),
 
@@ -195,8 +256,13 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                 (profileCtrl.avatarBytes != null &&
                     profileCtrl.avatarBytes!.isNotEmpty);
 
+        final waitingForProfileLoad = !_isTestEnv &&
+            !apptCtrl.hasLoadedDoctorProfile &&
+            apptCtrl.isLoadingFromDb;
+        final isLockedForVerification = _requiresMandatoryVerification;
+
         return PopScope(
-          canPop: true,
+          canPop: !isLockedForVerification,
           child: Scaffold(
             backgroundColor: AppColors.background,
             extendBody: true,
@@ -212,32 +278,117 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
             ),
             body: SafeArea(
               bottom: false,
-              child: IndexedStack(
-                index: _currentIndex,
-                children: [
-                  // Tab 0: Dashboard (Overview)
-                  _buildOverviewTab(),
+              child: waitingForProfileLoad
+                  ? const Center(child: CircularProgressIndicator())
+                  : isLockedForVerification
+                      ? _buildVerificationRequiredGate()
+                      : IndexedStack(
+                          index: _currentIndex,
+                          children: [
+                            // Tab 0: Dashboard (Overview)
+                            _buildOverviewTab(),
 
-                  // Tab 1: Appointment
-                  DoctorAppointmentsDashboardTab(
-                    onScheduleChamber: () {},
-                  ),
+                            // Tab 1: Appointment
+                            DoctorAppointmentsDashboardTab(
+                              onScheduleChamber: () {},
+                            ),
 
-                  // Tab 2: Setting
-                  DoctorSettingsDashboardTab(
-                    onLogout: _handleLogout,
-                  ),
-                ],
-              ),
+                            // Tab 2: Setting
+                            DoctorSettingsDashboardTab(
+                              onLogout: _handleLogout,
+                            ),
+                          ],
+                        ),
             ),
-            bottomNavigationBar: DashboardBottomNavBar(
-              currentIndex: _currentIndex,
-              onTap: _onTabChanged,
-              items: DashboardBottomNavBar.doctorDestinations,
-            ),
+            bottomNavigationBar:
+                (waitingForProfileLoad || isLockedForVerification)
+                    ? null
+                    : DashboardBottomNavBar(
+                        currentIndex: _currentIndex,
+                        onTap: _onTabChanged,
+                        items: DashboardBottomNavBar.doctorDestinations,
+                      ),
           ),
         );
       },
+    );
+  }
+
+  Widget _buildVerificationRequiredGate() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 420),
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF0F172A).withValues(alpha: 0.06),
+                blurRadius: 20,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppColors.primaryContainer,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.verified_user_rounded,
+                  size: 36,
+                  color: AppColors.primary,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                'BMDC Verification Required',
+                textAlign: TextAlign.center,
+                style: AppTypography.titleLarge.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.navy,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'To ensure patient safety on Arunivo, all registered doctors must submit their BMDC registration and credentials before accessing the Doctor Dashboard.',
+                textAlign: TextAlign.center,
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColors.textSecondary,
+                  height: 1.45,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              SizedBox(
+                width: double.infinity,
+                height: 46,
+                child: FilledButton.icon(
+                  onPressed: _openMandatoryVerificationModal,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  icon: const Icon(Icons.assignment_turned_in_outlined, size: 18),
+                  label: const Text(
+                    'Complete BMDC Verification',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

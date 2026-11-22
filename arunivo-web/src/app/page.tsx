@@ -41,17 +41,22 @@ interface DoctorProfile {
   specialty: string;
   degrees: string;
   designation: string;
+  medical_institution?: string;
+  consultation_mode?: string;
   experience_years: number;
   chamber_hospital: string;
   chamber_area: string;
   chamber_room: string;
-  visiting_days: string[];
+  visiting_days: string[] | string;
   visiting_start_time: string;
   visiting_end_time: string;
   new_patient_fee: number;
   follow_up_fee: number;
   verification_status: "unverified" | "pending" | "verified" | "rejected";
   verification_docs: string[];
+  avatar_url?: string | null;
+  verification_submitted_at?: string | null;
+  rejection_reason?: string | null;
   about_bio: string;
   rating: number;
   reviews_count: number;
@@ -318,12 +323,23 @@ export default function ArunivoAdminDashboard() {
     doc: DoctorProfile,
     newStatus: "verified" | "pending" | "rejected"
   ) => {
+    let rejectionReason: string | null = null;
+    if (newStatus === "rejected") {
+      const entered = window.prompt(
+        "রিজেকশনের কারণ লিখুন (ডাক্তার তাঁর অ্যাপে এই মেসেজ দেখতে পাবেন):",
+        "BMDC registration number or certificate photo is unclear. Please resubmit."
+      );
+      if (entered === null) return; // Admin cancelled
+      rejectionReason = entered.trim() || null;
+    }
+
     setActionBusy(`doc-${doc.user_id}`);
     try {
       const { error } = await supabase
         .from("doctor_profiles")
         .update({
           verification_status: newStatus,
+          rejection_reason: newStatus === "rejected" ? rejectionReason : null,
           updated_at: new Date().toISOString(),
         })
         .eq("user_id", doc.user_id);
@@ -344,7 +360,9 @@ export default function ArunivoAdminDashboard() {
               doc.bmdc_number || "Reg"
             }) প্রোফাইল ভেরিফাই করেছেন। এখন থেকে অ্যাপের Doctor List-এ রোগীরা আপনাকে দেখতে ও অ্যাপয়েন্টমেন্ট বুক করতে পারবেন।`
           : newStatus === "rejected"
-          ? `আপনার BMDC ভেরিফিকেশন আবেদনটি রিজেক্ট করা হয়েছে। অনুগ্রহ করে সঠিক BMDC রেজিস্ট্রেশন নম্বর দিয়ে পুনরায় সাবমিট করুন।`
+          ? `আপনার BMDC ভেরিফিকেশন আবেদনটি রিজেক্ট করা হয়েছে। কারণ: ${
+              rejectionReason || "সঠিক BMDC নম্বর ও সার্টিফিকেট দিয়ে পুনরায় সাবমিট করুন।"
+            }`
           : `আপনার প্রোফাইলটি বর্তমানে পেন্ডিং রিভিউতে রাখা হয়েছে এবং অ্যাপের পাবলিক ডাক্তার লিস্ট থেকে সাময়িকভাবে লুকানো হয়েছে।`;
 
       await supabase.from("user_notifications").insert({
@@ -359,7 +377,12 @@ export default function ArunivoAdminDashboard() {
       setDoctors((prev) =>
         prev.map((d) =>
           d.user_id === doc.user_id
-            ? { ...d, verification_status: newStatus }
+            ? {
+                ...d,
+                verification_status: newStatus,
+                rejection_reason:
+                  newStatus === "rejected" ? rejectionReason : null,
+              }
             : d
         )
       );
@@ -1052,19 +1075,41 @@ export default function ArunivoAdminDashboard() {
                       <div className="space-y-3">
                         {/* Header Row */}
                         <div className="flex items-start justify-between gap-3">
-                          <div>
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <h3 className="text-base font-bold text-slate-900">
-                                {doc.full_name}
-                              </h3>
-                              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200">
-                                {doc.specialty || "General Medicine"}
-                              </span>
+                          <div className="flex items-center gap-3">
+                            {doc.avatar_url &&
+                            doc.avatar_url.startsWith("http") ? (
+                              <img
+                                src={doc.avatar_url}
+                                alt={doc.full_name}
+                                className="w-12 h-12 rounded-full object-cover border-2 border-sky-200 shrink-0"
+                              />
+                            ) : (
+                              <div className="w-12 h-12 rounded-full bg-sky-100 text-sky-700 font-bold text-sm flex items-center justify-center border border-sky-200 shrink-0">
+                                {doc.full_name
+                                  .replace(/^Dr\.\s*/i, "")
+                                  .split(" ")
+                                  .map((p) => p[0] || "")
+                                  .slice(0, 2)
+                                  .join("")
+                                  .toUpperCase() || "DR"}
+                              </div>
+                            )}
+                            <div>
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <h3 className="text-base font-bold text-slate-900">
+                                  {doc.full_name}
+                                </h3>
+                                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200">
+                                  {doc.specialty || "General Medicine"}
+                                </span>
+                              </div>
+                              <p className="text-xs text-slate-600 mt-0.5 font-medium">
+                                {doc.degrees || "MBBS"}
+                                {doc.medical_institution
+                                  ? ` • ${doc.medical_institution}`
+                                  : ` • ${doc.designation || "Consultant"}`}
+                              </p>
                             </div>
-                            <p className="text-xs text-slate-600 mt-0.5 font-medium">
-                              {doc.degrees || "MBBS"} •{" "}
-                              {doc.designation || "Consultant"}
-                            </p>
                           </div>
 
                           {/* Status Badge */}
@@ -1148,16 +1193,33 @@ export default function ArunivoAdminDashboard() {
                           doc.verification_docs.length > 0 && (
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <span className="text-[11px] text-slate-500 font-medium">
-                                Docs:
+                                Submitted Docs:
                               </span>
-                              {doc.verification_docs.map((dName, idx) => (
-                                <span
-                                  key={idx}
-                                  className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-medium border border-slate-200"
-                                >
-                                  📄 {dName}
-                                </span>
-                              ))}
+                              {doc.verification_docs.map((entry, idx) => {
+                                const parts = entry.split("|");
+                                const hasUrl =
+                                  parts.length === 2 &&
+                                  parts[1].startsWith("http");
+                                return hasUrl ? (
+                                  <a
+                                    key={idx}
+                                    href={parts[1]}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-sky-50 hover:bg-sky-100 text-sky-800 text-[11px] font-semibold border border-sky-200 transition"
+                                  >
+                                    <Eye className="w-3 h-3" />
+                                    <span>{parts[0]}</span>
+                                  </a>
+                                ) : (
+                                  <span
+                                    key={idx}
+                                    className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-medium border border-slate-200"
+                                  >
+                                    📄 {entry}
+                                  </span>
+                                );
+                              })}
                             </div>
                           )}
                       </div>

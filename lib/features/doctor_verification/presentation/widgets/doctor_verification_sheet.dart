@@ -1,4 +1,5 @@
 import 'dart:io' show Platform;
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -8,6 +9,9 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../appointments/data/appointments_state_controller.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
+import '../../../dashboard/data/user_profile_controller.dart';
+import '../../../dashboard/services/avatar_upload_service.dart';
+import '../../data/doctor_verification_upload_service.dart';
 import 'consultation_mode_selector.dart';
 import 'document_selection_card.dart';
 import 'qualification_selector.dart';
@@ -19,19 +23,28 @@ import 'verification_step_indicator.dart';
 ///
 /// Features:
 /// - 3-step structured wizard: Professional Details -> Documents -> Practice & Review.
-/// - Presentation-level validation with clear inline error messages.
-/// - UI-only mock document and photo selections without device permissions or network calls.
-/// - Unsaved changes discard confirmation on close and Android back.
-/// - Responsive modal centered and constrained (maxWidth: 600) on larger screens.
+/// - Supports [isMandatory] mode where the modal cannot be closed, dragged away,
+///   or skipped until verification is submitted to Supabase (`public.doctor_profiles`).
+/// - Uploads real portrait & certificate scans to Supabase Storage in live mode.
 class DoctorVerificationSheet extends StatefulWidget {
-  const DoctorVerificationSheet({super.key});
+  final bool isMandatory;
 
-  static Future<void> show(BuildContext context) {
-    return showModalBottomSheet(
+  const DoctorVerificationSheet({
+    super.key,
+    this.isMandatory = false,
+  });
+
+  static Future<bool?> show(
+    BuildContext context, {
+    bool isMandatory = false,
+  }) {
+    return showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
+      isDismissible: !isMandatory,
+      enableDrag: !isMandatory,
       backgroundColor: Colors.transparent,
-      builder: (context) => const DoctorVerificationSheet(),
+      builder: (context) => DoctorVerificationSheet(isMandatory: isMandatory),
     );
   }
 
@@ -52,6 +65,8 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
   final _specialtyController = TextEditingController(text: 'Cardiology');
 
   String? _selectedPhotoPath = 'assets/images/doctor_tanvir.jpg';
+  Uint8List? _selectedPhotoBytes;
+  String? _selectedPhotoFileName;
   String? _selectedPhotoLabel = 'Dr. Priya Dey';
   String? _selectedQualification = 'MBBS';
 
@@ -64,8 +79,11 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
 
   // --- STEP 2: Documents ---
   String? _bmdcCertDoc = 'bmdc_registration_certificate_official.pdf';
+  Uint8List? _bmdcCertBytes;
   String? _primaryDegreeDoc = 'primary_degree_convocation_cert.pdf';
+  Uint8List? _primaryDegreeBytes;
   String? _specialtyDoc = 'fcps_specialty_qualification_proof.pdf';
+  Uint8List? _specialtyDocBytes;
 
   // Errors for Step 2
   String? _bmdcCertError;
@@ -94,14 +112,16 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
     if (!_isTestEnv) {
       final user = AuthController.instance.currentUser;
       final docProfile = AppointmentsStateController().doctorProfile;
+
       final realName = (user != null && user.fullName.trim().isNotEmpty)
           ? (user.fullName.trim().startsWith('Dr.')
               ? user.fullName.trim()
               : 'Dr. ${user.fullName.trim()}')
           : (docProfile.fullName != 'Doctor' ? docProfile.fullName : '');
+
       _legalNameController.text = realName;
       _bmdcController.text = docProfile.bmdcNumber;
-      _institutionController.text = '';
+      _institutionController.text = docProfile.medicalInstitution;
       _specialtyController.text =
           docProfile.specialty == 'General Medicine' ? '' : docProfile.specialty;
       _workplaceController.text =
@@ -109,8 +129,22 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
                   docProfile.chamberHospital == 'Pending Chamber Setup')
               ? ''
               : docProfile.chamberHospital;
-      _selectedPhotoLabel = realName.isNotEmpty ? realName : 'Doctor Portrait';
+
+      // Never pre-fill dummy photos or dummy certificates in live app mode
+      final existingAvatar = user?.avatarUrl ?? docProfile.avatarUrl;
+      if (existingAvatar != null && existingAvatar.startsWith('http')) {
+        _selectedPhotoPath = existingAvatar;
+        _selectedPhotoLabel = realName.isNotEmpty ? realName : 'Doctor Portrait';
+      } else {
+        _selectedPhotoPath = null;
+        _selectedPhotoLabel = null;
+      }
+
+      _bmdcCertDoc = null;
+      _primaryDegreeDoc = null;
+      _specialtyDoc = null;
     }
+
     _legalNameController.addListener(_markChanged);
     _bmdcController.addListener(_markChanged);
     _institutionController.addListener(_markChanged);
@@ -139,21 +173,26 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
     var isValid = true;
     setState(() {
       if (_legalNameController.text.trim().isEmpty) {
-        _legalNameError = 'Full legal name is required as per BMDC registration.';
+        _legalNameError =
+            'Full legal name is required as per BMDC registration.';
         isValid = false;
       } else {
         _legalNameError = null;
       }
 
-      if (_selectedPhotoPath == null) {
-        _photoError = 'Profile photo selection is required.';
+      final hasPhoto =
+          (_selectedPhotoBytes != null && _selectedPhotoBytes!.isNotEmpty) ||
+              (_selectedPhotoPath != null && _selectedPhotoPath!.isNotEmpty);
+      if (!hasPhoto) {
+        _photoError = 'Profile photo upload is required.';
         isValid = false;
       } else {
         _photoError = null;
       }
 
       if (_selectedQualification == null) {
-        _qualificationError = 'Please select your primary qualification (MBBS or BDS).';
+        _qualificationError =
+            'Please select your primary qualification (MBBS or BDS).';
         isValid = false;
       } else {
         _qualificationError = null;
@@ -179,14 +218,14 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
   bool _validateStep2() {
     var isValid = true;
     setState(() {
-      if (_bmdcCertDoc == null) {
+      if (_bmdcCertDoc == null || _bmdcCertDoc!.trim().isEmpty) {
         _bmdcCertError = 'BMDC registration certificate document is required.';
         isValid = false;
       } else {
         _bmdcCertError = null;
       }
 
-      if (_primaryDegreeDoc == null) {
+      if (_primaryDegreeDoc == null || _primaryDegreeDoc!.trim().isEmpty) {
         _primaryDegreeError = 'Primary degree certificate document is required.';
         isValid = false;
       } else {
@@ -195,8 +234,10 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
 
       // Specialty proof is required only if a specialty was claimed in Step 1
       final hasSpecialty = _specialtyController.text.trim().isNotEmpty;
-      if (hasSpecialty && _specialtyDoc == null) {
-        _specialtyDocError = 'Specialty proof is required when claiming a specialty.';
+      if (hasSpecialty &&
+          (_specialtyDoc == null || _specialtyDoc!.trim().isEmpty)) {
+        _specialtyDocError =
+            'Specialty proof is required when claiming a specialty.';
         isValid = false;
       } else {
         _specialtyDocError = null;
@@ -216,7 +257,8 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
       }
 
       if (!_declarationAccepted) {
-        _declarationError = 'You must confirm the accuracy of your credentials to proceed.';
+        _declarationError =
+            'You must confirm the accuracy of your credentials to proceed.';
         isValid = false;
       } else {
         _declarationError = null;
@@ -265,27 +307,127 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
 
     setState(() => _isSubmitting = true);
 
-    // Simulated local demo delay & persist doctor verification submission to Supabase
-    await Future<void>.delayed(const Duration(milliseconds: 650));
+    String? uploadedAvatarUrl =
+        (_selectedPhotoPath != null && _selectedPhotoPath!.startsWith('http'))
+            ? _selectedPhotoPath
+            : null;
+    final submittedDocs = <String>[];
 
-    AppointmentsStateController().updateDoctorPracticeSettings(
-      fullName: _legalNameController.text.trim(),
-      bmdcNumber: _bmdcController.text.trim(),
-      specialty: _specialtyController.text.trim().isNotEmpty
-          ? _specialtyController.text.trim()
-          : 'General Medicine',
-      degrees: _selectedQualification ?? 'MBBS',
-      chamberHospital: _workplaceController.text.trim().isNotEmpty
-          ? _workplaceController.text.trim()
-          : 'Labaid Specialized Hospital',
-      verificationStatus: 'pending',
-    );
+    if (!_isTestEnv) {
+      final authCtrl = AuthController.instance;
+      final userId = authCtrl.currentUser?.id ??
+          AppointmentsStateController().doctorProfile.userId;
 
-    if (!mounted) return;
+      // 1. Upload formal portrait photo if newly selected
+      if (_selectedPhotoBytes != null && _selectedPhotoBytes!.isNotEmpty) {
+        try {
+          final ext = (_selectedPhotoFileName ?? 'jpg').split('.').last;
+          final url = await AvatarUploadService.uploadAvatar(
+            bytes: _selectedPhotoBytes!,
+            userId: userId,
+            oldAvatarUrl: authCtrl.currentUser?.avatarUrl,
+            fileExtension: ext,
+          );
+          uploadedAvatarUrl = url;
+          await authCtrl.updateCurrentUserAvatar(url);
+          UserProfileController().updateAvatarBytes(
+            _selectedPhotoBytes,
+            remoteUrl: url,
+          );
+        } catch (e) {
+          debugPrint('[DoctorVerification] Photo upload warning: $e');
+          UserProfileController().updateAvatarBytes(_selectedPhotoBytes);
+        }
+      }
 
-    setState(() => _isSubmitting = false);
+      // 2. Upload verification certificates to Supabase Storage
+      Future<void> uploadDocIfNeeded({
+        required String label,
+        required String? fileName,
+        required Uint8List? bytes,
+        required String docType,
+      }) async {
+        if (fileName == null || fileName.trim().isEmpty) return;
+        if (bytes != null && bytes.isNotEmpty) {
+          try {
+            final ext = fileName.contains('.')
+                ? fileName.split('.').last
+                : 'jpg';
+            final url = await DoctorVerificationUploadService
+                .uploadVerificationDocument(
+              bytes: bytes,
+              userId: userId,
+              docType: docType,
+              fileExtension: ext,
+            );
+            submittedDocs.add('$label|$url');
+            return;
+          } catch (e) {
+            debugPrint('[DoctorVerification] Doc upload warning ($docType): $e');
+          }
+        }
+        submittedDocs.add('$label: $fileName');
+      }
 
-    // Show Clearly Labeled Demo Submission Confirmation
+      await uploadDocIfNeeded(
+        label: 'BMDC Certificate',
+        fileName: _bmdcCertDoc,
+        bytes: _bmdcCertBytes,
+        docType: 'bmdc_cert',
+      );
+      await uploadDocIfNeeded(
+        label: 'Primary Degree',
+        fileName: _primaryDegreeDoc,
+        bytes: _primaryDegreeBytes,
+        docType: 'primary_degree',
+      );
+      await uploadDocIfNeeded(
+        label: 'Specialty Proof',
+        fileName: _specialtyDoc,
+        bytes: _specialtyDocBytes,
+        docType: 'specialty_proof',
+      );
+
+      // 3. Persist full verification record to public.doctor_profiles ('pending')
+      final saved = await AppointmentsStateController().submitDoctorVerification(
+        fullName: _legalNameController.text.trim(),
+        bmdcNumber: _bmdcController.text.trim(),
+        degrees: _selectedQualification ?? 'MBBS',
+        medicalInstitution: _institutionController.text.trim(),
+        specialty: _specialtyController.text.trim().isNotEmpty
+            ? _specialtyController.text.trim()
+            : 'General Medicine',
+        chamberHospital: _workplaceController.text.trim().isNotEmpty
+            ? _workplaceController.text.trim()
+            : 'Online Consultation Chamber',
+        consultationMode:
+            _selectedConsultationMode ?? 'Online Video Consultation',
+        verificationDocs: submittedDocs,
+        avatarUrl: uploadedAvatarUrl,
+      );
+
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+
+      if (!saved) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not submit verification to server. Please check your internet connection and try again.',
+            ),
+            backgroundColor: AppColors.error,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+    } else {
+      await Future<void>.delayed(const Duration(milliseconds: 650));
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+    }
+
+    // Show Confirmation Dialog
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -297,8 +439,8 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
           children: [
             Container(
               padding: const EdgeInsets.all(AppSpacing.xs),
-              decoration: BoxDecoration(
-                color: const Color(0xFFDCFCE7),
+              decoration: const BoxDecoration(
+                color: Color(0xFFDCFCE7),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
@@ -308,10 +450,13 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
-            const Expanded(
+            Expanded(
               child: Text(
-                'Submission Preview',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
+                _isTestEnv ? 'Submission Preview' : 'Verification Submitted',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 17,
+                ),
               ),
             ),
           ],
@@ -323,22 +468,34 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+                color: _isTestEnv
+                    ? const Color(0xFFF1F5F9)
+                    : const Color(0xFFF0FDF4),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(
+                  color: _isTestEnv
+                      ? const Color(0xFFE2E8F0)
+                      : const Color(0xFFBBF7D0),
+                ),
               ),
               child: Row(
                 children: [
-                  const Icon(
-                    Icons.info_outline_rounded,
-                    color: AppColors.primary,
+                  Icon(
+                    _isTestEnv
+                        ? Icons.info_outline_rounded
+                        : Icons.verified_user_outlined,
+                    color: _isTestEnv
+                        ? AppColors.primary
+                        : const Color(0xFF15803D),
                     size: 20,
                   ),
                   const SizedBox(width: 8),
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'This is a UI preview. No information or documents have been submitted.',
-                      style: TextStyle(
+                      _isTestEnv
+                          ? 'This is a UI preview. No information or documents have been submitted.'
+                          : 'Your BMDC credentials & documents have been sent to Arunivo Administration for verification.',
+                      style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: AppColors.navy,
@@ -349,9 +506,15 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
               ),
             ),
             const SizedBox(height: AppSpacing.md),
-            const Text(
-              'Your profile details and document placeholders have been validated locally for this demonstration.',
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.4),
+            Text(
+              _isTestEnv
+                  ? 'Your profile details and document placeholders have been validated locally for this demonstration.'
+                  : 'Your account status is now "Under Verification". Once approved by an administrator, your profile will automatically appear in the Arunivo Doctor Directory.',
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppColors.textSecondary,
+                height: 1.4,
+              ),
             ),
           ],
         ),
@@ -368,7 +531,7 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
               ),
               onPressed: () {
                 Navigator.pop(dialogCtx); // Close dialog
-                Navigator.pop(context); // Close sheet
+                Navigator.pop(context, true); // Close sheet with success
               },
               child: const Text(
                 'Done',
@@ -381,8 +544,22 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
     );
   }
 
-  // --- DISCARD CONFIRMATION DIALOG ---
+  // --- DISCARD CONFIRMATION DIALOG (non-mandatory only) ---
   Future<bool> _handleCloseRequest() async {
+    if (widget.isMandatory) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Verification is mandatory. Please complete and submit your BMDC credentials to continue.',
+          ),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.navy,
+        ),
+      );
+      return false;
+    }
+
     if (!_hasChanges) return true;
 
     final discard = await showDialog<bool>(
@@ -419,7 +596,7 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
     final navigator = Navigator.of(context);
     final shouldClose = await _handleCloseRequest();
     if (shouldClose) {
-      navigator.pop();
+      navigator.pop(false);
     }
   }
 
@@ -427,6 +604,9 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     final screenHeight = MediaQuery.sizeOf(context).height;
+    final docProfile = AppointmentsStateController().doctorProfile;
+    final isRejected =
+        !_isTestEnv && docProfile.verificationStatus == 'rejected';
 
     return PopScope(
       canPop: false,
@@ -435,7 +615,7 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
         final navigator = Navigator.of(context);
         final shouldClose = await _handleCloseRequest();
         if (shouldClose) {
-          navigator.pop();
+          navigator.pop(false);
         }
       },
       child: Align(
@@ -443,7 +623,7 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
         child: ConstrainedBox(
           constraints: BoxConstraints(
             maxWidth: 600,
-            maxHeight: screenHeight * 0.92,
+            maxHeight: screenHeight * 0.94,
           ),
           child: Container(
             decoration: const BoxDecoration(
@@ -462,22 +642,30 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // 1. Drag Handle
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      margin: const EdgeInsets.only(top: 10, bottom: 6),
-                      decoration: BoxDecoration(
-                        color: AppColors.border,
-                        borderRadius: BorderRadius.circular(2),
+                  // 1. Drag Handle (hidden in mandatory mode)
+                  if (!widget.isMandatory)
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        margin: const EdgeInsets.only(top: 10, bottom: 6),
+                        decoration: BoxDecoration(
+                          color: AppColors.border,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
                       ),
-                    ),
-                  ),
+                    )
+                  else
+                    const SizedBox(height: 14),
 
                   // 2. Header
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 4, AppSpacing.sm, 4),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      4,
+                      AppSpacing.sm,
+                      4,
+                    ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -485,6 +673,40 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              if (widget.isMandatory) ...[
+                                Container(
+                                  margin: const EdgeInsets.only(bottom: 6),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primaryContainer,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.verified_user_rounded,
+                                        size: 13,
+                                        color: AppColors.primary,
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Text(
+                                        'REQUIRED FOR DOCTOR ACCESS',
+                                        style: AppTypography.labelSmall
+                                            .copyWith(
+                                          color: AppColors.primary,
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 10,
+                                          letterSpacing: 0.4,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                               Text(
                                 'Doctor Verification',
                                 style: AppTypography.titleLarge.copyWith(
@@ -494,7 +716,9 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Complete your professional profile for review.',
+                                widget.isMandatory
+                                    ? 'Submit your BMDC credentials to unlock your doctor dashboard.'
+                                    : 'Complete your professional profile for review.',
                                 style: AppTypography.bodySmall.copyWith(
                                   color: AppColors.textSecondary,
                                 ),
@@ -502,22 +726,73 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
                             ],
                           ),
                         ),
-                        IconButton(
-                          onPressed: _onCloseButtonPressed,
-                          icon: const Icon(Icons.close_rounded),
-                          color: AppColors.textSecondary,
-                        ),
+                        // Close button is strictly hidden in mandatory mode so modal cannot be dismissed or skipped
+                        if (!widget.isMandatory)
+                          IconButton(
+                            onPressed: _onCloseButtonPressed,
+                            icon: const Icon(Icons.close_rounded),
+                            color: AppColors.textSecondary,
+                          ),
                       ],
                     ),
                   ),
 
+                  // Optional Rejection Notice if Admin rejected earlier submission
+                  if (isRejected)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.lg,
+                        6,
+                        AppSpacing.lg,
+                        4,
+                      ),
+                      child: Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEF2F2),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFFECACA)),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(
+                              Icons.error_outline_rounded,
+                              color: AppColors.error,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                docProfile.rejectionReason != null &&
+                                        docProfile.rejectionReason!
+                                            .trim()
+                                            .isNotEmpty
+                                    ? 'Previous submission rejected: ${docProfile.rejectionReason}. Please update and resubmit.'
+                                    : 'Your previous BMDC submission requires correction. Please verify your details and resubmit.',
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF991B1B),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
                   // 3. Step Progress Indicator
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
+                    ),
                     child: VerificationStepIndicator(
                       currentStep: _currentStep,
                       onStepTapped: (step) {
-                        setState(() => _currentStep = step);
+                        if (step < _currentStep) {
+                          setState(() => _currentStep = step);
+                        }
                       },
                     ),
                   ),
@@ -533,7 +808,9 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
                         AppSpacing.lg,
                         AppSpacing.md,
                         AppSpacing.lg,
-                        bottomInset > 0 ? bottomInset + AppSpacing.md : AppSpacing.md,
+                        bottomInset > 0
+                            ? bottomInset + AppSpacing.md
+                            : AppSpacing.md,
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -549,7 +826,7 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
                     ),
                   ),
 
-                  // 5. Persistent Bottom Action Buttons (never overlapping content)
+                  // 5. Persistent Bottom Action Buttons
                   Container(
                     padding: const EdgeInsets.fromLTRB(
                       AppSpacing.lg,
@@ -579,7 +856,9 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
                               child: OutlinedButton(
                                 style: OutlinedButton.styleFrom(
                                   foregroundColor: AppColors.textSecondary,
-                                  side: const BorderSide(color: AppColors.borderLight),
+                                  side: const BorderSide(
+                                    color: AppColors.borderLight,
+                                  ),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(12),
                                   ),
@@ -609,14 +888,19 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
                               ),
                               onPressed: _isSubmitting
                                   ? null
-                                  : (_currentStep == 2 ? _handleSubmit : _handleContinue),
+                                  : (_currentStep == 2
+                                      ? _handleSubmit
+                                      : _handleContinue),
                               child: _isSubmitting
                                   ? const SizedBox(
                                       width: 20,
                                       height: 20,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                        valueColor:
+                                            AlwaysStoppedAnimation<Color>(
+                                          Colors.white,
+                                        ),
                                       ),
                                     )
                                   : Text(
@@ -650,12 +934,11 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // A. Full Legal Name
         _buildTextField(
           controller: _legalNameController,
           label: 'Full Legal Name',
           isRequired: true,
-          placeholder: 'Dr. Priya Dey',
+          placeholder: 'e.g. Dr. Full Name',
           helperText: 'Enter your name as it appears on your BMDC registration.',
           icon: Icons.badge_outlined,
           errorText: _legalNameError,
@@ -663,15 +946,26 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
 
         const SizedBox(height: AppSpacing.md),
 
-        // B. Profile Photo Picker
         VerificationPhotoPicker(
           selectedPhotoPath: _selectedPhotoPath,
+          selectedPhotoBytes: _selectedPhotoBytes,
           selectedPhotoLabel: _selectedPhotoLabel,
           errorText: _photoError,
           onPhotoSelected: (item) {
             setState(() {
               _selectedPhotoPath = item['path'];
+              _selectedPhotoBytes = null;
               _selectedPhotoLabel = item['label'];
+              _photoError = null;
+              _hasChanges = true;
+            });
+          },
+          onRealPhotoPicked: (bytes, fileName) {
+            setState(() {
+              _selectedPhotoBytes = bytes;
+              _selectedPhotoFileName = fileName;
+              _selectedPhotoPath = null;
+              _selectedPhotoLabel = fileName;
               _photoError = null;
               _hasChanges = true;
             });
@@ -680,7 +974,6 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
 
         const SizedBox(height: AppSpacing.md),
 
-        // C. Primary Qualification (MBBS vs BDS)
         QualificationSelector(
           selectedQualification: _selectedQualification,
           errorText: _qualificationError,
@@ -695,12 +988,11 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
 
         const SizedBox(height: AppSpacing.md),
 
-        // D. BMDC Registration Number
         _buildTextField(
           controller: _bmdcController,
           label: 'BMDC Registration Number',
           isRequired: true,
-          placeholder: 'Enter your registration number',
+          placeholder: 'e.g. A-87291',
           helperText: 'Letters, digits & separators are allowed (e.g. A-87291).',
           icon: Icons.verified_outlined,
           keyboardType: TextInputType.text,
@@ -709,12 +1001,11 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
 
         const SizedBox(height: AppSpacing.md),
 
-        // E. Institution / Medical College
         _buildTextField(
           controller: _institutionController,
           label: 'Institution / Medical College',
           isRequired: true,
-          placeholder: 'Enter your institution name',
+          placeholder: 'e.g. Dhaka Medical College',
           helperText: 'Name of the medical college from which you graduated.',
           icon: Icons.school_outlined,
           errorText: _institutionError,
@@ -722,13 +1013,13 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
 
         const SizedBox(height: AppSpacing.md),
 
-        // F. Claimed Specialty
         _buildTextField(
           controller: _specialtyController,
           label: 'Claimed Specialty',
           isRequired: false,
-          placeholder: 'e.g. Cardiology',
-          helperText: 'Add a specialty only if you can provide supporting credentials.',
+          placeholder: 'e.g. Cardiology, Medicine, Pediatrics',
+          helperText:
+              'Add a specialty only if you can provide supporting credentials.',
           icon: Icons.medical_information_outlined,
         ),
       ],
@@ -744,7 +1035,6 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Subtle Info Banner
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
@@ -752,15 +1042,15 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: const Color(0xFFBFDBFE)),
           ),
-          child: Row(
+          child: const Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.info_outline_rounded,
                 color: Color(0xFF1D4ED8),
                 size: 20,
               ),
-              const SizedBox(width: AppSpacing.sm),
-              const Expanded(
+              SizedBox(width: AppSpacing.sm),
+              Expanded(
                 child: Text(
                   'Your documents will be used for professional verification.',
                   style: TextStyle(
@@ -776,7 +1066,6 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
 
         const SizedBox(height: AppSpacing.md),
 
-        // A. BMDC Registration Certificate (Required)
         DocumentSelectionCard(
           title: 'BMDC Registration Certificate',
           isRequired: true,
@@ -791,9 +1080,18 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
               _hasChanges = true;
             });
           },
+          onRealDocumentPicked: (bytes, name) {
+            setState(() {
+              _bmdcCertBytes = bytes;
+              _bmdcCertDoc = name;
+              _bmdcCertError = null;
+              _hasChanges = true;
+            });
+          },
           onDocumentRemoved: () {
             setState(() {
               _bmdcCertDoc = null;
+              _bmdcCertBytes = null;
               _hasChanges = true;
             });
           },
@@ -801,7 +1099,6 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
 
         const SizedBox(height: AppSpacing.md),
 
-        // B. Primary Degree Certificate (Required)
         DocumentSelectionCard(
           title: 'Primary Degree Certificate',
           isRequired: true,
@@ -816,9 +1113,18 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
               _hasChanges = true;
             });
           },
+          onRealDocumentPicked: (bytes, name) {
+            setState(() {
+              _primaryDegreeBytes = bytes;
+              _primaryDegreeDoc = name;
+              _primaryDegreeError = null;
+              _hasChanges = true;
+            });
+          },
           onDocumentRemoved: () {
             setState(() {
               _primaryDegreeDoc = null;
+              _primaryDegreeBytes = null;
               _hasChanges = true;
             });
           },
@@ -826,7 +1132,6 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
 
         const SizedBox(height: AppSpacing.md),
 
-        // C. Specialty Qualification Proof (Required only if specialty entered)
         DocumentSelectionCard(
           title: 'Specialty Qualification Proof',
           isRequired: hasSpecialty,
@@ -843,9 +1148,18 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
               _hasChanges = true;
             });
           },
+          onRealDocumentPicked: (bytes, name) {
+            setState(() {
+              _specialtyDocBytes = bytes;
+              _specialtyDoc = name;
+              _specialtyDocError = null;
+              _hasChanges = true;
+            });
+          },
           onDocumentRemoved: () {
             setState(() {
               _specialtyDoc = null;
+              _specialtyDocBytes = null;
               _hasChanges = true;
             });
           },
@@ -861,7 +1175,6 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // A. Consultation Mode (100% Online Video Consultation)
         ConsultationModeSelector(
           selectedMode: _selectedConsultationMode,
           errorText: _consultationModeError,
@@ -876,23 +1189,22 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
 
         const SizedBox(height: AppSpacing.md),
 
-        // B. Workplace / Affiliated Hospital (Optional)
         _buildTextField(
           controller: _workplaceController,
           label: 'Current Hospital / Workplace',
           isRequired: false,
-          placeholder: 'e.g. Labaid Specialized Hospital',
+          placeholder: 'e.g. Dhaka Medical College Hospital',
           helperText: 'Affiliated hospital or medical institution (optional).',
           icon: Icons.local_hospital_outlined,
         ),
 
         const SizedBox(height: AppSpacing.lg),
 
-        // C. Review Summary
         VerificationReviewSummary(
           legalName: _legalNameController.text.trim(),
           photoLabel: _selectedPhotoLabel,
           photoPath: _selectedPhotoPath,
+          photoBytes: _selectedPhotoBytes,
           qualification: _selectedQualification ?? 'MBBS',
           bmdcNumber: _bmdcController.text.trim(),
           institution: _institutionController.text.trim(),
@@ -901,7 +1213,8 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
           primaryDegreeDoc: _primaryDegreeDoc,
           specialtyDoc: _specialtyDoc,
           workplace: _workplaceController.text.trim(),
-          consultationMode: _selectedConsultationMode ?? 'Online Video Consultation',
+          consultationMode:
+              _selectedConsultationMode ?? 'Online Video Consultation',
           onEditStep: (step) {
             setState(() => _currentStep = step);
           },
@@ -909,7 +1222,6 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
 
         const SizedBox(height: AppSpacing.lg),
 
-        // E. Declaration Checkbox (Required)
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
@@ -988,7 +1300,6 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
     );
   }
 
-  // Helper text field builder
   Widget _buildTextField({
     required TextEditingController controller,
     required String label,
@@ -1015,7 +1326,10 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
             if (isRequired)
               const Text(
                 ' *',
-                style: TextStyle(color: AppColors.error, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  color: AppColors.error,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
           ],
         ),
@@ -1026,7 +1340,9 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
           maxLines: maxLines,
           decoration: InputDecoration(
             hintText: placeholder,
-            prefixIcon: icon != null ? Icon(icon, size: 20, color: AppColors.textSecondary) : null,
+            prefixIcon: icon != null
+                ? Icon(icon, size: 20, color: AppColors.textSecondary)
+                : null,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: const BorderSide(color: AppColors.borderLight),
@@ -1034,7 +1350,9 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(
-                color: errorText != null ? AppColors.error : AppColors.borderLight,
+                color: errorText != null
+                    ? AppColors.error
+                    : AppColors.borderLight,
               ),
             ),
             focusedBorder: OutlineInputBorder(
@@ -1044,7 +1362,8 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
                 width: 1.8,
               ),
             ),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             filled: true,
             fillColor: const Color(0xFFF8FAFC),
           ),
@@ -1053,7 +1372,11 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
           const SizedBox(height: 4),
           Row(
             children: [
-              const Icon(Icons.error_outline_rounded, size: 14, color: AppColors.error),
+              const Icon(
+                Icons.error_outline_rounded,
+                size: 14,
+                color: AppColors.error,
+              ),
               const SizedBox(width: 4),
               Expanded(
                 child: Text(

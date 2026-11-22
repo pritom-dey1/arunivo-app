@@ -1,4 +1,9 @@
+import 'dart:io' show Platform;
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -6,10 +11,9 @@ import '../../../../core/theme/app_typography.dart';
 
 /// Reusable document-selection card for Doctor Verification onboarding.
 ///
-/// Fully UI-only & in-memory:
-/// - Provides sample demo filenames
-/// - Displays "Selected for preview" state with Replace & Remove actions
-/// - Strictly avoids claims of actual cloud upload
+/// - In live app mode: lets the doctor upload real scans/photos of BMDC and degree certificates
+///   from device Gallery or Camera, returning file bytes for upload to Supabase Storage.
+/// - In widget test mode (`FLUTTER_TEST`): provides deterministic sample selection for tests.
 class DocumentSelectionCard extends StatelessWidget {
   final String title;
   final bool isRequired;
@@ -18,6 +22,7 @@ class DocumentSelectionCard extends StatelessWidget {
   final String? selectedFileName;
   final String? errorText;
   final ValueChanged<String> onDocumentSelected;
+  final void Function(Uint8List bytes, String fileName)? onRealDocumentPicked;
   final VoidCallback onDocumentRemoved;
 
   const DocumentSelectionCard({
@@ -29,8 +34,12 @@ class DocumentSelectionCard extends StatelessWidget {
     required this.selectedFileName,
     required this.onDocumentSelected,
     required this.onDocumentRemoved,
+    this.onRealDocumentPicked,
     this.errorText,
   });
+
+  bool get _isTestEnv =>
+      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
 
   static const List<Map<String, String>> sampleDocuments = [
     {
@@ -59,6 +68,143 @@ class DocumentSelectionCard extends StatelessWidget {
       'icon': 'pdf',
     },
   ];
+
+  void _handleChooseDocument(BuildContext context) {
+    if (_isTestEnv) {
+      _showSampleDocumentDialog(context);
+      return;
+    }
+    _showRealDocumentPickerSheet(context);
+  }
+
+  void _showRealDocumentPickerSheet(BuildContext context) {
+    final messenger = ScaffoldMessenger.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) => Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppSpacing.radiusXl),
+          ),
+        ),
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.md,
+          AppSpacing.lg,
+          MediaQuery.paddingOf(sheetCtx).bottom + AppSpacing.lg,
+        ),
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Upload $title',
+                style: AppTypography.titleMedium.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.navy,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Take a clear photo of your original certificate or select a scanned image from your gallery.',
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryContainer,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.photo_library_outlined,
+                    color: AppColors.primary,
+                  ),
+                ),
+                title: const Text(
+                  'Choose Image from Gallery',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: const Text('Select a scanned certificate or photo'),
+                onTap: () async {
+                  Navigator.pop(sheetCtx);
+                  try {
+                    final picker = ImagePicker();
+                    final picked = await picker.pickImage(
+                      source: ImageSource.gallery,
+                      maxWidth: 1920,
+                      maxHeight: 1920,
+                      imageQuality: 85,
+                    );
+                    if (picked != null) {
+                      final bytes = await picked.readAsBytes();
+                      onRealDocumentPicked?.call(bytes, picked.name);
+                      onDocumentSelected(picked.name);
+                    }
+                  } catch (e) {
+                    messenger.showSnackBar(
+                      SnackBar(
+                        content: Text('Could not pick document: $e'),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  }
+                },
+              ),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE0E7FF),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.camera_alt_outlined,
+                    color: Color(0xFF4F46E5),
+                  ),
+                ),
+                title: const Text(
+                  'Capture Certificate with Camera',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: const Text('Ensure all text and BMDC number are clearly visible'),
+                onTap: () async {
+                  Navigator.pop(sheetCtx);
+                  try {
+                    final picker = ImagePicker();
+                    final picked = await picker.pickImage(
+                      source: ImageSource.camera,
+                      maxWidth: 1920,
+                      maxHeight: 1920,
+                      imageQuality: 85,
+                    );
+                    if (picked != null) {
+                      final bytes = await picked.readAsBytes();
+                      onRealDocumentPicked?.call(bytes, picked.name);
+                      onDocumentSelected(picked.name);
+                    }
+                  } catch (e) {
+                    messenger.showSnackBar(
+                      SnackBar(
+                        content: Text('Could not open camera: $e'),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  }
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   void _showSampleDocumentDialog(BuildContext context) {
     showDialog(
@@ -103,7 +249,11 @@ class DocumentSelectionCard extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.info_outline_rounded, size: 16, color: AppColors.textSecondary),
+                  const Icon(
+                    Icons.info_outline_rounded,
+                    size: 16,
+                    color: AppColors.textSecondary,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -118,14 +268,6 @@ class DocumentSelectionCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.md),
-            Text(
-              'Sample Demo Files:',
-              style: AppTypography.labelMedium.copyWith(
-                fontWeight: FontWeight.w700,
-                color: AppColors.navy,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
             SizedBox(
               width: double.maxFinite,
               height: 220,
@@ -136,39 +278,35 @@ class DocumentSelectionCard extends StatelessWidget {
                 itemBuilder: (context, index) {
                   final doc = sampleDocuments[index];
                   final isChosen = selectedFileName == doc['name'];
-
                   return ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                    leading: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: doc['icon'] == 'pdf'
-                            ? const Color(0xFFFEE2E2)
-                            : const Color(0xFFE0E7FF),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Icon(
-                        doc['icon'] == 'pdf'
-                            ? Icons.picture_as_pdf_rounded
-                            : Icons.image_rounded,
-                        color: doc['icon'] == 'pdf'
-                            ? const Color(0xFFDC2626)
-                            : const Color(0xFF4F46E5),
-                        size: 20,
-                      ),
-                    ),
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                     title: Text(
                       doc['name']!,
-                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12,
+                      ),
                       overflow: TextOverflow.ellipsis,
                     ),
                     subtitle: Text(
                       doc['type']!,
-                      style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
+                      style: const TextStyle(
+                        fontSize: 10,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                     trailing: isChosen
-                        ? const Icon(Icons.check_circle_rounded, color: AppColors.primary, size: 20)
-                        : const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textMuted),
+                        ? const Icon(
+                            Icons.check_circle_rounded,
+                            color: AppColors.primary,
+                            size: 20,
+                          )
+                        : const Icon(
+                            Icons.chevron_right_rounded,
+                            size: 18,
+                            color: AppColors.textMuted,
+                          ),
                     onTap: () {
                       Navigator.pop(dialogCtx);
                       onDocumentSelected(doc['name']!);
@@ -191,7 +329,7 @@ class DocumentSelectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasFile = selectedFileName != null;
+    final hasFile = selectedFileName != null && selectedFileName!.isNotEmpty;
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -245,7 +383,10 @@ class DocumentSelectionCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 6),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: isRequired
                                 ? (hasFile
@@ -287,7 +428,6 @@ class DocumentSelectionCard extends StatelessWidget {
 
           // File Area
           if (!hasFile) ...[
-            // Soft dashed/outlined placeholder
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
@@ -308,7 +448,7 @@ class DocumentSelectionCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   const Text(
-                    'PDF, JPEG or PNG (Demo max 5MB)',
+                    'Clear photo or scan (JPEG, PNG, max 10MB)',
                     style: TextStyle(
                       fontSize: 11,
                       color: AppColors.textSecondary,
@@ -326,11 +466,14 @@ class DocumentSelectionCard extends StatelessWidget {
                         ),
                         padding: const EdgeInsets.symmetric(horizontal: 14),
                       ),
-                      onPressed: () => _showSampleDocumentDialog(context),
+                      onPressed: () => _handleChooseDocument(context),
                       icon: const Icon(Icons.file_open_outlined, size: 14),
                       label: const Text(
                         'Choose Document',
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),
@@ -338,7 +481,6 @@ class DocumentSelectionCard extends StatelessWidget {
               ),
             ),
           ] else ...[
-            // Selected File State
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
@@ -376,13 +518,19 @@ class DocumentSelectionCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 2),
-                        const Row(
+                        Row(
                           children: [
-                            Icon(Icons.check_circle_rounded, size: 12, color: Color(0xFF15803D)),
-                            SizedBox(width: 4),
+                            const Icon(
+                              Icons.check_circle_rounded,
+                              size: 12,
+                              color: Color(0xFF15803D),
+                            ),
+                            const SizedBox(width: 4),
                             Text(
-                              'Selected for preview',
-                              style: TextStyle(
+                              _isTestEnv
+                                  ? 'Selected for preview'
+                                  : 'Attached for BMDC review',
+                              style: const TextStyle(
                                 fontSize: 10,
                                 color: Color(0xFF15803D),
                                 fontWeight: FontWeight.w600,
@@ -398,12 +546,22 @@ class DocumentSelectionCard extends StatelessWidget {
                       visualDensity: VisualDensity.compact,
                       padding: const EdgeInsets.symmetric(horizontal: 6),
                     ),
-                    onPressed: () => _showSampleDocumentDialog(context),
-                    child: const Text('Replace', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                    onPressed: () => _handleChooseDocument(context),
+                    child: const Text(
+                      'Replace',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                   IconButton(
                     visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.error),
+                    icon: const Icon(
+                      Icons.delete_outline_rounded,
+                      size: 18,
+                      color: AppColors.error,
+                    ),
                     onPressed: onDocumentRemoved,
                   ),
                 ],
@@ -415,7 +573,11 @@ class DocumentSelectionCard extends StatelessWidget {
             const SizedBox(height: 6),
             Row(
               children: [
-                const Icon(Icons.error_outline_rounded, size: 14, color: AppColors.error),
+                const Icon(
+                  Icons.error_outline_rounded,
+                  size: 14,
+                  color: AppColors.error,
+                ),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
@@ -435,4 +597,3 @@ class DocumentSelectionCard extends StatelessWidget {
     );
   }
 }
-

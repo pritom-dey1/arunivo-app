@@ -239,7 +239,7 @@ Deno.serve(async (req: Request) => {
       targetUserId = createdUser.id;
     }
 
-    // 3b. If user registered as a doctor, ensure a pending doctor_profiles row exists in public schema for Admin verification
+    // 3b. If user registered as a doctor, seed an unverified doctor_profiles row so the mandatory verification modal opens on Doctor Dashboard
     if (role === "doctor") {
       try {
         const publicDb = getPublicServiceClient();
@@ -250,12 +250,14 @@ Deno.serve(async (req: Request) => {
           {
             user_id: targetUserId,
             full_name: displayDoctorName,
+            bmdc_number: "",
             specialty: "General Medicine",
             degrees: "MBBS",
             designation: "Consultant Physician",
-            chamber_hospital: "Pending Chamber Setup",
+            chamber_hospital: "Not Configured Yet",
             chamber_area: "Dhaka",
-            verification_status: "pending",
+            verification_status: "unverified",
+            verification_docs: [],
             updated_at: new Date().toISOString(),
           },
           { onConflict: "user_id" },

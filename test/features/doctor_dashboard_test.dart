@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:arunivo_app/core/theme/app_theme.dart';
+import 'package:arunivo_app/features/appointments/data/appointments_state_controller.dart';
 import 'package:arunivo_app/features/dashboard/presentation/screens/doctor_dashboard_screen.dart';
 import 'package:arunivo_app/features/dashboard/presentation/widgets/patient_dashboard_header.dart';
 import 'package:arunivo_app/features/dashboard/presentation/widgets/dashboard_bottom_nav_bar.dart';
 import 'package:arunivo_app/features/dashboard/presentation/widgets/doctor_practice_analytics_card.dart';
+import 'package:arunivo_app/features/doctor_verification/presentation/widgets/doctor_verification_sheet.dart';
 
 void main() {
   group('Doctor Dashboard Layout & 3-Tab Bottom Navigation Tests', () {
@@ -245,7 +247,7 @@ void main() {
       expect(find.text('Patient: Fahim Chowdhury'), findsOneWidget);
     });
 
-    testWidgets('6. Setting Tab: Profile picture picker, Verify Account banner, Practice schedule editors, and Security logout', (
+    testWidgets('6. Setting Tab: Verification card removed from Settings, practice schedule editors and Security logout work', (
       WidgetTester tester,
     ) async {
       tester.view.physicalSize = const Size(1080, 2400);
@@ -261,17 +263,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // 1. Verify "Verify Your Account" card & button
-      expect(find.text('Verify Your Account'), findsOneWidget);
-      expect(find.text('Action Required'), findsOneWidget);
-      expect(find.byKey(const Key('verify_account_button')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('verify_account_button')));
-      await tester.pumpAndSettle();
-      expect(find.text('Doctor Verification'), findsOneWidget);
-      expect(find.text('Professional'), findsWidgets);
-      // Close verification sheet
-      await tester.tap(find.byIcon(Icons.close_rounded).first);
-      await tester.pumpAndSettle();
+      // 1. Verify the old "Verify Your Account" card has been removed from Settings
+      expect(find.text('Verify Your Account'), findsNothing);
+      expect(find.byKey(const Key('verify_account_button')), findsNothing);
 
       // 2. Test Visiting Schedule Editor
       expect(find.text('Visiting Hours'), findsOneWidget);
@@ -301,6 +295,56 @@ void main() {
       expect(find.text('Security'), findsOneWidget);
       expect(find.text('Change Password'), findsOneWidget);
       expect(find.byKey(const Key('doctor_dashboard_logout_button')), findsOneWidget);
+    });
+
+    testWidgets('7. Professional Under Verification card shows on Dashboard after submission and mandatory sheet hides close button', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      // Simulate submitted verification ('pending' with BMDC number)
+      await AppointmentsStateController().submitDoctorVerification(
+        fullName: 'Dr. Pritom Dey',
+        bmdcNumber: 'A-91234',
+        degrees: 'MBBS',
+        medicalInstitution: 'Dhaka Medical College',
+        specialty: 'Medicine',
+        chamberHospital: 'Dhaka Medical College Hospital',
+        consultationMode: 'Online Video Consultation',
+        verificationDocs: const ['BMDC Certificate: cert.jpg'],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const DoctorDashboardScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Verify professional under verification card renders on Overview tab
+      expect(find.byKey(const Key('doctor_under_verification_banner')), findsOneWidget);
+      expect(find.text('Account Under Verification'), findsOneWidget);
+      expect(find.text('IN REVIEW'), findsOneWidget);
+      expect(find.textContaining('A-91234'), findsOneWidget);
+      expect(find.text('Refresh Verification Status'), findsOneWidget);
+
+      // Verify mandatory DoctorVerificationSheet hides the close (X) icon
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const Scaffold(
+            body: DoctorVerificationSheet(isMandatory: true),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('REQUIRED FOR DOCTOR ACCESS'), findsOneWidget);
+      expect(find.byIcon(Icons.close_rounded), findsNothing);
     });
   });
 }

@@ -18,6 +18,8 @@ class DoctorPracticeProfile {
   final String specialty;
   final String degrees;
   final String designation;
+  final String medicalInstitution;
+  final String consultationMode;
   final int experienceYears;
   final String chamberHospital;
   final String chamberArea;
@@ -27,7 +29,11 @@ class DoctorPracticeProfile {
   final String visitingEndTime;
   final int newPatientFee;
   final int followUpFee;
-  final String verificationStatus; // unverified, pending, verified
+  final String verificationStatus; // unverified, pending, verified, rejected
+  final List<String> verificationDocs;
+  final String? avatarUrl;
+  final DateTime? verificationSubmittedAt;
+  final String? rejectionReason;
   final double rating;
   final int reviewsCount;
 
@@ -38,6 +44,8 @@ class DoctorPracticeProfile {
     this.specialty = 'General Medicine',
     this.degrees = 'MBBS',
     this.designation = 'Consultant Physician',
+    this.medicalInstitution = '',
+    this.consultationMode = 'Online Video Consultation',
     this.experienceYears = 0,
     this.chamberHospital = 'Not Configured Yet',
     this.chamberArea = 'Dhaka',
@@ -47,10 +55,24 @@ class DoctorPracticeProfile {
     this.visitingEndTime = '09:00 PM',
     this.newPatientFee = 500,
     this.followUpFee = 300,
-    this.verificationStatus = 'pending',
+    this.verificationStatus = 'unverified',
+    this.verificationDocs = const [],
+    this.avatarUrl,
+    this.verificationSubmittedAt,
+    this.rejectionReason,
     this.rating = 0.0,
     this.reviewsCount = 0,
   });
+
+  bool get needsMandatoryVerification =>
+      verificationStatus == 'unverified' ||
+      verificationStatus == 'rejected' ||
+      (verificationStatus == 'pending' && bmdcNumber.trim().isEmpty);
+
+  bool get isUnderReview =>
+      verificationStatus == 'pending' && bmdcNumber.trim().isNotEmpty;
+
+  bool get isVerified => verificationStatus == 'verified';
 
   DoctorPracticeProfile copyWith({
     String? userId,
@@ -59,6 +81,8 @@ class DoctorPracticeProfile {
     String? specialty,
     String? degrees,
     String? designation,
+    String? medicalInstitution,
+    String? consultationMode,
     int? experienceYears,
     String? chamberHospital,
     String? chamberArea,
@@ -69,6 +93,11 @@ class DoctorPracticeProfile {
     int? newPatientFee,
     int? followUpFee,
     String? verificationStatus,
+    List<String>? verificationDocs,
+    String? avatarUrl,
+    DateTime? verificationSubmittedAt,
+    String? rejectionReason,
+    bool clearRejectionReason = false,
     double? rating,
     int? reviewsCount,
   }) {
@@ -79,6 +108,8 @@ class DoctorPracticeProfile {
       specialty: specialty ?? this.specialty,
       degrees: degrees ?? this.degrees,
       designation: designation ?? this.designation,
+      medicalInstitution: medicalInstitution ?? this.medicalInstitution,
+      consultationMode: consultationMode ?? this.consultationMode,
       experienceYears: experienceYears ?? this.experienceYears,
       chamberHospital: chamberHospital ?? this.chamberHospital,
       chamberArea: chamberArea ?? this.chamberArea,
@@ -89,6 +120,13 @@ class DoctorPracticeProfile {
       newPatientFee: newPatientFee ?? this.newPatientFee,
       followUpFee: followUpFee ?? this.followUpFee,
       verificationStatus: verificationStatus ?? this.verificationStatus,
+      verificationDocs: verificationDocs ?? this.verificationDocs,
+      avatarUrl: avatarUrl ?? this.avatarUrl,
+      verificationSubmittedAt:
+          verificationSubmittedAt ?? this.verificationSubmittedAt,
+      rejectionReason: clearRejectionReason
+          ? null
+          : (rejectionReason ?? this.rejectionReason),
       rating: rating ?? this.rating,
       reviewsCount: reviewsCount ?? this.reviewsCount,
     );
@@ -102,6 +140,8 @@ class DoctorPracticeProfile {
       'specialty': specialty,
       'degrees': degrees,
       'designation': designation,
+      'medical_institution': medicalInstitution,
+      'consultation_mode': consultationMode,
       'experience_years': experienceYears,
       'chamber_hospital': chamberHospital,
       'chamber_area': chamberArea,
@@ -112,6 +152,11 @@ class DoctorPracticeProfile {
       'new_patient_fee': newPatientFee,
       'follow_up_fee': followUpFee,
       'verification_status': verificationStatus,
+      'verification_docs': verificationDocs,
+      if (avatarUrl != null) 'avatar_url': avatarUrl,
+      if (verificationSubmittedAt != null)
+        'verification_submitted_at': verificationSubmittedAt!.toIso8601String(),
+      'rejection_reason': rejectionReason,
       'rating': rating,
       'reviews_count': reviewsCount,
       'updated_at': DateTime.now().toIso8601String(),
@@ -124,6 +169,13 @@ class DoctorPracticeProfile {
         ? rawDays.map((e) => e.toString()).join(', ')
         : (rawDays as String? ?? 'Sun - Thu');
 
+    final rawDocs = map['verification_docs'];
+    final parsedDocs = rawDocs is List
+        ? rawDocs.map((e) => e.toString()).toList()
+        : const <String>[];
+
+    final rawSubmittedAt = map['verification_submitted_at'] as String?;
+
     return DoctorPracticeProfile(
       userId: map['user_id'] as String? ?? 'default_doctor',
       fullName: map['full_name'] as String? ?? 'Doctor',
@@ -131,6 +183,9 @@ class DoctorPracticeProfile {
       specialty: map['specialty'] as String? ?? 'General Medicine',
       degrees: map['degrees'] as String? ?? 'MBBS',
       designation: map['designation'] as String? ?? 'Consultant Physician',
+      medicalInstitution: map['medical_institution'] as String? ?? '',
+      consultationMode:
+          map['consultation_mode'] as String? ?? 'Online Video Consultation',
       experienceYears: (map['experience_years'] as num?)?.toInt() ?? 0,
       chamberHospital:
           map['chamber_hospital'] as String? ?? 'Not Configured Yet',
@@ -141,7 +196,14 @@ class DoctorPracticeProfile {
       visitingEndTime: map['visiting_end_time'] as String? ?? '09:00 PM',
       newPatientFee: (map['new_patient_fee'] as num?)?.toInt() ?? 500,
       followUpFee: (map['follow_up_fee'] as num?)?.toInt() ?? 300,
-      verificationStatus: map['verification_status'] as String? ?? 'pending',
+      verificationStatus:
+          map['verification_status'] as String? ?? 'unverified',
+      verificationDocs: parsedDocs,
+      avatarUrl: map['avatar_url'] as String?,
+      verificationSubmittedAt: rawSubmittedAt != null
+          ? DateTime.tryParse(rawSubmittedAt)
+          : null,
+      rejectionReason: map['rejection_reason'] as String?,
       rating: (map['rating'] as num?)?.toDouble() ?? 0.0,
       reviewsCount: (map['reviews_count'] as num?)?.toInt() ?? 0,
     );
@@ -174,6 +236,7 @@ class AppointmentsStateController extends ChangeNotifier {
     fullName: 'Doctor',
   );
   bool _isLoadingFromDb = false;
+  bool _hasLoadedDoctorProfile = false;
 
   List<AppointmentModel> get appointments => List.unmodifiable(_appointments);
   List<PrescriptionModel> get prescriptions =>
@@ -182,6 +245,7 @@ class AppointmentsStateController extends ChangeNotifier {
       List.unmodifiable(_verifiedDoctorProfiles);
   DoctorPracticeProfile get doctorProfile => _doctorProfile;
   bool get isLoadingFromDb => _isLoadingFromDb;
+  bool get hasLoadedDoctorProfile => _hasLoadedDoctorProfile;
 
   /// Appointments awaiting doctor approval (`pending`).
   List<AppointmentModel> get pendingDoctorRequests => _appointments
@@ -230,14 +294,14 @@ class AppointmentsStateController extends ChangeNotifier {
 
   void _onAuthChanged() {
     final user = AuthController.instance.currentUser;
+    _hasLoadedDoctorProfile = false;
     if (user != null && user.isDoctor) {
       _doctorProfile = DoctorPracticeProfile(
         userId: user.id,
         fullName: user.fullName.startsWith('Dr.')
             ? user.fullName
             : 'Dr. ${user.fullName}',
-        verificationStatus:
-            user.doctorApprovalStatus?.name ?? 'pending',
+        verificationStatus: 'unverified',
       );
     } else if (user == null && !_isTestEnv) {
       _appointments.clear();
@@ -325,16 +389,17 @@ class AppointmentsStateController extends ChangeNotifier {
         if (docRow != null) {
           _doctorProfile = DoctorPracticeProfile.fromMap(docRow);
         } else if (currentUser != null && currentUser.isDoctor) {
-          // Ensure newly registered doctor appears in Admin Dashboard as 'pending'
+          // Seed initial unverified doctor row so mandatory verification modal triggers
           _doctorProfile = DoctorPracticeProfile(
             userId: userId,
             fullName: currentUser.fullName.startsWith('Dr.')
                 ? currentUser.fullName
                 : 'Dr. ${currentUser.fullName}',
-            verificationStatus: 'pending',
+            verificationStatus: 'unverified',
           );
           await _persistDoctorProfile(_doctorProfile);
         }
+        _hasLoadedDoctorProfile = true;
       }
     } catch (e) {
       debugPrint('AppointmentsStateController: database sync error ($e)');
@@ -713,6 +778,63 @@ class AppointmentsStateController extends ChangeNotifier {
     unawaited(_persistPrescription(enriched));
   }
 
+  /// Persists the complete Doctor BMDC Verification submission to `public.doctor_profiles`
+  /// and transitions `verification_status` to `'pending'` for Admin review.
+  Future<bool> submitDoctorVerification({
+    required String fullName,
+    required String bmdcNumber,
+    required String degrees,
+    required String medicalInstitution,
+    required String specialty,
+    required String chamberHospital,
+    required String consultationMode,
+    required List<String> verificationDocs,
+    String? avatarUrl,
+  }) async {
+    final normalizedName = fullName.trim().toLowerCase().startsWith('dr.')
+        ? fullName.trim()
+        : 'Dr. ${fullName.trim()}';
+
+    _doctorProfile = _doctorProfile.copyWith(
+      userId: _activeUserId != 'default_user'
+          ? _activeUserId
+          : _doctorProfile.userId,
+      fullName: normalizedName,
+      bmdcNumber: bmdcNumber.trim(),
+      degrees: degrees.trim(),
+      medicalInstitution: medicalInstitution.trim(),
+      specialty:
+          specialty.trim().isNotEmpty ? specialty.trim() : 'General Medicine',
+      chamberHospital: chamberHospital.trim().isNotEmpty
+          ? chamberHospital.trim()
+          : 'Online Consultation Chamber',
+      consultationMode: consultationMode.trim().isNotEmpty
+          ? consultationMode.trim()
+          : 'Online Video Consultation',
+      verificationDocs: verificationDocs,
+      avatarUrl: avatarUrl,
+      verificationStatus: 'pending',
+      verificationSubmittedAt: DateTime.now(),
+      clearRejectionReason: true,
+    );
+    _hasLoadedDoctorProfile = true;
+    notifyListeners();
+
+    final client = _supabaseOrNull;
+    if (client == null) return true;
+    try {
+      await client
+          .from('doctor_profiles')
+          .upsert(_doctorProfile.toMap(), onConflict: 'user_id');
+      return true;
+    } catch (e) {
+      debugPrint(
+        'AppointmentsStateController: failed to submit verification ($e)',
+      );
+      return false;
+    }
+  }
+
   /// Updates the active doctor's practice schedule, chamber location, or fees.
   void updateDoctorPracticeSettings({
     String? fullName,
@@ -720,6 +842,8 @@ class AppointmentsStateController extends ChangeNotifier {
     String? specialty,
     String? degrees,
     String? designation,
+    String? medicalInstitution,
+    String? consultationMode,
     int? experienceYears,
     String? chamberHospital,
     String? chamberArea,
@@ -730,6 +854,8 @@ class AppointmentsStateController extends ChangeNotifier {
     int? newPatientFee,
     int? followUpFee,
     String? verificationStatus,
+    List<String>? verificationDocs,
+    String? avatarUrl,
   }) {
     _doctorProfile = _doctorProfile.copyWith(
       userId: _activeUserId != 'default_user'
@@ -740,6 +866,8 @@ class AppointmentsStateController extends ChangeNotifier {
       specialty: specialty,
       degrees: degrees,
       designation: designation,
+      medicalInstitution: medicalInstitution,
+      consultationMode: consultationMode,
       experienceYears: experienceYears,
       chamberHospital: chamberHospital,
       chamberArea: chamberArea,
@@ -750,6 +878,8 @@ class AppointmentsStateController extends ChangeNotifier {
       newPatientFee: newPatientFee,
       followUpFee: followUpFee,
       verificationStatus: verificationStatus,
+      verificationDocs: verificationDocs,
+      avatarUrl: avatarUrl,
     );
     notifyListeners();
     unawaited(_persistDoctorProfile(_doctorProfile));
