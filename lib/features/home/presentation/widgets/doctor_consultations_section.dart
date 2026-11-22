@@ -311,12 +311,16 @@ class _ConsultationCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppSpacing.md),
-              Icon(Icons.medical_services_outlined, size: 13, color: AppColors.textSecondary),
+              const Icon(Icons.medical_services_outlined, size: 13, color: AppColors.textSecondary),
               const SizedBox(width: 4),
-              Text(
-                visitType,
-                style: AppTypography.labelSmall.copyWith(
-                  color: AppColors.textSecondary,
+              Flexible(
+                child: Text(
+                  visitType,
+                  style: AppTypography.labelSmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
