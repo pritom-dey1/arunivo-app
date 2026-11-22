@@ -1,13 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../appointments/data/appointments_state_controller.dart';
+import '../../../auth/data/auth_session_storage.dart';
 
 /// Professional clinical status card shown at the top of the Doctor Dashboard
 /// once a doctor submits their BMDC verification credentials (`verification_status == 'pending'`),
-/// or a clean compact verified badge once approved (`verification_status == 'verified'`).
+/// and a one-time verified confirmation strip shown ONLY ONCE after Admin approves the account.
 class DoctorVerificationStatusBanner extends StatefulWidget {
   const DoctorVerificationStatusBanner({super.key});
 
@@ -18,7 +21,61 @@ class DoctorVerificationStatusBanner extends StatefulWidget {
 
 class _DoctorVerificationStatusBannerState
     extends State<DoctorVerificationStatusBanner> {
+  static const _storage = AuthSessionStorage();
+
   bool _checking = false;
+  bool _showVerifiedBannerOnce = false;
+  bool _dismissedVerifiedBanner = false;
+  String? _evaluatedUserId;
+
+  @override
+  void initState() {
+    super.initState();
+    _evaluateVerifiedBannerVisibility(
+      AppointmentsStateController().doctorProfile,
+    );
+  }
+
+  Future<void> _evaluateVerifiedBannerVisibility(
+    DoctorPracticeProfile profile,
+  ) async {
+    if (profile.userId.isEmpty) return;
+
+    // If verification was revoked or is still pending, reset the one-time flag
+    if (!profile.isVerified) {
+      if (_evaluatedUserId == profile.userId && _showVerifiedBannerOnce) {
+        if (mounted) {
+          setState(() {
+            _showVerifiedBannerOnce = false;
+            _dismissedVerifiedBanner = false;
+          });
+        }
+      }
+      _evaluatedUserId = null;
+      unawaited(_storage.resetVerifiedBannerSeen(profile.userId));
+      return;
+    }
+
+    if (_evaluatedUserId == profile.userId) return;
+    _evaluatedUserId = profile.userId;
+
+    final alreadySeen = await _storage.hasSeenVerifiedBanner(profile.userId);
+    if (alreadySeen) {
+      if (mounted && _showVerifiedBannerOnce) {
+        setState(() => _showVerifiedBannerOnce = false);
+      }
+      return;
+    }
+
+    // Show the verified confirmation strip ONLY this one time and persist immediately
+    await _storage.markVerifiedBannerSeen(profile.userId);
+    if (mounted) {
+      setState(() {
+        _showVerifiedBannerOnce = true;
+        _dismissedVerifiedBanner = false;
+      });
+    }
+  }
 
   Future<void> _checkStatus() async {
     if (_checking) return;
@@ -62,11 +119,19 @@ class _DoctorVerificationStatusBannerState
         final profile = apptController.doctorProfile;
 
         if (profile.isUnderReview) {
+          if (_evaluatedUserId != null) {
+            unawaited(_evaluateVerifiedBannerVisibility(profile));
+          }
           return _buildUnderVerificationCard(profile);
         }
 
         if (profile.isVerified) {
-          return _buildVerifiedStrip(profile);
+          if (_evaluatedUserId != profile.userId) {
+            unawaited(_evaluateVerifiedBannerVisibility(profile));
+          }
+          if (_showVerifiedBannerOnce && !_dismissedVerifiedBanner) {
+            return _buildVerifiedStrip(profile);
+          }
         }
 
         return const SizedBox.shrink();
@@ -324,21 +389,34 @@ class _DoctorVerificationStatusBannerState
                     color: Color(0xFF166534),
                   ),
                 ),
-                Text(
-                  'BMDC Reg: ${profile.bmdcNumber} • Live in Arunivo Doctor Directory',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: Color(0xFF15803D),
-                    fontWeight: FontWeight.w500,
+                  Text(
+                    'BMDC Reg: ${profile.bmdcNumber} • Live in Arunivo Doctor Directory',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Color(0xFF15803D),
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
+            IconButton(
+              onPressed: () {
+                setState(() => _dismissedVerifiedBanner = true);
+              },
+              icon: const Icon(
+                Icons.close_rounded,
+                size: 18,
+                color: Color(0xFF15803D),
+              ),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+              tooltip: 'Dismiss',
+            ),
+          ],
+        ),
+      );
+    }
 
   Widget _buildStepRow({
     required IconData icon,

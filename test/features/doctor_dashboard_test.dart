@@ -346,6 +346,46 @@ void main() {
       expect(find.text('REQUIRED FOR DOCTOR ACCESS'), findsOneWidget);
       expect(find.byIcon(Icons.close_rounded), findsNothing);
     });
+
+    testWidgets('8. Verified status banner appears only once and stays hidden on subsequent visits', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      AppointmentsStateController().updateDoctorPracticeSettings(
+        fullName: 'Dr. Pritom Dey',
+        bmdcNumber: '1234423',
+        verificationStatus: 'verified',
+      );
+
+      // 1st visit after approval: banner is shown once
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const DoctorDashboardScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('doctor_verified_status_strip')), findsOneWidget);
+      expect(find.text('BMDC Verified Practitioner'), findsOneWidget);
+
+      // 2nd visit (re-entering dashboard): banner must NOT appear again
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const DoctorDashboardScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('doctor_verified_status_strip')), findsNothing);
+    });
   });
 }
 

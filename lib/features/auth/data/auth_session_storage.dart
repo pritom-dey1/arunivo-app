@@ -87,6 +87,7 @@ class AuthSessionStorage {
   static const String _keyRememberedEmail = 'arunivo_remembered_email';
   static const String _keyPendingOtpState = 'arunivo_pending_otp_state';
   static const String _keyAvatarUrl = 'arunivo_avatar_url';
+  static const String _keyVerifiedBannerSeen = 'arunivo_verified_banner_seen';
 
   // In-memory backing for test environments where native keychain is unavailable
   static final Map<String, String> _testMemoryStorage = {};
@@ -351,6 +352,41 @@ class AuthSessionStorage {
     }
     await _storage.delete(key: key);
     await _storage.delete(key: _keyAvatarUrl);
+  }
+
+  Future<bool> hasSeenVerifiedBanner(String userId) async {
+    final key = '${_keyVerifiedBannerSeen}_$userId';
+    if (isTestEnvironment) {
+      return _testMemoryStorage[key] == 'true';
+    }
+    try {
+      final val = await _storage.read(key: key);
+      return val == 'true';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> markVerifiedBannerSeen(String userId) async {
+    final key = '${_keyVerifiedBannerSeen}_$userId';
+    if (isTestEnvironment) {
+      _testMemoryStorage[key] = 'true';
+      return;
+    }
+    try {
+      await _storage.write(key: key, value: 'true');
+    } catch (_) {}
+  }
+
+  Future<void> resetVerifiedBannerSeen(String userId) async {
+    final key = '${_keyVerifiedBannerSeen}_$userId';
+    if (isTestEnvironment) {
+      _testMemoryStorage.remove(key);
+      return;
+    }
+    try {
+      await _storage.delete(key: key);
+    } catch (_) {}
   }
 
   Future<void> clearSession({String? userId}) async {
