@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -118,6 +119,24 @@ class UserProfileController extends ChangeNotifier {
     if (district != null) _district = district;
     if (area != null) _area = area;
     notifyListeners();
+
+    // Persist profile changes to custom_auth.app_users when authenticated
+    if (AuthController.instance.currentUser != null) {
+      unawaited(
+        AuthController.instance
+            .updateProfile(
+              fullName: fullName,
+              displayName: nickName,
+              phone: phone,
+              age: age,
+              gender: gender,
+              bloodGroup: bloodGroup,
+              district: district,
+              area: area,
+            )
+            .catchError((_) => AuthController.instance.currentUser!),
+      );
+    }
   }
 
   void updateAvatar(String? path) {

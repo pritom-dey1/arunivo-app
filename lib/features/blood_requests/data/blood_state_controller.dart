@@ -562,6 +562,29 @@ class BloodStateController extends ChangeNotifier {
     _offers[index] = updatedOffer;
     notifyListeners();
     unawaited(_persistOffer(updatedOffer));
+
+    // Dispatch live tracking push notification to requester when donor updates stage
+    if (customActor != 'Confirmed by requester' &&
+        (newProgress == DonationOfferProgress.onTheWay ||
+            newProgress == DonationOfferProgress.arrivedAtHospital ||
+            newProgress == DonationOfferProgress.donationStarted ||
+            newProgress == DonationOfferProgress.donationReportedComplete)) {
+      final req = getRequestById(offer.requestId);
+      unawaited(
+        _triggerBloodNotification({
+          'action': 'offer_progress_updated',
+          'offer_id': offer.id,
+          'request_id': offer.requestId,
+          'progress': newProgress.name,
+          'donor_name': offer.donorName,
+          'donor_blood_group': offer.donorBloodGroup,
+          if (req != null) ...{
+            'creator_user_id': req.creatorUserId,
+            'hospital_name': req.hospitalName,
+          },
+        }),
+      );
+    }
   }
 
   // 5b. Requester accepts an incoming offer (Two-Way Handshake unlock)
@@ -582,6 +605,20 @@ class BloodStateController extends ChangeNotifier {
       DonationOfferProgress.coordinationConfirmed,
       'Requester accepted the donor offer. Mutual contact coordination unlocked.',
       customActor: 'Accepted by requester',
+    );
+
+    final req = getRequestById(offer.requestId);
+    unawaited(
+      _triggerBloodNotification({
+        'action': 'offer_accepted',
+        'offer_id': offer.id,
+        'request_id': offer.requestId,
+        'donor_user_id': offer.donorUserId,
+        if (req != null) ...{
+          'contact_name': req.contactName,
+          'hospital_name': req.hospitalName,
+        },
+      }),
     );
   }
 
@@ -765,6 +802,17 @@ class BloodStateController extends ChangeNotifier {
           donorId != _activeUserId) {
         unawaited(_updateSpecificDonorCooldown(donorId, now, formattedToday));
       }
+
+      // Dispatch Push Notification to Donor that Digital Certificate is ready
+      unawaited(
+        _triggerBloodNotification({
+          'action': 'receipt_confirmed',
+          'request_id': requestId,
+          'offer_id': activeOffer?.id,
+          'donor_user_id': donorId,
+          'hospital_name': current.hospitalName,
+        }),
+      );
     }
 
     notifyListeners();

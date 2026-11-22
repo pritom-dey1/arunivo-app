@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../appointments/data/appointments_state_controller.dart';
 import '../../data/models/doctor_model.dart';
 
 enum BookingStep { form, payment, success }
@@ -195,6 +196,22 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
     setState(() => _isProcessing = true);
     await Future.delayed(const Duration(milliseconds: 900));
     if (!mounted) return;
+
+    // Persist the newly booked appointment in AppointmentsStateController & Supabase
+    AppointmentsStateController().bookAppointment(
+      doctorId: widget.doctor.id,
+      doctorName: widget.doctor.name,
+      specialty: widget.doctor.specialty,
+      doctorAvatar:
+          widget.doctor.imageAsset ?? 'assets/images/doctor_tanvir.jpg',
+      dateTime: _selectedDateTime,
+      timeSlot: _selectedTime,
+      chamberOrHospital:
+          '${widget.doctor.chamberAddress}, ${widget.doctor.chamberArea}',
+      symptomsSummary: _symptomsController.text.trim(),
+      consultationFee: widget.doctor.consultationFee.toDouble(),
+    );
+
     setState(() {
       _isProcessing = false;
       _currentStep = BookingStep.success;

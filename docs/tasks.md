@@ -47,6 +47,7 @@
 - [x] **Task 4.5**: Implement automated SMTP email notifications for blood donation coordination (`supabase/functions/blood-notification/index.ts`, `supabase/functions/_shared/mailer.ts`, `BloodStateController`):
   - **Flow A**: Branded email alert to the requester when a donor submits a blood offer (with Two-Way Handshake instructions and Anti-Scam safety notice).
   - **Flow B**: Smart-filtered urgent blood request email alert to eligible voluntary donors matching 5 criteria (exact blood group, same district, not the requester, 90-day recovery cooldown cleared, `willing_to_be_contacted == true`, and 48-hour per-donor rate limit).
+- [x] **Task 4.6**: Implement real-time & push notifications for all 5 blood donation events (`offer_submitted`, `offer_accepted`, `offer_progress_updated`, `receipt_confirmed`, `urgent_request_created`) backed by `public.user_notifications` (Supabase Realtime) and `public.user_push_tokens` (FCM HTTP v1 with automatic logout token cleanup and stale token removal), plus `PushNotificationController`, foreground heads-up push banner, live unread bell badge in `HomeHeader`, and deep-routing `NotificationCenterSheet`.
 
 ### Phase 5: Prescription UI
 - [ ] **Task 5.1**: Build doctor digital prescription authoring screen in `lib/features/prescriptions/presentation/` (symptoms, clinical findings, medicine items with dosage/duration, instructions, follow-up date).

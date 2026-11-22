@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../blood_requests/data/blood_state_controller.dart';
+import '../../../notifications/data/push_notification_controller.dart';
 import '../widgets/home_blood_section.dart';
 import '../widgets/home_community_section.dart';
 import '../widgets/home_doctors_section.dart';
@@ -224,12 +226,20 @@ class _PatientHomeScreenState extends State<PatientHomeScreen>
                 ),
               ),
 
-              // Main Home Scrollable Content
-              CustomScrollView(
-                physics: const AlwaysScrollableScrollPhysics(
-                  parent: BouncingScrollPhysics(),
-                ),
-                slivers: [
+              // Main Home Scrollable Content with Pull-to-Refresh
+              RefreshIndicator(
+                color: AppColors.primary,
+                onRefresh: () async {
+                  await Future.wait([
+                    BloodStateController().loadFromDatabase(),
+                    PushNotificationController().loadNotificationsFromDb(),
+                  ]);
+                },
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
+                  ),
+                  slivers: [
                   // Top spacing to allow the hero section to begin cleanly below the floating header
                   SliverToBoxAdapter(
                     child: Builder(
@@ -323,6 +333,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen>
                     ),
                   ),
                 ],
+              ),
               ),
 
               // Floating Frosted Pill Header pinned at the top

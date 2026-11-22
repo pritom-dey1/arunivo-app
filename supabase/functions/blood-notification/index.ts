@@ -4,6 +4,7 @@ import {
   sendBloodOfferReceivedEmail,
   sendUrgentBloodAlertToDonorEmail,
 } from "../_shared/mailer.ts";
+import { dispatchBloodPushNotification } from "../_shared/push.ts";
 import { checkRateLimit } from "../_shared/ratelimit.ts";
 
 function jsonResponse(data: Record<string, unknown>, status = 200): Response {
@@ -112,7 +113,7 @@ Deno.serve(async (req: Request) => {
     const authDb = getServiceClient();
 
     // =========================================================================
-    // FLOW A: Blood Offer Alert to Requester
+    // FLOW 1: Blood Offer Alert to Requester (Push + Email)
     // =========================================================================
     if (action === "offer_submitted") {
       const offerId =
@@ -124,7 +125,7 @@ Deno.serve(async (req: Request) => {
         return errorResponse("offer_id and request_id are required.", 400);
       }
 
-      // Idempotency guard: prevent duplicate emails for the same offer ID (24h window)
+      // Idempotency guard: prevent duplicate alerts for the same offer ID (24h window)
       const idempotency = await checkRateLimit(
         `blood_offer_mail:${offerId}`,
         1,
@@ -181,40 +182,52 @@ Deno.serve(async (req: Request) => {
         });
       }
 
-      // 3. Look up requester's email in custom_auth.app_users
+      const donorName =
+        offerRow?.donor_name || body.donor_name || "Voluntary Donor";
+      const donorBloodGroup =
+        offerRow?.donor_blood_group ||
+        reqRow?.blood_group ||
+        body.donor_blood_group ||
+        "O+";
+      const hospitalName =
+        reqRow?.hospital_name || body.hospital_name || "Designated Hospital";
+
+      // 3. Dispatch Real-Time + FCM Push Notification to Requester
+      const pushResult = await dispatchBloodPushNotification({
+        userId: creatorUserId,
+        type: "offer_submitted",
+        title: `🩸 নতুন রক্তদানের অফার এসেছে (${donorBloodGroup})!`,
+        body: `${donorName} আপনার ${hospitalName}-এর রক্তের রিকোয়েস্টে অফার পাঠিয়েছেন। নাম্বার আনলক করতে ট্যাপ করুন।`,
+        requestId,
+        offerId,
+      });
+
+      // 4. Look up requester's email in custom_auth.app_users
       const { data: requesterUser, error: userErr } = await authDb
         .from("app_users")
         .select("id, full_name, email, account_status")
         .eq("id", creatorUserId)
         .maybeSingle();
 
-      if (userErr || !requesterUser || !requesterUser.email) {
+      if (
+        userErr ||
+        !requesterUser ||
+        !requesterUser.email ||
+        requesterUser.account_status !== "active"
+      ) {
         return jsonResponse({
           success: true,
-          skipped: true,
-          reason: "Requester email not found.",
+          push_sent: pushResult.realtimePersisted,
+          email_sent: false,
+          reason: "Requester email not found or inactive; push notification recorded.",
         });
       }
-
-      if (requesterUser.account_status !== "active") {
-        return jsonResponse({
-          success: true,
-          skipped: true,
-          reason: "Requester account is not active.",
-        });
-      }
-
-      const donorBloodGroup =
-        offerRow?.donor_blood_group ||
-        reqRow?.blood_group ||
-        body.donor_blood_group ||
-        "O+";
 
       const mailResult = await sendBloodOfferReceivedEmail({
         toEmail: requesterUser.email,
         requesterName:
           reqRow?.contact_name || requesterUser.full_name || "Caregiver",
-        donorName: offerRow?.donor_name || body.donor_name || "Voluntary Donor",
+        donorName,
         donorBloodGroup,
         patientBloodGroup:
           reqRow?.blood_group || body.blood_group || donorBloodGroup,
@@ -225,8 +238,7 @@ Deno.serve(async (req: Request) => {
         ),
         requiredTime:
           reqRow?.required_time || body.required_time || "Immediate",
-        hospitalName:
-          reqRow?.hospital_name || body.hospital_name || "Designated Hospital",
+        hospitalName,
         district: reqRow?.district || body.district || "Dhaka",
         area: reqRow?.area || body.area || "",
         patientCondition:
@@ -241,26 +253,261 @@ Deno.serve(async (req: Request) => {
           offerRow?.coordination_message ?? body.coordination_message ?? null,
       });
 
-      if (!mailResult.success) {
-        console.error("Offer email send failure:", mailResult.error);
-        return jsonResponse(
-          {
-            success: false,
-            email_sent: false,
-            error: mailResult.error || "SMTP delivery failed",
-          },
-          502,
-        );
-      }
-
       return jsonResponse({
         success: true,
-        email_sent: true,
+        push_sent: pushResult.realtimePersisted,
+        fcm_delivered: pushResult.fcmDelivered,
+        email_sent: mailResult.success,
       });
     }
 
     // =========================================================================
-    // FLOW B: Urgent Blood Request Alert to Eligible Voluntary Donors
+    // FLOW 2: Offer Accepted Alert to Donor (Push Notification)
+    // =========================================================================
+    if (action === "offer_accepted") {
+      const offerId =
+        typeof body.offer_id === "string" ? body.offer_id.trim() : "";
+      const requestId =
+        typeof body.request_id === "string" ? body.request_id.trim() : "";
+
+      if (!offerId || !requestId) {
+        return errorResponse("offer_id and request_id are required.", 400);
+      }
+
+      const idempotency = await checkRateLimit(
+        `blood_offer_accepted:${offerId}`,
+        1,
+        86400,
+      );
+      if (!idempotency.allowed) {
+        return jsonResponse({
+          success: true,
+          skipped: true,
+          reason: "Accept notification already sent for this offer.",
+        });
+      }
+
+      const { data: offerRow } = await publicDb
+        .from("donation_offers")
+        .select("*")
+        .eq("id", offerId)
+        .maybeSingle();
+
+      const { data: reqRow } = await publicDb
+        .from("blood_requests")
+        .select("*")
+        .eq("id", requestId)
+        .maybeSingle();
+
+      const donorUserId: string | null =
+        offerRow?.donor_user_id || body.donor_user_id || null;
+
+      if (!donorUserId || donorUserId === "default_user") {
+        return jsonResponse({
+          success: true,
+          skipped: true,
+          reason: "Offer has no registered donor user ID.",
+        });
+      }
+
+      const requesterName =
+        reqRow?.contact_name || body.contact_name || "রোগীর স্বজন";
+      const hospitalName =
+        reqRow?.hospital_name || body.hospital_name || "হাসপাতাল";
+
+      const pushResult = await dispatchBloodPushNotification({
+        userId: donorUserId,
+        type: "offer_accepted",
+        title: "🤝 আপনার রক্তদানের অফার গৃহীত হয়েছে!",
+        body: `${requesterName} (${hospitalName}) আপনার রক্তদানের অফার গ্রহণ করেছেন। এখন উভয়ের ফোন নাম্বার আনলক হয়েছে!`,
+        requestId,
+        offerId,
+      });
+
+      return jsonResponse({
+        success: true,
+        push_sent: pushResult.realtimePersisted,
+        fcm_attempted: pushResult.fcmAttempted,
+        fcm_delivered: pushResult.fcmDelivered,
+        stale_tokens_removed: pushResult.staleTokensRemoved,
+      });
+    }
+
+    // =========================================================================
+    // FLOW 3: Live Tracking Progress Alert to Requester (Push Notification)
+    // =========================================================================
+    if (action === "offer_progress_updated") {
+      const offerId =
+        typeof body.offer_id === "string" ? body.offer_id.trim() : "";
+      const requestId =
+        typeof body.request_id === "string" ? body.request_id.trim() : "";
+      const progress =
+        typeof body.progress === "string" ? body.progress.trim() : "";
+
+      if (!offerId || !requestId || !progress) {
+        return errorResponse(
+          "offer_id, request_id, and progress are required.",
+          400,
+        );
+      }
+
+      const stageKey = `blood_offer_stage:${offerId}:${progress}`;
+      const idempotency = await checkRateLimit(stageKey, 1, 86400);
+      if (!idempotency.allowed) {
+        return jsonResponse({
+          success: true,
+          skipped: true,
+          reason: "Stage notification already sent.",
+        });
+      }
+
+      const { data: reqRow } = await publicDb
+        .from("blood_requests")
+        .select("*")
+        .eq("id", requestId)
+        .maybeSingle();
+
+      const { data: offerRow } = await publicDb
+        .from("donation_offers")
+        .select("*")
+        .eq("id", offerId)
+        .maybeSingle();
+
+      const creatorUserId: string | null =
+        reqRow?.creator_user_id || body.creator_user_id || null;
+
+      if (!creatorUserId || creatorUserId === "default_user") {
+        return jsonResponse({
+          success: true,
+          skipped: true,
+          reason: "Request has no registered creator user ID.",
+        });
+      }
+
+      const donorName =
+        offerRow?.donor_name || body.donor_name || "রক্তদাতা";
+      const donorBloodGroup =
+        offerRow?.donor_blood_group ||
+        reqRow?.blood_group ||
+        body.donor_blood_group ||
+        "";
+      const hospitalName =
+        reqRow?.hospital_name || body.hospital_name || "হাসপাতাল";
+
+      let title = "";
+      let messageBody = "";
+
+      if (progress === "onTheWay") {
+        title = "🚑 রক্তদাতা রওনা দিয়েছেন (On the Way)!";
+        messageBody = `রক্তদাতা ${donorName} (${donorBloodGroup}) ${hospitalName}-এর উদ্দেশ্যে রওনা দিয়েছেন।`;
+      } else if (progress === "arrivedAtHospital") {
+        title = "🏥 রক্তদাতা হাসপাতালে পৌঁছেছেন!";
+        messageBody = `রক্তদাতা ${donorName} ${hospitalName}-এ পৌঁছেছেন। সরাসরি যোগাযোগ করে রক্তদান সম্পন্ন করুন।`;
+      } else if (progress === "donationStarted") {
+        title = "🩸 রক্তদান প্রক্রিয়া শুরু হয়েছে!";
+        messageBody = `${hospitalName}-এ রক্তদাতা ${donorName}-এর রক্তদান প্রক্রিয়া শুরু হয়েছে।`;
+      } else if (progress === "donationReportedComplete") {
+        title = "✅ রক্তদাতা রক্তদান সম্পন্ন করেছেন!";
+        messageBody = `${donorName} রক্তদান সম্পন্ন হিসেবে মার্ক করেছেন। রক্ত বুঝে পেলে অ্যাপে 'Confirm Blood Received' ট্যাপ করুন।`;
+      } else {
+        return jsonResponse({
+          success: true,
+          skipped: true,
+          reason: `Progress stage '${progress}' does not trigger push notification.`,
+        });
+      }
+
+      const pushResult = await dispatchBloodPushNotification({
+        userId: creatorUserId,
+        type: "offer_progress_updated",
+        title,
+        body: messageBody,
+        requestId,
+        offerId,
+      });
+
+      return jsonResponse({
+        success: true,
+        push_sent: pushResult.realtimePersisted,
+        fcm_attempted: pushResult.fcmAttempted,
+        fcm_delivered: pushResult.fcmDelivered,
+        stale_tokens_removed: pushResult.staleTokensRemoved,
+      });
+    }
+
+    // =========================================================================
+    // FLOW 4: Blood Receipt Confirmed & Digital Certificate Alert to Donor
+    // =========================================================================
+    if (action === "receipt_confirmed") {
+      const requestId =
+        typeof body.request_id === "string" ? body.request_id.trim() : "";
+      const offerId =
+        typeof body.offer_id === "string" ? body.offer_id.trim() : "";
+
+      if (!requestId) {
+        return errorResponse("request_id is required.", 400);
+      }
+
+      const idempotency = await checkRateLimit(
+        `blood_receipt_confirmed:${requestId}:${offerId || "default"}`,
+        1,
+        86400,
+      );
+      if (!idempotency.allowed) {
+        return jsonResponse({
+          success: true,
+          skipped: true,
+          reason: "Receipt confirmation notification already sent.",
+        });
+      }
+
+      const { data: reqRow } = await publicDb
+        .from("blood_requests")
+        .select("*")
+        .eq("id", requestId)
+        .maybeSingle();
+
+      let donorUserId: string | null = body.donor_user_id || null;
+      if (!donorUserId && offerId) {
+        const { data: offerRow } = await publicDb
+          .from("donation_offers")
+          .select("donor_user_id")
+          .eq("id", offerId)
+          .maybeSingle();
+        donorUserId = offerRow?.donor_user_id || null;
+      }
+
+      if (!donorUserId || donorUserId === "default_user") {
+        return jsonResponse({
+          success: true,
+          skipped: true,
+          reason: "No registered donor user ID found for certificate alert.",
+        });
+      }
+
+      const hospitalName =
+        reqRow?.hospital_name || body.hospital_name || "হাসপাতাল";
+
+      const pushResult = await dispatchBloodPushNotification({
+        userId: donorUserId,
+        type: "receipt_confirmed",
+        title: "🏅 অসংখ্য ধন্যবাদ! ডিজিটাল সার্টিফিকেট প্রস্তুত",
+        body: `${hospitalName}-এ আপনার মহৎ রক্তদান সফলভাবে সম্পন্ন হয়েছে। আপনার ভেরিফাইড ডিজিটাল সার্টিফিকেট ও ৯০ দিনের রিকভারি ট্র্যাকার চালু হয়েছে।`,
+        requestId,
+        offerId: offerId || null,
+      });
+
+      return jsonResponse({
+        success: true,
+        push_sent: pushResult.realtimePersisted,
+        fcm_attempted: pushResult.fcmAttempted,
+        fcm_delivered: pushResult.fcmDelivered,
+        stale_tokens_removed: pushResult.staleTokensRemoved,
+      });
+    }
+
+    // =========================================================================
+    // FLOW 5: Urgent Blood Request Alert to Eligible Voluntary Donors (Push + Email)
     // =========================================================================
     if (action === "urgent_request_created") {
       const requestId =
@@ -364,6 +611,7 @@ Deno.serve(async (req: Request) => {
         return jsonResponse({
           success: true,
           eligible_donors: 0,
+          pushes_sent: 0,
           emails_sent: 0,
         });
       }
@@ -418,14 +666,15 @@ Deno.serve(async (req: Request) => {
       const relationshipToPatient =
         reqRow?.relationship_to_patient ?? body.relationship_to_patient ?? null;
 
+      let pushesSent = 0;
       let emailsSent = 0;
 
-      // 5. Check 48-hour rate limit per donor & dispatch alert email
+      // 5. Check 48-hour rate limit per donor & dispatch Push + Email alert
       for (const donor of cappedDonors) {
         const userAccount = emailByUserId.get(donor.user_id);
         if (!userAccount) continue;
 
-        // 48-hour cooldown per donor so no donor receives more than 1 urgent email per 48 hours
+        // 48-hour cooldown per donor so no donor receives more than 1 urgent alert per 48 hours
         const donorRate = await checkRateLimit(
           `donor_urgent_alert:${donor.user_id}`,
           1,
@@ -433,6 +682,17 @@ Deno.serve(async (req: Request) => {
         );
         if (!donorRate.allowed) {
           continue;
+        }
+
+        const pushRes = await dispatchBloodPushNotification({
+          userId: donor.user_id,
+          type: "urgent_request_created",
+          title: `🚨 জরুরি ${bloodGroup} রক্তের প্রয়োজন (${district})!`,
+          body: `${hospitalName} (${area}, ${district})-এ একজন মুমূর্ষু রোগীর জরুরি ${unitsRequested} ব্যাগ ${bloodGroup} রক্ত প্রয়োজন।`,
+          requestId,
+        });
+        if (pushRes.realtimePersisted) {
+          pushesSent++;
         }
 
         const sendRes = await sendUrgentBloodAlertToDonorEmail({
@@ -459,6 +719,7 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({
         success: true,
         eligible_donors: eligibleDonors.length,
+        pushes_sent: pushesSent,
         emails_sent: emailsSent,
       });
     }

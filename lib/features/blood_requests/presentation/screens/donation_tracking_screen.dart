@@ -274,13 +274,19 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 600),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // 3-Part Status Overview Card
-                _buildOverviewCard(currentReq, currentOffer),
+          child: RefreshIndicator(
+            color: AppColors.bloodRed,
+            onRefresh: () => _controller.loadFromDatabase(),
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
+              ),
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // 3-Part Status Overview Card
+                  _buildOverviewCard(currentReq, currentOffer),
                 const SizedBox(height: AppSpacing.md),
 
                 // Self-reported prototype disclaimer notice
@@ -386,6 +392,7 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
               ],
             ),
           ),
+        ),
         ),
       ),
     );

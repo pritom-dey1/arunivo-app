@@ -1,0 +1,306 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R 9 0 R 11 0 R] /Count 4 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 6740 >>
+stream
+q 0.067 0.118 0.184 rg 0.00 745.89 595.28 96.00 re f Q
+q 0.863 0.149 0.149 rg 0.00 740.89 595.28 5.00 re f Q
+q BT /F2 17.00 Tf 1.000 1.000 1.000 rg 40.00 799.89 Td (ARUNIVO HEALTHCARE - QA TESTING GUIDE) Tj ET Q
+q BT /F1 10.00 Tf 0.820 0.880 0.960 rg 40.00 777.89 Td (End-to-End Blood Donation, 90-Day Cooldown, SMTP Email & FCM Push Notification Flow) Tj ET Q
+q BT /F1 8.50 Tf 0.650 0.750 0.880 rg 40.00 759.89 Td (Document Version: 1.0  |  Module: Blood Support & Real-Time Coordination  |  Target: Android Production) Tj ET Q
+q 0.945 0.961 0.976 rg 40.00 693.89 515.28 24.00 re f Q
+q 0.149 0.408 0.878 rg 40.00 693.89 4.00 24.00 re f Q
+q BT /F2 11.50 Tf 0.067 0.118 0.184 rg 52.00 701.89 Td (1. Pre-Requisites & Two-Account Test Setup \(Requester vs. Donor\)) Tj ET Q
+q BT /F1 9.50 Tf 0.200 0.250 0.330 rg 44.00 683.89 Td (To test the complete real-world Blood Donation & Notification lifecycle end-to-end, use two) Tj ET Q
+q BT /F1 9.50 Tf 0.200 0.250 0.330 rg 44.00 670.39 Td (active user accounts \(ideally on two Android devices or one device + one emulator\):) Tj ET Q
+q BT /F1 9.50 Tf 0.200 0.250 0.330 rg 44.00 656.89 Td (  * Account A \(Requester / Patient Attendant\): Posts blood requests, reviews incoming donor) Tj ET Q
+q BT /F1 9.50 Tf 0.200 0.250 0.330 rg 44.00 643.39 Td (offers, unlocks donor phone via Two-Way Handshake, tracks live donor arrival, and confirms) Tj ET Q
+q BT /F1 9.50 Tf 0.200 0.250 0.330 rg 44.00 629.89 Td (Blood Received.) Tj ET Q
+q BT /F1 9.50 Tf 0.200 0.250 0.330 rg 44.00 616.39 Td (  * Account B \(Voluntary Donor\): Registers Donor Profile \(e.g., Blood Group: B+, District:) Tj ET Q
+q BT /F1 9.50 Tf 0.200 0.250 0.330 rg 44.00 602.89 Td (Dhaka, Willing to Donate: ON, Last Donation: Over 6 months ago / Never donated\), receives) Tj ET Q
+q BT /F1 9.50 Tf 0.200 0.250 0.330 rg 44.00 589.39 Td (Urgent Blood Alerts, submits offers, and updates live progress.) Tj ET Q
+q 0.945 0.961 0.976 rg 40.00 547.89 515.28 24.00 re f Q
+q 0.149 0.408 0.878 rg 40.00 547.89 4.00 24.00 re f Q
+q BT /F2 11.50 Tf 0.067 0.118 0.184 rg 52.00 555.89 Td (2. End-to-End QA Test Cases \(Step-by-Step Verification\)) Tj ET Q
+q 0.996 0.949 0.949 rg 0.970 0.800 0.800 RG 0.80 w 40.00 517.89 515.28 22.00 re B Q
+q 0.863 0.149 0.149 rg 40.00 517.89 56.00 22.00 re f Q
+q BT /F2 9.50 Tf 1.000 1.000 1.000 rg 49.00 524.89 Td (TC-01) Tj ET Q
+q BT /F2 10.00 Tf 0.067 0.118 0.184 rg 104.00 524.89 Td (Voluntary Donor Registration & Readiness Check) Tj ET Q
+q BT /F2 8.50 Tf 0.350 0.400 0.480 rg 453.28 524.89 Td ([  ] PASS   [  ] FAIL) Tj ET Q
+q BT /F2 8.80 Tf 0.149 0.408 0.878 rg 46.00 505.89 Td (Persona / Actor: Account B \(Donor\)) Tj ET Q
+q BT /F2 9.00 Tf 0.100 0.150 0.220 rg 46.00 492.89 Td (Test Steps:) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 54.00 480.89 Td (1. Log in with Account B, open the 'Blood' tab from the bottom navigation bar, and tap) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 64.00 468.69 Td ('Be a donor' \(or 'Donor profile'\).) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 54.00 456.49 Td (2. Select Blood Group = 'B+', District = 'Dhaka', Area = 'Bakshibazar', and check 'I) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 64.00 444.29 Td (have not donated before' \(or select a date > 90 days ago\).) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 54.00 432.09 Td (3. Ensure 'Available for blood coordination' \(Willing to Donate\) switch is turned ON and) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 64.00 419.89 Td (save the profile.) Tj ET Q
+q BT /F2 9.00 Tf 0.080 0.480 0.300 rg 46.00 405.69 Td (Expected Results \(UI + Email + Push Notification\):) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 54.00 393.69 Td (* Donor Profile status displays 'Ready to Donate' with 0 recovery cooldown days) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 62.00 381.49 Td (remaining.) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 54.00 369.29 Td (* Pull down from the top \(Pull-to-Refresh\) on the Donor Profile tab to verify data) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 62.00 357.09 Td (persists in Supabase.) Tj ET Q
+q 0.900 0.920 0.950 RG 0.60 w 40.00 340.89 m 555.28 340.89 l S Q
+q 0.996 0.949 0.949 rg 0.970 0.800 0.800 RG 0.80 w 40.00 310.89 515.28 22.00 re B Q
+q 0.863 0.149 0.149 rg 40.00 310.89 56.00 22.00 re f Q
+q BT /F2 9.50 Tf 1.000 1.000 1.000 rg 49.00 317.89 Td (TC-02) Tj ET Q
+q BT /F2 10.00 Tf 0.067 0.118 0.184 rg 104.00 317.89 Td (64-District Hospital Autocomplete & Urgent Blood Request Posting) Tj ET Q
+q BT /F2 8.50 Tf 0.350 0.400 0.480 rg 453.28 317.89 Td ([  ] PASS   [  ] FAIL) Tj ET Q
+q BT /F2 8.80 Tf 0.149 0.408 0.878 rg 46.00 298.89 Td (Persona / Actor: Account A \(Requester\) + Account B \(Donor\)) Tj ET Q
+q BT /F2 9.00 Tf 0.100 0.150 0.220 rg 46.00 285.89 Td (Test Steps:) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 54.00 273.89 Td (1. Log in with Account A, go to the 'Blood' tab, and tap 'Find blood'.) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 54.00 261.69 Td (2. Select Blood Group = 'B+', Component = 'Whole Blood', Units = 2, and Urgency =) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 64.00 249.49 Td ('Urgent'. Tap 'Continue'.) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 54.00 237.29 Td (3. In 'Hospital Name', type 'DMCH'. Tap 'Dhaka Medical College Hospital \(DMCH\)' from the) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 64.00 225.09 Td (verified autocomplete list.) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 54.00 212.89 Td (4. Verify District \('Dhaka'\) and Area \('Bakshibazar'\) auto-fill automatically. Enter) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 64.00 200.69 Td (contact details and submit.) Tj ET Q
+q BT /F2 9.00 Tf 0.080 0.480 0.300 rg 46.00 186.49 Td (Expected Results \(UI + Email + Push Notification\):) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 54.00 174.49 Td (* The new Urgent B+ request immediately appears at the top of the Blood Support feed as) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 62.00 162.29 Td ('Active'.) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 54.00 150.09 Td (* Account B \(eligible B+ donor in Dhaka\) immediately receives: \(1\) an FCM Push) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 62.00 137.89 Td (Notification on their phone \(even if the app is closed\), \(2\) an in-app floating banner +) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 62.00 125.69 Td (bell badge, and \(3\) a branded Urgent Blood Alert Email in their Gmail inbox.) Tj ET Q
+q 0.900 0.920 0.950 RG 0.60 w 40.00 109.49 m 555.28 109.49 l S Q
+q 0.850 0.880 0.920 RG 0.70 w 40.00 36.00 m 555.28 36.00 l S Q
+q BT /F1 8.00 Tf 0.450 0.500 0.580 rg 40.00 22.00 Td (Arunivo Healthcare Network \(Bangladesh\) - Confidential QA Manual) Tj ET Q
+q BT /F2 8.00 Tf 0.450 0.500 0.580 rg 500.28 22.00 Td (Page 1) Tj ET Q
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 7929 >>
+stream
+q 0.067 0.118 0.184 rg 0.00 799.89 595.28 42.00 re f Q
+q 0.863 0.149 0.149 rg 0.00 796.89 595.28 3.00 re f Q
+q BT /F2 10.50 Tf 1.000 1.000 1.000 rg 40.00 815.89 Td (ARUNIVO - Blood Donation E2E QA Testing Guide) Tj ET Q
+q BT /F1 9.50 Tf 0.820 0.880 0.960 rg 455.28 815.89 Td (Page 2) Tj ET Q
+q 0.996 0.949 0.949 rg 0.970 0.800 0.800 RG 0.80 w 40.00 753.89 515.28 22.00 re B Q
+q 0.863 0.149 0.149 rg 40.00 753.89 56.00 22.00 re f Q
+q BT /F2 9.50 Tf 1.000 1.000 1.000 rg 49.00 760.89 Td (TC-03) Tj ET Q
+q BT /F2 10.00 Tf 0.067 0.118 0.184 rg 104.00 760.89 Td (Smart Filter Verification \(District, Blood Group & 48-Hour Rate Limit\)) Tj ET Q
+q BT /F2 8.50 Tf 0.350 0.400 0.480 rg 453.28 760.89 Td ([  ] PASS   [  ] FAIL) Tj ET Q
+q BT /F2 8.80 Tf 0.149 0.408 0.878 rg 46.00 741.89 Td (Persona / Actor: Account A \(Requester\) + Account B \(Donor\)) Tj ET Q
+q BT /F2 9.00 Tf 0.100 0.150 0.220 rg 46.00 728.89 Td (Test Steps:) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 54.00 716.89 Td (1. With Account A, post a Standard \(non-urgent\) B+ request in Dhaka -> Verify NO urgent) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 64.00 704.69 Td (broadcast email/push is sent to Account B.) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 54.00 692.49 Td (2. With Account A, post an Urgent B+ request in 'Sylhet' \(different district\) -> Verify) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 64.00 680.29 Td (Account B \(Dhaka\) is NOT spammed.) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 54.00 668.09 Td (3. With Account A, post a second Urgent B+ request in 'Dhaka' within 48 hours of TC-02.) Tj ET Q
+q BT /F2 9.00 Tf 0.080 0.480 0.300 rg 46.00 653.89 Td (Expected Results \(UI + Email + Push Notification\):) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 54.00 641.89 Td (* The 48-hour per-donor anti-spam rate limiter blocks sending a second urgent alert) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 62.00 629.69 Td (email/push to Account B within 48 hours.) Tj ET Q
+q 0.900 0.920 0.950 RG 0.60 w 40.00 613.49 m 555.28 613.49 l S Q
+q 0.996 0.949 0.949 rg 0.970 0.800 0.800 RG 0.80 w 40.00 583.49 515.28 22.00 re B Q
+q 0.863 0.149 0.149 rg 40.00 583.49 56.00 22.00 re f Q
+q BT /F2 9.50 Tf 1.000 1.000 1.000 rg 49.00 590.49 Td (TC-04) Tj ET Q
+q BT /F2 10.00 Tf 0.067 0.118 0.184 rg 104.00 590.49 Td (Submitting a Blood Donation Offer & Exchange Mode Guard) Tj ET Q
+q BT /F2 8.50 Tf 0.350 0.400 0.480 rg 453.28 590.49 Td ([  ] PASS   [  ] FAIL) Tj ET Q
+q BT /F2 8.80 Tf 0.149 0.408 0.878 rg 46.00 571.49 Td (Persona / Actor: Account B \(Donor\) + Account A \(Requester\)) Tj ET Q
+q BT /F2 9.00 Tf 0.100 0.150 0.220 rg 46.00 558.49 Td (Test Steps:) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 54.00 546.49 Td (1. With Account B \(B+ donor\), tap 'I want to donate' on an O+ request first -> Verify) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 64.00 534.29 Td (the orange 'Exchange Donation Mode' warning and mandatory confirmation checkbox appear.) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 54.00 522.09 Td (2. Now tap 'I want to donate' on Account A's Urgent B+ request from TC-02.) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 54.00 509.89 Td (3. Enter Preferred Arrival Time \(e.g., 'Today within 1 hour'\) and a note, then tap) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 64.00 497.69 Td ('Submit Donation Offer'.) Tj ET Q
+q BT /F2 9.00 Tf 0.080 0.480 0.300 rg 46.00 483.49 Td (Expected Results \(UI + Email + Push Notification\):) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 54.00 471.49 Td (* Offer status becomes 'Offer Sent'. Both parties' phone numbers remain MASKED \(+880) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 62.00 459.29 Td (17..-....67\) for privacy.) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 54.00 447.09 Td (* Account A \(Requester\) immediately receives: \(1\) a Push Notification \('New Blood Offer) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 62.00 434.89 Td (Received'\), and \(2\) an Email with donor details, Two-Way Handshake instructions, and the) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 62.00 422.69 Td (Anti-Scam warning.) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 54.00 410.49 Td (* Tapping the push notification on Account A's phone deep-routes directly to the Request) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 62.00 398.29 Td (Details screen.) Tj ET Q
+q 0.900 0.920 0.950 RG 0.60 w 40.00 382.09 m 555.28 382.09 l S Q
+q 0.996 0.949 0.949 rg 0.970 0.800 0.800 RG 0.80 w 40.00 352.09 515.28 22.00 re B Q
+q 0.863 0.149 0.149 rg 40.00 352.09 56.00 22.00 re f Q
+q BT /F2 9.50 Tf 1.000 1.000 1.000 rg 49.00 359.09 Td (TC-05) Tj ET Q
+q BT /F2 10.00 Tf 0.067 0.118 0.184 rg 104.00 359.09 Td (Two-Way Handshake \(Accepting Offer & Unlocking Phone Numbers\)) Tj ET Q
+q BT /F2 8.50 Tf 0.350 0.400 0.480 rg 453.28 359.09 Td ([  ] PASS   [  ] FAIL) Tj ET Q
+q BT /F2 8.80 Tf 0.149 0.408 0.878 rg 46.00 340.09 Td (Persona / Actor: Account A \(Requester\) + Account B \(Donor\)) Tj ET Q
+q BT /F2 9.00 Tf 0.100 0.150 0.220 rg 46.00 327.09 Td (Test Steps:) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 54.00 315.09 Td (1. On Account A, open Request Details \(or Dashboard -> Blood Requests\) and tap 'Accept) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 64.00 302.89 Td (Offer' on Account B's incoming offer.) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 54.00 290.69 Td (2. Pull down to refresh on Account B's phone \(or tap the incoming Push Notification\).) Tj ET Q
+q BT /F2 9.00 Tf 0.080 0.480 0.300 rg 46.00 276.49 Td (Expected Results \(UI + Email + Push Notification\):) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 54.00 264.49 Td (* Offer status updates to 'Coordination Confirmed'.) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 54.00 252.29 Td (* Both Account A and Account B can now see each other's full unmasked phone number and) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 62.00 240.09 Td (tap to call/copy.) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 54.00 227.89 Td (* Account B \(Donor\) immediately receives a Push Notification: 'Your blood donation offer) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 62.00 215.69 Td (has been accepted!') Tj ET Q
+q 0.900 0.920 0.950 RG 0.60 w 40.00 199.49 m 555.28 199.49 l S Q
+q 0.996 0.949 0.949 rg 0.970 0.800 0.800 RG 0.80 w 40.00 169.49 515.28 22.00 re B Q
+q 0.863 0.149 0.149 rg 40.00 169.49 56.00 22.00 re f Q
+q BT /F2 9.50 Tf 1.000 1.000 1.000 rg 49.00 176.49 Td (TC-06) Tj ET Q
+q BT /F2 10.00 Tf 0.067 0.118 0.184 rg 104.00 176.49 Td (Live Hospital Arrival & Donation Progress Tracking \(4 Stages\)) Tj ET Q
+q BT /F2 8.50 Tf 0.350 0.400 0.480 rg 453.28 176.49 Td ([  ] PASS   [  ] FAIL) Tj ET Q
+q BT /F2 8.80 Tf 0.149 0.408 0.878 rg 46.00 157.49 Td (Persona / Actor: Account B \(Donor\) + Account A \(Requester\)) Tj ET Q
+q BT /F2 9.00 Tf 0.100 0.150 0.220 rg 46.00 144.49 Td (Test Steps:) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 54.00 132.49 Td (1. On Account B \(Donor View in Donation Tracking screen\), sequentially tap through the 4) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 64.00 120.29 Td (progress milestones:) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 54.00 108.09 Td (2.   \(a\) 'On the Way' -> \(b\) 'Arrived at Hospital' -> \(c\) 'Donation Started' -> \(d\)) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 64.00 95.89 Td ('Donation Complete'.) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 54.00 83.69 Td (3. Observe Account A's phone after each stage update \(and test Pull-to-Refresh on) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 64.00 71.49 Td (Account A's Donation Tracking screen\).) Tj ET Q
+q BT /F2 9.00 Tf 0.080 0.480 0.300 rg 46.00 57.29 Td (Expected Results \(UI + Email + Push Notification\):) Tj ET Q
+q 0.850 0.880 0.920 RG 0.70 w 40.00 36.00 m 555.28 36.00 l S Q
+q BT /F1 8.00 Tf 0.450 0.500 0.580 rg 40.00 22.00 Td (Arunivo Healthcare Network \(Bangladesh\) - Confidential QA Manual) Tj ET Q
+q BT /F2 8.00 Tf 0.450 0.500 0.580 rg 500.28 22.00 Td (Page 2) Tj ET Q
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 10 0 R >>
+endobj
+10 0 obj
+<< /Length 7606 >>
+stream
+q 0.067 0.118 0.184 rg 0.00 799.89 595.28 42.00 re f Q
+q 0.863 0.149 0.149 rg 0.00 796.89 595.28 3.00 re f Q
+q BT /F2 10.50 Tf 1.000 1.000 1.000 rg 40.00 815.89 Td (ARUNIVO - Blood Donation E2E QA Testing Guide) Tj ET Q
+q BT /F1 9.50 Tf 0.820 0.880 0.960 rg 455.28 815.89 Td (Page 3) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 54.00 773.89 Td (* At each of the 4 stages, Account A \(Requester\) receives an instant Push Notification) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 62.00 761.69 Td (\('Donor is On the Way', 'Donor Arrived at Hospital', 'Donation Started', 'Donor Reported) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 62.00 749.49 Td (Donation Complete'\).) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 54.00 737.29 Td (* Important Safety Rule: Even after the donor marks 'Donation Complete', the blood) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 62.00 725.09 Td (request remains 'Active' until the requester confirms receipt.) Tj ET Q
+q 0.900 0.920 0.950 RG 0.60 w 40.00 708.89 m 555.28 708.89 l S Q
+q 0.996 0.949 0.949 rg 0.970 0.800 0.800 RG 0.80 w 40.00 678.89 515.28 22.00 re B Q
+q 0.863 0.149 0.149 rg 40.00 678.89 56.00 22.00 re f Q
+q BT /F2 9.50 Tf 1.000 1.000 1.000 rg 49.00 685.89 Td (TC-07) Tj ET Q
+q BT /F2 10.00 Tf 0.067 0.118 0.184 rg 104.00 685.89 Td (Medical Deferral & Anti-Scam Fraud Report Guards) Tj ET Q
+q BT /F2 8.50 Tf 0.350 0.400 0.480 rg 453.28 685.89 Td ([  ] PASS   [  ] FAIL) Tj ET Q
+q BT /F2 8.80 Tf 0.149 0.408 0.878 rg 46.00 666.89 Td (Persona / Actor: Account B \(Donor\) + Account A \(Requester\)) Tj ET Q
+q BT /F2 9.00 Tf 0.100 0.150 0.220 rg 46.00 653.89 Td (Test Steps:) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 54.00 641.89 Td (1. On a separate test offer, test 'Medically Deferred at Screening' \(Donor View\) ->) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 64.00 629.69 Td (Verify offer transitions to 'Unable to Proceed' while the parent blood request stays) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 64.00 617.49 Td ('Active' for other donors.) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 54.00 605.29 Td (2. On another test offer, tap 'Report Fraud / Safety Issue' \(Requester View\), select) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 64.00 593.09 Td ('Asked for advance bKash/Nagad travel fare', and submit.) Tj ET Q
+q BT /F2 9.00 Tf 0.080 0.480 0.300 rg 46.00 578.89 Td (Expected Results \(UI + Email + Push Notification\):) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 54.00 566.89 Td (* The reported offer is immediately terminated \('Offer Withdrawn'\) and flagged for fraud) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 62.00 554.69 Td (review, while the parent request stays active.) Tj ET Q
+q 0.900 0.920 0.950 RG 0.60 w 40.00 538.49 m 555.28 538.49 l S Q
+q 0.996 0.949 0.949 rg 0.970 0.800 0.800 RG 0.80 w 40.00 508.49 515.28 22.00 re B Q
+q 0.863 0.149 0.149 rg 40.00 508.49 56.00 22.00 re f Q
+q BT /F2 9.50 Tf 1.000 1.000 1.000 rg 49.00 515.49 Td (TC-08) Tj ET Q
+q BT /F2 10.00 Tf 0.067 0.118 0.184 rg 104.00 515.49 Td (Confirming Blood Receipt, Digital Certificate & 90-Day Cooldown Trigger) Tj ET Q
+q BT /F2 8.50 Tf 0.350 0.400 0.480 rg 453.28 515.49 Td ([  ] PASS   [  ] FAIL) Tj ET Q
+q BT /F2 8.80 Tf 0.149 0.408 0.878 rg 46.00 496.49 Td (Persona / Actor: Account A \(Requester\) + Account B \(Donor\)) Tj ET Q
+q BT /F2 9.00 Tf 0.100 0.150 0.220 rg 46.00 483.49 Td (Test Steps:) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 54.00 471.49 Td (1. On Account A \(Requester View in Donation Tracking screen for TC-06\), write a thank-) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 64.00 459.29 Td (you note in Bangla/English and tap 'Confirm Blood Received'.) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 54.00 447.09 Td (2. Switch to Account B \(Donor\) -> check the incoming Push Notification and open 'Donor) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 64.00 434.89 Td (Profile' / 'Dashboard -> Donor Profile'.) Tj ET Q
+q BT /F2 9.00 Tf 0.080 0.480 0.300 rg 46.00 420.69 Td (Expected Results \(UI + Email + Push Notification\):) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 54.00 408.69 Td (* The blood request status transitions to 'Fulfilled' \(when all requested units are) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 62.00 396.49 Td (collected\).) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 54.00 384.29 Td (* Account B receives a Push Notification \('Digital Certificate Ready!'\). Tapping it) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 62.00 372.09 Td (opens the Donor Profile sheet.) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 54.00 359.89 Td (* A verified Digital Certificate \(with hospital name, certificate number, and) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 62.00 347.69 Td (requester's thank-you note\) is added to Account B's Donation History.) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 54.00 335.49 Td (* Account B's Donor Profile automatically enters 'Recovery Cooldown \(90 days left\)' and) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 62.00 323.29 Td (the 'Active Donation in Progress' banner disappears.) Tj ET Q
+q 0.900 0.920 0.950 RG 0.60 w 40.00 307.09 m 555.28 307.09 l S Q
+q 0.996 0.949 0.949 rg 0.970 0.800 0.800 RG 0.80 w 40.00 277.09 515.28 22.00 re B Q
+q 0.863 0.149 0.149 rg 40.00 277.09 56.00 22.00 re f Q
+q BT /F2 9.50 Tf 1.000 1.000 1.000 rg 49.00 284.09 Td (TC-09) Tj ET Q
+q BT /F2 10.00 Tf 0.067 0.118 0.184 rg 104.00 284.09 Td (90-Day Cooldown Email/Push Protection & Post-90-Day Re-Eligibility) Tj ET Q
+q BT /F2 8.50 Tf 0.350 0.400 0.480 rg 453.28 284.09 Td ([  ] PASS   [  ] FAIL) Tj ET Q
+q BT /F2 8.80 Tf 0.149 0.408 0.878 rg 46.00 265.09 Td (Persona / Actor: Account A \(Requester\) + Account B \(Donor\)) Tj ET Q
+q BT /F2 9.00 Tf 0.100 0.150 0.220 rg 46.00 252.09 Td (Test Steps:) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 54.00 240.09 Td (1. While Account B is in the 90-day recovery cooldown \(e.g., 90 days left\), use Account) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 64.00 227.89 Td (A to post a new Urgent B+ request in Dhaka.) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 54.00 215.69 Td (2. Verify that Account B does NOT receive any urgent alert email or push notification) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 64.00 203.49 Td (during their 90-day recovery period.) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 54.00 191.29 Td (3. Now open Account B's 'Edit Donor Profile', set 'Last Donation Date' to more than 90) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 64.00 179.09 Td (days ago \(e.g., 4 months ago\), and save.) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 54.00 166.89 Td (4. Post another Urgent B+ request in Dhaka \(after clearing or waiting past the rate) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 64.00 154.69 Td (limit\).) Tj ET Q
+q BT /F2 9.00 Tf 0.080 0.480 0.300 rg 46.00 140.49 Td (Expected Results \(UI + Email + Push Notification\):) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 54.00 128.49 Td (* During the 90-day cooldown: 0 urgent alert emails/pushes are sent to Account B.) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 54.00 116.29 Td (* After 90 days have elapsed: Account B's status returns to 'Ready to Donate' \(0 days) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 62.00 104.09 Td (left\) and urgent B+ alerts in Dhaka resume normally.) Tj ET Q
+q 0.900 0.920 0.950 RG 0.60 w 40.00 87.89 m 555.28 87.89 l S Q
+q 0.850 0.880 0.920 RG 0.70 w 40.00 36.00 m 555.28 36.00 l S Q
+q BT /F1 8.00 Tf 0.450 0.500 0.580 rg 40.00 22.00 Td (Arunivo Healthcare Network \(Bangladesh\) - Confidential QA Manual) Tj ET Q
+q BT /F2 8.00 Tf 0.450 0.500 0.580 rg 500.28 22.00 Td (Page 3) Tj ET Q
+endstream
+endobj
+11 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 12 0 R >>
+endobj
+12 0 obj
+<< /Length 3388 >>
+stream
+q 0.067 0.118 0.184 rg 0.00 799.89 595.28 42.00 re f Q
+q 0.863 0.149 0.149 rg 0.00 796.89 595.28 3.00 re f Q
+q BT /F2 10.50 Tf 1.000 1.000 1.000 rg 40.00 815.89 Td (ARUNIVO - Blood Donation E2E QA Testing Guide) Tj ET Q
+q BT /F1 9.50 Tf 0.820 0.880 0.960 rg 455.28 815.89 Td (Page 4) Tj ET Q
+q 0.996 0.949 0.949 rg 0.970 0.800 0.800 RG 0.80 w 40.00 753.89 515.28 22.00 re B Q
+q 0.863 0.149 0.149 rg 40.00 753.89 56.00 22.00 re f Q
+q BT /F2 9.50 Tf 1.000 1.000 1.000 rg 49.00 760.89 Td (TC-10) Tj ET Q
+q BT /F2 10.00 Tf 0.067 0.118 0.184 rg 104.00 760.89 Td (Logout Device Token Cleanup & Pull-to-Refresh Verification) Tj ET Q
+q BT /F2 8.50 Tf 0.350 0.400 0.480 rg 453.28 760.89 Td ([  ] PASS   [  ] FAIL) Tj ET Q
+q BT /F2 8.80 Tf 0.149 0.408 0.878 rg 46.00 741.89 Td (Persona / Actor: Account B \(Donor\)) Tj ET Q
+q BT /F2 9.00 Tf 0.100 0.150 0.220 rg 46.00 728.89 Td (Test Steps:) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 54.00 716.89 Td (1. Test Pull-to-Refresh \(swipe down from top\) across all 7 supported views: Home, Blood) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 64.00 704.69 Td (Feed, Request Details, Donation Tracking, Notification Center Sheet, Dashboard -> Blood) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 64.00 692.49 Td (Requests, and Dashboard -> Donor Profile.) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 54.00 680.29 Td (2. Log out of Account B from Dashboard -> Settings -> Log Out.) Tj ET Q
+q BT /F1 9.00 Tf 0.200 0.250 0.320 rg 54.00 668.09 Td (3. Trigger a blood notification targeted at Account B while logged out.) Tj ET Q
+q BT /F2 9.00 Tf 0.080 0.480 0.300 rg 46.00 653.89 Td (Expected Results \(UI + Email + Push Notification\):) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 54.00 641.89 Td (* All 7 screens smoothly display the refresh spinner and reload live data from Supabase.) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 54.00 629.69 Td (* Upon logout, Account B's FCM device token is deleted from Supabase) Tj ET Q
+q BT /F1 9.00 Tf 0.120 0.320 0.220 rg 62.00 617.49 Td (\(`public.user_push_tokens`\), ensuring no notifications arrive on a logged-out device.) Tj ET Q
+q 0.900 0.920 0.950 RG 0.60 w 40.00 601.29 m 555.28 601.29 l S Q
+q 0.945 0.961 0.976 rg 40.00 567.29 515.28 24.00 re f Q
+q 0.149 0.408 0.878 rg 40.00 567.29 4.00 24.00 re f Q
+q BT /F2 11.50 Tf 0.067 0.118 0.184 rg 52.00 575.29 Td (3. QA Tester Sign-Off & Bug Report Log) Tj ET Q
+q BT /F1 9.50 Tf 0.200 0.250 0.330 rg 44.00 557.29 Td (Tester Name: ___________________________    Device / OS Version: ___________________________) Tj ET Q
+q BT /F1 9.50 Tf 0.200 0.250 0.330 rg 44.00 543.79 Td (Date: _______________) Tj ET Q
+q BT /F1 9.50 Tf 0.200 0.250 0.330 rg 44.00 524.29 Td (Overall Status:   [  ] APPROVED FOR RELEASE     [  ] APPROVED WITH MINOR NOTES     [  ]) Tj ET Q
+q BT /F1 9.50 Tf 0.200 0.250 0.330 rg 44.00 510.79 Td (BLOCKED \(SEE NOTES\)) Tj ET Q
+q BT /F1 9.50 Tf 0.200 0.250 0.330 rg 44.00 491.29 Td (Notes / Observations: ______________________________________________________________________) Tj ET Q
+q BT /F1 9.50 Tf 0.200 0.250 0.330 rg 44.00 477.79 Td (_______________________) Tj ET Q
+q 0.850 0.880 0.920 RG 0.70 w 40.00 36.00 m 555.28 36.00 l S Q
+q BT /F1 8.00 Tf 0.450 0.500 0.580 rg 40.00 22.00 Td (Arunivo Healthcare Network \(Bangladesh\) - Confidential QA Manual) Tj ET Q
+q BT /F2 8.00 Tf 0.450 0.500 0.580 rg 500.28 22.00 Td (Page 4) Tj ET Q
+endstream
+endobj
+xref
+0 13
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000140 00000 n 
+0000000237 00000 n 
+0000000339 00000 n 
+0000000481 00000 n 
+0000007273 00000 n 
+0000007415 00000 n 
+0000015396 00000 n 
+0000015539 00000 n 
+0000023198 00000 n 
+0000023342 00000 n 
+trailer
+<< /Size 13 /Root 1 0 R >>
+startxref
+26783
+%%EOF

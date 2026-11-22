@@ -80,12 +80,23 @@ class DashboardOverviewTab extends StatelessWidget {
 
         final hasDonor = bloodController.hasDonorProfile;
 
-        return SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.md,
-          ),
-          child: Center(
+        return RefreshIndicator(
+          color: AppColors.primary,
+          onRefresh: () async {
+            await Future.wait([
+              appointmentsController.loadFromDatabase(),
+              bloodController.loadFromDatabase(),
+            ]);
+          },
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
+            ),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.md,
+            ),
+            child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 600),
               child: Column(

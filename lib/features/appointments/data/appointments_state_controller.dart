@@ -1,13 +1,153 @@
+import 'dart:async';
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../auth/presentation/controllers/auth_controller.dart';
+import '../../dashboard/data/user_profile_controller.dart';
 import '../../prescriptions/data/models/prescription_model.dart';
 import 'models/appointment_model.dart';
 
-/// In-memory state controller managing patient appointments and prescriptions.
-///
-/// Designed cleanly for prototype demonstration. All data remains local in-memory
-/// and resets on application restart.
+/// Persisted practice & verification profile for a doctor in `public.doctor_profiles`.
+class DoctorPracticeProfile {
+  final String userId;
+  final String fullName;
+  final String bmdcNumber;
+  final String specialty;
+  final String degrees;
+  final String designation;
+  final int experienceYears;
+  final String chamberHospital;
+  final String chamberArea;
+  final String chamberRoom;
+  final String visitingDays;
+  final String visitingStartTime;
+  final String visitingEndTime;
+  final int newPatientFee;
+  final int followUpFee;
+  final String verificationStatus; // unverified, pending, verified
+  final double rating;
+  final int reviewsCount;
+
+  const DoctorPracticeProfile({
+    required this.userId,
+    required this.fullName,
+    this.bmdcNumber = 'A-74291',
+    this.specialty = 'Cardiology & Internal Medicine',
+    this.degrees = 'MBBS, FCPS',
+    this.designation = 'Senior Consultant & Specialist',
+    this.experienceYears = 8,
+    this.chamberHospital = 'Labaid Specialized Hospital',
+    this.chamberArea = 'Dhanmondi, Dhaka',
+    this.chamberRoom = 'Room 402, 4th Floor',
+    this.visitingDays = 'Mon - Fri',
+    this.visitingStartTime = '04:00 PM',
+    this.visitingEndTime = '09:00 PM',
+    this.newPatientFee = 1000,
+    this.followUpFee = 700,
+    this.verificationStatus = 'unverified',
+    this.rating = 5.0,
+    this.reviewsCount = 0,
+  });
+
+  DoctorPracticeProfile copyWith({
+    String? userId,
+    String? fullName,
+    String? bmdcNumber,
+    String? specialty,
+    String? degrees,
+    String? designation,
+    int? experienceYears,
+    String? chamberHospital,
+    String? chamberArea,
+    String? chamberRoom,
+    String? visitingDays,
+    String? visitingStartTime,
+    String? visitingEndTime,
+    int? newPatientFee,
+    int? followUpFee,
+    String? verificationStatus,
+    double? rating,
+    int? reviewsCount,
+  }) {
+    return DoctorPracticeProfile(
+      userId: userId ?? this.userId,
+      fullName: fullName ?? this.fullName,
+      bmdcNumber: bmdcNumber ?? this.bmdcNumber,
+      specialty: specialty ?? this.specialty,
+      degrees: degrees ?? this.degrees,
+      designation: designation ?? this.designation,
+      experienceYears: experienceYears ?? this.experienceYears,
+      chamberHospital: chamberHospital ?? this.chamberHospital,
+      chamberArea: chamberArea ?? this.chamberArea,
+      chamberRoom: chamberRoom ?? this.chamberRoom,
+      visitingDays: visitingDays ?? this.visitingDays,
+      visitingStartTime: visitingStartTime ?? this.visitingStartTime,
+      visitingEndTime: visitingEndTime ?? this.visitingEndTime,
+      newPatientFee: newPatientFee ?? this.newPatientFee,
+      followUpFee: followUpFee ?? this.followUpFee,
+      verificationStatus: verificationStatus ?? this.verificationStatus,
+      rating: rating ?? this.rating,
+      reviewsCount: reviewsCount ?? this.reviewsCount,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'user_id': userId,
+      'full_name': fullName,
+      'bmdc_number': bmdcNumber,
+      'specialty': specialty,
+      'degrees': degrees,
+      'designation': designation,
+      'experience_years': experienceYears,
+      'chamber_hospital': chamberHospital,
+      'chamber_area': chamberArea,
+      'chamber_room': chamberRoom,
+      'visiting_days': visitingDays,
+      'visiting_start_time': visitingStartTime,
+      'visiting_end_time': visitingEndTime,
+      'new_patient_fee': newPatientFee,
+      'follow_up_fee': followUpFee,
+      'verification_status': verificationStatus,
+      'rating': rating,
+      'reviews_count': reviewsCount,
+      'updated_at': DateTime.now().toIso8601String(),
+    };
+  }
+
+  factory DoctorPracticeProfile.fromMap(Map<String, dynamic> map) {
+    return DoctorPracticeProfile(
+      userId: map['user_id'] as String? ?? 'default_doctor',
+      fullName: map['full_name'] as String? ?? 'Dr. Priya Dey',
+      bmdcNumber: map['bmdc_number'] as String? ?? 'A-74291',
+      specialty:
+          map['specialty'] as String? ?? 'Cardiology & Internal Medicine',
+      degrees: map['degrees'] as String? ?? 'MBBS, FCPS',
+      designation:
+          map['designation'] as String? ?? 'Senior Consultant & Specialist',
+      experienceYears: (map['experience_years'] as num?)?.toInt() ?? 8,
+      chamberHospital:
+          map['chamber_hospital'] as String? ?? 'Labaid Specialized Hospital',
+      chamberArea: map['chamber_area'] as String? ?? 'Dhanmondi, Dhaka',
+      chamberRoom: map['chamber_room'] as String? ?? 'Room 402, 4th Floor',
+      visitingDays: map['visiting_days'] as String? ?? 'Mon - Fri',
+      visitingStartTime: map['visiting_start_time'] as String? ?? '04:00 PM',
+      visitingEndTime: map['visiting_end_time'] as String? ?? '09:00 PM',
+      newPatientFee: (map['new_patient_fee'] as num?)?.toInt() ?? 1000,
+      followUpFee: (map['follow_up_fee'] as num?)?.toInt() ?? 700,
+      verificationStatus: map['verification_status'] as String? ?? 'unverified',
+      rating: (map['rating'] as num?)?.toDouble() ?? 5.0,
+      reviewsCount: (map['reviews_count'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+/// State controller managing patient & doctor appointments, digital prescriptions,
+/// and doctor practice settings, synchronized with Supabase (`public.appointments`,
+/// `public.prescriptions`, `public.doctor_profiles`).
 class AppointmentsStateController extends ChangeNotifier {
   static final AppointmentsStateController _instance =
       AppointmentsStateController._internal();
@@ -15,21 +155,160 @@ class AppointmentsStateController extends ChangeNotifier {
 
   AppointmentsStateController._internal() {
     _initSampleData();
+    AuthController.instance.addListener(_onAuthChanged);
+    if (!_isTestEnv) {
+      unawaited(loadFromDatabase());
+    }
   }
 
   final List<AppointmentModel> _appointments = [];
   final List<PrescriptionModel> _prescriptions = [];
+  DoctorPracticeProfile _doctorProfile = const DoctorPracticeProfile(
+    userId: 'default_doctor',
+    fullName: 'Dr. Priya Dey',
+  );
+  bool _isLoadingFromDb = false;
 
   List<AppointmentModel> get appointments => List.unmodifiable(_appointments);
   List<PrescriptionModel> get prescriptions =>
       List.unmodifiable(_prescriptions);
+  DoctorPracticeProfile get doctorProfile => _doctorProfile;
+  bool get isLoadingFromDb => _isLoadingFromDb;
+
+  /// Appointments awaiting doctor approval (`pending`).
+  List<AppointmentModel> get pendingDoctorRequests => _appointments
+      .where((a) => a.status == AppointmentStatus.pending)
+      .toList();
+
+  /// Confirmed upcoming appointments (`confirmed`).
+  List<AppointmentModel> get confirmedDoctorAppointments => _appointments
+      .where((a) => a.status == AppointmentStatus.confirmed)
+      .toList();
+
+  /// Historical appointments (`completed` or `cancelled`).
+  List<AppointmentModel> get historicalDoctorAppointments => _appointments
+      .where(
+        (a) =>
+            a.status == AppointmentStatus.completed ||
+            a.status == AppointmentStatus.cancelled,
+      )
+      .toList();
+
+  bool get _isTestEnv =>
+      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+
+  String get _activeUserId {
+    final customUserId = AuthController.instance.currentUser?.id;
+    if (customUserId != null && customUserId.isNotEmpty) {
+      return customUserId;
+    }
+    try {
+      final supaUserId = Supabase.instance.client.auth.currentUser?.id;
+      if (supaUserId != null && supaUserId.isNotEmpty) {
+        return supaUserId;
+      }
+    } catch (_) {}
+    return 'default_user';
+  }
+
+  SupabaseClient? get _supabaseOrNull {
+    if (_isTestEnv) return null;
+    try {
+      return Supabase.instance.client;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _onAuthChanged() {
+    final user = AuthController.instance.currentUser;
+    if (user != null && user.isDoctor) {
+      _doctorProfile = _doctorProfile.copyWith(
+        userId: user.id,
+        fullName: user.fullName.startsWith('Dr.')
+            ? user.fullName
+            : 'Dr. ${user.fullName}',
+        verificationStatus: user.doctorApprovalStatus ?? _doctorProfile.verificationStatus,
+      );
+    }
+    if (!_isTestEnv) {
+      unawaited(loadFromDatabase());
+    }
+  }
+
+  /// Synchronizes appointments, prescriptions, and doctor profile from Supabase.
+  Future<void> loadFromDatabase() async {
+    final client = _supabaseOrNull;
+    if (client == null) return;
+
+    _isLoadingFromDb = true;
+    notifyListeners();
+
+    try {
+      final userId = _activeUserId;
+
+      // 1. Load Appointments from public.appointments
+      final aptRows = await client
+          .from('appointments')
+          .select()
+          .order('appointment_date', ascending: false);
+
+      if (aptRows.isNotEmpty) {
+        final dbApts = aptRows.map(AppointmentModel.fromMap).toList();
+        final existingSampleIds = dbApts.map((a) => a.id).toSet();
+        final sampleFallbacks = _appointments
+            .where((a) => !existingSampleIds.contains(a.id))
+            .toList();
+        _appointments
+          ..clear()
+          ..addAll(dbApts)
+          ..addAll(sampleFallbacks);
+      }
+
+      // 2. Load Prescriptions from public.prescriptions
+      final rxRows = await client
+          .from('prescriptions')
+          .select()
+          .order('prescription_date', ascending: false);
+
+      if (rxRows.isNotEmpty) {
+        final dbRxs = rxRows.map(PrescriptionModel.fromMap).toList();
+        final existingRxIds = dbRxs.map((r) => r.id).toSet();
+        final sampleRxFallbacks = _prescriptions
+            .where((r) => !existingRxIds.contains(r.id))
+            .toList();
+        _prescriptions
+          ..clear()
+          ..addAll(dbRxs)
+          ..addAll(sampleRxFallbacks);
+      }
+
+      // 3. Load Doctor Profile if authenticated
+      if (userId != 'default_user') {
+        final docRow = await client
+            .from('doctor_profiles')
+            .select()
+            .eq('user_id', userId)
+            .maybeSingle();
+        if (docRow != null) {
+          _doctorProfile = DoctorPracticeProfile.fromMap(docRow);
+        }
+      }
+    } catch (e) {
+      debugPrint('AppointmentsStateController: database sync error ($e)');
+    } finally {
+      _isLoadingFromDb = false;
+      notifyListeners();
+    }
+  }
 
   void _initSampleData() {
     final now = DateTime.now();
     final currentUser = AuthController.instance.currentUser;
-    final patientName = (currentUser != null && currentUser.fullName.trim().isNotEmpty)
-        ? currentUser.fullName.trim()
-        : 'Patient Guest';
+    final patientName =
+        (currentUser != null && currentUser.fullName.trim().isNotEmpty)
+            ? currentUser.fullName.trim()
+            : 'Patient Guest';
 
     // 1. Sample Prescriptions (Finalized & Amended — Drafts are never exposed to patients)
     final rxCompleted = PrescriptionModel(
@@ -38,19 +317,23 @@ class AppointmentsStateController extends ChangeNotifier {
       appointmentId: 'ARN-APT-2026-042',
       doctorName: 'Dr. Nusrat Jahan',
       doctorSpecialty: 'Pediatrics & Family Wellness',
-      doctorDesignation: 'Assistant Professor & Specialist, MBBS, FCPS (Pediatrics)',
+      doctorDesignation:
+          'Assistant Professor & Specialist, MBBS, FCPS (Pediatrics)',
       doctorHospital: 'Dhaka Medical College Hospital',
       doctorBmdc: 'BMDC Reg #A-58210',
       patientName: patientName,
       patientAge: '29 Yrs',
       patientGender: 'Male',
-      patientSymptoms: 'Seasonal allergic rhinitis with throat irritation and frequent sneezing during weather transition.',
-      patientVitals: 'BP: 118/76 mmHg • Pulse: 72 bpm • Weight: 66 kg • Temp: 98.4°F',
+      patientSymptoms:
+          'Seasonal allergic rhinitis with throat irritation and frequent sneezing during weather transition.',
+      patientVitals:
+          'BP: 118/76 mmHg • Pulse: 72 bpm • Weight: 66 kg • Temp: 98.4°F',
       appointmentDate: now.subtract(const Duration(days: 4)),
       prescriptionDate: now.subtract(const Duration(days: 4)),
       status: PrescriptionStatus.finalized,
       versionNumber: 1,
-      clinicalImpression: 'Seasonal allergic rhinitis with mild pharyngeal irritation. Vital signs within normal baseline.',
+      clinicalImpression:
+          'Seasonal allergic rhinitis with mild pharyngeal irritation. Vital signs within normal baseline.',
       medications: const [
         PrescriptionMedicationItem(
           medicineName: 'Fexofenadine Hydrochloride',
@@ -79,7 +362,8 @@ class AppointmentsStateController extends ChangeNotifier {
         'Avoid abrupt exposure to cold air conditioning and dusty outdoor air.',
         'Wear a protective mask outdoors during smoggy or dry dusty days.',
       ],
-      followUpNote: 'Review consultation recommended in 2 weeks if allergic congestion persists.',
+      followUpNote:
+          'Review consultation recommended in 2 weeks if allergic congestion persists.',
       nextFollowUp: '2 Weeks (or SOS if nasal symptoms persist)',
     );
 
@@ -89,21 +373,25 @@ class AppointmentsStateController extends ChangeNotifier {
       appointmentId: 'ARN-APT-2026-015',
       doctorName: 'Dr. Tanvir Hasan',
       doctorSpecialty: 'Cardiology',
-      doctorDesignation: 'Associate Professor & Cardiologist, MBBS, MD (Cardiology)',
+      doctorDesignation:
+          'Associate Professor & Cardiologist, MBBS, MD (Cardiology)',
       doctorHospital: 'National Institute of Cardiovascular Diseases (NICVD)',
       doctorBmdc: 'BMDC Reg #A-42190',
       patientName: patientName,
       patientAge: '29 Yrs',
       patientGender: 'Male',
-      patientSymptoms: 'Occasional mild chest tightness on exertion and routine hypertension monitoring.',
-      patientVitals: 'BP: 130/84 mmHg • Pulse: 76 bpm • Weight: 74 kg • Temp: 98.6°F',
+      patientSymptoms:
+          'Occasional mild chest tightness on exertion and routine hypertension monitoring.',
+      patientVitals:
+          'BP: 130/84 mmHg • Pulse: 76 bpm • Weight: 74 kg • Temp: 98.6°F',
       appointmentDate: now.subtract(const Duration(days: 18)),
       prescriptionDate: now.subtract(const Duration(days: 14)),
       status: PrescriptionStatus.amended,
       versionNumber: 2,
       amendmentReason:
           'Dosage adjusted following patient blood pressure monitoring review.',
-      clinicalImpression: 'Stage 1 essential hypertension with mild seasonal stress fluctuation. Cardiac auscultation normal.',
+      clinicalImpression:
+          'Stage 1 essential hypertension with mild seasonal stress fluctuation. Cardiac auscultation normal.',
       medications: const [
         PrescriptionMedicationItem(
           medicineName: 'Telmisartan',
@@ -118,7 +406,8 @@ class AppointmentsStateController extends ChangeNotifier {
         'Incorporate 30 minutes of moderate aerobic walking 5 days a week.',
         'Record home blood pressure readings in the morning and evening.',
       ],
-      followUpNote: 'Follow-up video consultation in 4 weeks with home blood pressure logs.',
+      followUpNote:
+          'Follow-up video consultation in 4 weeks with home blood pressure logs.',
       nextFollowUp: '4 Weeks with home BP monitoring chart',
     );
 
@@ -129,6 +418,13 @@ class AppointmentsStateController extends ChangeNotifier {
       AppointmentModel(
         id: 'APT-101',
         referenceNumber: 'ARN-APT-2026-081',
+        patientName: 'Nasreen Akter',
+        patientDetails: '32 yrs • Female • Banani, Dhaka',
+        patientBloodGroup: 'B+',
+        patientPhone: '+880 1712-345678',
+        patientVitals: 'BP: 130/85 • HR: 76 bpm • SpO2: 98%',
+        patientAllergies: 'Penicillin, Dust Mites',
+        patientChronicConditions: 'Hypertension (Stage 1)',
         doctorName: 'Dr. Tanvir Hasan',
         specialty: 'Cardiology',
         doctorAvatar: 'assets/images/doctor_tanvir.jpg',
@@ -137,12 +433,20 @@ class AppointmentsStateController extends ChangeNotifier {
         chamberOrHospital: 'Online Video Consultation • Nationwide Bangladesh',
         consultationType: 'Online Video Consultation',
         status: AppointmentStatus.confirmed,
-        symptomsSummary: 'Mild chest pressure during morning walks and seasonal fatigue. Seeking preventative consultation.',
+        symptomsSummary:
+            'Mild chest pressure during morning walks and seasonal fatigue. Seeking preventative consultation.',
         consultationFee: 1000.0,
       ),
       AppointmentModel(
         id: 'APT-102',
         referenceNumber: 'ARN-APT-2026-042',
+        patientName: 'Fahim Chowdhury',
+        patientDetails: '28 yrs • Male • Dhanmondi, Dhaka',
+        patientBloodGroup: 'A+',
+        patientPhone: '+880 1714-556677',
+        patientVitals: 'BP: 118/76 • Temp: 98.4°F',
+        patientAllergies: 'Pollen',
+        patientChronicConditions: 'None',
         doctorName: 'Dr. Nusrat Jahan',
         specialty: 'Pediatrics & Family Wellness',
         doctorAvatar: 'assets/images/doctor_avatar_2.jpg',
@@ -151,13 +455,21 @@ class AppointmentsStateController extends ChangeNotifier {
         chamberOrHospital: 'Online Video Consultation • Nationwide Bangladesh',
         consultationType: 'Online Video Consultation',
         status: AppointmentStatus.completed,
-        symptomsSummary: 'Seasonal allergic rhinitis and persistent dry cough during weather changes.',
+        symptomsSummary:
+            'Seasonal allergic rhinitis and persistent dry cough during weather changes.',
         consultationFee: 800.0,
         prescriptionId: rxCompleted.id,
       ),
       AppointmentModel(
         id: 'APT-103',
         referenceNumber: 'ARN-APT-2026-015',
+        patientName: 'Kazi Rahmat',
+        patientDetails: '62 yrs • Male • Badda, Dhaka',
+        patientBloodGroup: 'AB-',
+        patientPhone: '+880 1718-443322',
+        patientVitals: 'BP: 140/90 (Last Recorded)',
+        patientAllergies: 'None',
+        patientChronicConditions: 'Chronic Kidney Disease (Stage 2)',
         doctorName: 'Dr. Tanvir Hasan',
         specialty: 'Cardiology',
         doctorAvatar: 'assets/images/doctor_tanvir.jpg',
@@ -166,7 +478,8 @@ class AppointmentsStateController extends ChangeNotifier {
         chamberOrHospital: 'Online Video Consultation • Nationwide Bangladesh',
         consultationType: 'Online Video Consultation',
         status: AppointmentStatus.cancelled,
-        symptomsSummary: 'Routine follow-up regarding cardiovascular wellness & dietary guidance.',
+        symptomsSummary:
+            'Routine follow-up regarding cardiovascular wellness & dietary guidance.',
         consultationFee: 1000.0,
         cancellationReason:
             'Rescheduled by patient due to urgent personal travel.',
@@ -192,21 +505,97 @@ class AppointmentsStateController extends ChangeNotifier {
 
   PrescriptionModel? getPrescriptionByAppointmentId(String aptId) {
     try {
-      return _prescriptions.firstWhere((p) => p.appointmentId == aptId);
+      return _prescriptions.firstWhere(
+        (p) => p.appointmentId == aptId || p.id == aptId,
+      );
     } catch (_) {
       return null;
     }
   }
 
-  /// Cancels an appointment locally for UI demonstration purposes.
+  /// Books a new appointment from the patient booking sheet and persists to `public.appointments`.
+  void bookAppointment({
+    required String doctorId,
+    required String doctorName,
+    required String specialty,
+    required String doctorAvatar,
+    required DateTime dateTime,
+    required String timeSlot,
+    required String chamberOrHospital,
+    required String symptomsSummary,
+    required double consultationFee,
+    String consultationType = 'Online Video Consultation',
+  }) {
+    final now = DateTime.now();
+    final userProfile = UserProfileController();
+    final newApt = AppointmentModel(
+      id: 'APT-${now.millisecondsSinceEpoch}',
+      referenceNumber: 'ARN-APT-${now.year}-${100 + (now.millisecond % 899)}',
+      patientUserId: _activeUserId,
+      patientName: userProfile.fullName,
+      patientDetails:
+          '${userProfile.age} yrs • ${userProfile.gender} • ${userProfile.area}, ${userProfile.district}',
+      patientBloodGroup: userProfile.bloodGroup,
+      patientPhone: userProfile.phone,
+      doctorUserId: doctorId,
+      doctorName: doctorName,
+      specialty: specialty,
+      doctorAvatar: doctorAvatar,
+      dateTime: dateTime,
+      timeSlot: timeSlot,
+      chamberOrHospital: chamberOrHospital,
+      consultationType: consultationType,
+      status: AppointmentStatus.confirmed,
+      symptomsSummary: symptomsSummary.trim().isNotEmpty
+          ? symptomsSummary.trim()
+          : 'General video consultation & wellness evaluation.',
+      consultationFee: consultationFee,
+    );
+
+    _appointments.insert(0, newApt);
+    notifyListeners();
+    unawaited(_persistAppointment(newApt));
+  }
+
+  /// Doctor approves a pending appointment request (`pending` -> `confirmed`).
+  void approveAppointment(String id) {
+    final index = _appointments.indexWhere((a) => a.id == id);
+    if (index != -1) {
+      final updated = _appointments[index].copyWith(
+        status: AppointmentStatus.confirmed,
+      );
+      _appointments[index] = updated;
+      notifyListeners();
+      unawaited(_persistAppointment(updated));
+    }
+  }
+
+  /// Doctor declines a pending appointment request (`pending` -> `cancelled`).
+  void declineAppointment(String id, {String? reason}) {
+    final index = _appointments.indexWhere((a) => a.id == id);
+    if (index != -1) {
+      final updated = _appointments[index].copyWith(
+        status: AppointmentStatus.cancelled,
+        cancellationReason:
+            reason ?? 'Appointment request declined by consulting physician.',
+      );
+      _appointments[index] = updated;
+      notifyListeners();
+      unawaited(_persistAppointment(updated));
+    }
+  }
+
+  /// Cancels an appointment and persists the update to `public.appointments`.
   void cancelAppointment(String id, String reason) {
     final index = _appointments.indexWhere((a) => a.id == id);
     if (index != -1) {
-      _appointments[index] = _appointments[index].copyWith(
+      final updated = _appointments[index].copyWith(
         status: AppointmentStatus.cancelled,
         cancellationReason: reason,
       );
+      _appointments[index] = updated;
       notifyListeners();
+      unawaited(_persistAppointment(updated));
     }
   }
 
@@ -219,27 +608,155 @@ class AppointmentsStateController extends ChangeNotifier {
   }) {
     final index = _appointments.indexWhere((a) => a.id == appointmentId);
     if (index != -1) {
-      _appointments[index] = _appointments[index].copyWith(
+      final updated = _appointments[index].copyWith(
         rating: rating,
         reviewComment: comment,
         reviewTags: tags,
         reviewedAt: DateTime.now(),
       );
+      _appointments[index] = updated;
       notifyListeners();
+      unawaited(_persistAppointment(updated));
     }
   }
 
-  /// Records a newly issued digital prescription.
+  /// Records a newly issued digital prescription, marks the appointment as completed,
+  /// and persists both to `public.prescriptions` and `public.appointments`.
   void addPrescription(PrescriptionModel prescription) {
-    _prescriptions.insert(0, prescription);
+    final enriched = PrescriptionModel(
+      id: prescription.id,
+      referenceNumber: prescription.referenceNumber,
+      appointmentId: prescription.appointmentId,
+      doctorUserId: prescription.doctorUserId ?? _activeUserId,
+      patientUserId: prescription.patientUserId,
+      doctorName: prescription.doctorName,
+      doctorSpecialty: prescription.doctorSpecialty,
+      doctorDesignation: prescription.doctorDesignation,
+      doctorHospital: prescription.doctorHospital,
+      doctorBmdc: prescription.doctorBmdc,
+      patientName: prescription.patientName,
+      patientAge: prescription.patientAge,
+      patientGender: prescription.patientGender,
+      patientSymptoms: prescription.patientSymptoms,
+      patientVitals: prescription.patientVitals,
+      appointmentDate: prescription.appointmentDate,
+      prescriptionDate: prescription.prescriptionDate,
+      status: prescription.status,
+      versionNumber: prescription.versionNumber,
+      amendmentReason: prescription.amendmentReason,
+      clinicalImpression: prescription.clinicalImpression,
+      medications: prescription.medications,
+      clinicalAdvice: prescription.clinicalAdvice,
+      followUpNote: prescription.followUpNote,
+      nextFollowUp: prescription.nextFollowUp,
+    );
+
+    _prescriptions.insert(0, enriched);
+
+    final aptIndex = _appointments.indexWhere(
+      (a) =>
+          a.id == prescription.appointmentId ||
+          a.referenceNumber == prescription.appointmentId,
+    );
+    if (aptIndex != -1) {
+      final completedApt = _appointments[aptIndex].copyWith(
+        status: AppointmentStatus.completed,
+        prescriptionId: enriched.id,
+      );
+      _appointments[aptIndex] = completedApt;
+      unawaited(_persistAppointment(completedApt));
+    }
+
     notifyListeners();
+    unawaited(_persistPrescription(enriched));
+  }
+
+  /// Updates the active doctor's practice schedule, chamber location, or fees.
+  void updateDoctorPracticeSettings({
+    String? fullName,
+    String? bmdcNumber,
+    String? specialty,
+    String? degrees,
+    String? designation,
+    int? experienceYears,
+    String? chamberHospital,
+    String? chamberArea,
+    String? chamberRoom,
+    String? visitingDays,
+    String? visitingStartTime,
+    String? visitingEndTime,
+    int? newPatientFee,
+    int? followUpFee,
+    String? verificationStatus,
+  }) {
+    _doctorProfile = _doctorProfile.copyWith(
+      userId: _activeUserId != 'default_user'
+          ? _activeUserId
+          : _doctorProfile.userId,
+      fullName: fullName,
+      bmdcNumber: bmdcNumber,
+      specialty: specialty,
+      degrees: degrees,
+      designation: designation,
+      experienceYears: experienceYears,
+      chamberHospital: chamberHospital,
+      chamberArea: chamberArea,
+      chamberRoom: chamberRoom,
+      visitingDays: visitingDays,
+      visitingStartTime: visitingStartTime,
+      visitingEndTime: visitingEndTime,
+      newPatientFee: newPatientFee,
+      followUpFee: followUpFee,
+      verificationStatus: verificationStatus,
+    );
+    notifyListeners();
+    unawaited(_persistDoctorProfile(_doctorProfile));
   }
 
   /// Resets sample appointments for testing or state clearing.
   void resetSampleData() {
     _appointments.clear();
     _prescriptions.clear();
+    _doctorProfile = const DoctorPracticeProfile(
+      userId: 'default_doctor',
+      fullName: 'Dr. Priya Dey',
+    );
     _initSampleData();
     notifyListeners();
+  }
+
+  // =========================================================================
+  // SUPABASE PERSISTENCE HELPERS
+  // =========================================================================
+  Future<void> _persistAppointment(AppointmentModel appointment) async {
+    final client = _supabaseOrNull;
+    if (client == null) return;
+    try {
+      await client.from('appointments').upsert(appointment.toMap());
+    } catch (e) {
+      debugPrint('AppointmentsStateController: failed to persist appointment ($e)');
+    }
+  }
+
+  Future<void> _persistPrescription(PrescriptionModel prescription) async {
+    final client = _supabaseOrNull;
+    if (client == null) return;
+    try {
+      await client.from('prescriptions').upsert(prescription.toMap());
+    } catch (e) {
+      debugPrint('AppointmentsStateController: failed to persist prescription ($e)');
+    }
+  }
+
+  Future<void> _persistDoctorProfile(DoctorPracticeProfile profile) async {
+    final client = _supabaseOrNull;
+    if (client == null) return;
+    try {
+      await client
+          .from('doctor_profiles')
+          .upsert(profile.toMap(), onConflict: 'user_id');
+    } catch (e) {
+      debugPrint('AppointmentsStateController: failed to persist doctor profile ($e)');
+    }
   }
 }

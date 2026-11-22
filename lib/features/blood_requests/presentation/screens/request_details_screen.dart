@@ -105,43 +105,50 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 600),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // SECTION A: Request Summary Card
-                _buildSummaryCard(
-                  request,
-                  isUrgent,
-                  isPending,
-                  isFulfilled,
-                  isCancelled,
-                ),
-                const SizedBox(height: AppSpacing.md),
+          child: RefreshIndicator(
+            color: AppColors.bloodRed,
+            onRefresh: () => _controller.loadFromDatabase(),
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
+              ),
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // SECTION A: Request Summary Card
+                  _buildSummaryCard(
+                    request,
+                    isUrgent,
+                    isPending,
+                    isFulfilled,
+                    isCancelled,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
 
-                // SECTION B: Request Information & Safe Notes
-                _buildDetailsCard(request),
-                const SizedBox(height: AppSpacing.md),
+                  // SECTION B: Request Information & Safe Notes
+                  _buildDetailsCard(request),
+                  const SizedBox(height: AppSpacing.md),
 
-                // Privacy-Conscious Contact Section
-                _buildContactSection(request, userOffer),
-                const SizedBox(height: AppSpacing.md),
+                  // Privacy-Conscious Contact Section
+                  _buildContactSection(request, userOffer),
+                  const SizedBox(height: AppSpacing.md),
 
-                // SECTION C: Donation Coordination & Offers
-                _buildCoordinationSection(request, userOffer, allOffers),
-                const SizedBox(height: AppSpacing.xl),
+                  // SECTION C: Donation Coordination & Offers
+                  _buildCoordinationSection(request, userOffer, allOffers),
+                  const SizedBox(height: AppSpacing.xl),
 
-                // SECTION D: Primary Action
-                _buildBottomAction(
-                  request,
-                  userOffer,
-                  isPending,
-                  isFulfilled,
-                  isCancelled,
-                  allOffers,
-                ),
-              ],
+                  // SECTION D: Primary Action
+                  _buildBottomAction(
+                    request,
+                    userOffer,
+                    isPending,
+                    isFulfilled,
+                    isCancelled,
+                    allOffers,
+                  ),
+                ],
+              ),
             ),
           ),
         ),

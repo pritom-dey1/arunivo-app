@@ -7,6 +7,8 @@ import '../features/community/presentation/screens/community_feed_screen.dart';
 import '../features/doctors/presentation/screens/doctor_listing_screen.dart';
 import '../features/home/presentation/screens/doctor_home_screen.dart';
 import '../features/home/presentation/screens/patient_home_screen.dart';
+import '../features/notifications/data/push_notification_controller.dart';
+import '../features/notifications/presentation/widgets/notification_center_sheet.dart';
 import 'widgets/arunivo_bottom_nav_bar.dart';
 
 /// Main navigation shell hosting role-adapted view architecture:
@@ -39,6 +41,23 @@ class _MainShellState extends State<MainShell> {
     super.initState();
     _currentIndex = widget.initialIndex;
     _previousIndex = widget.initialIndex;
+    PushNotificationController().setForegroundPushHandler((notification) {
+      if (mounted) {
+        NotificationCenterSheet.showForegroundBanner(context, notification);
+      }
+    });
+    PushNotificationController().setSystemTrayTapHandler((notification) {
+      if (mounted) {
+        NotificationCenterSheet.navigateForNotification(context, notification);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    PushNotificationController().setForegroundPushHandler(null);
+    PushNotificationController().setSystemTrayTapHandler(null);
+    super.dispose();
   }
 
   void _onTabSelected(int index) {

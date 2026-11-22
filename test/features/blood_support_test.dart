@@ -14,10 +14,14 @@ import 'package:arunivo_app/features/blood_requests/presentation/widgets/blood_r
 import 'package:arunivo_app/features/donors/presentation/widgets/donor_onboarding_sheet.dart';
 import 'package:arunivo_app/features/donors/presentation/widgets/donor_profile_sheet.dart';
 import 'package:arunivo_app/features/home/presentation/widgets/home_header.dart';
+import 'package:arunivo_app/features/notifications/data/models/app_notification_model.dart';
+import 'package:arunivo_app/features/notifications/data/push_notification_controller.dart';
+import 'package:arunivo_app/features/notifications/presentation/widgets/notification_center_sheet.dart';
 
 void main() {
   setUp(() {
     BloodStateController().resetDemoState();
+    PushNotificationController().resetForTesting();
   });
 
   void configureTestSize(WidgetTester tester) {
@@ -768,6 +772,66 @@ void main() {
           controller.currentDonorProfile!.cooldownStatusLabel,
           'Ready to Donate',
         );
+      },
+    );
+
+    testWidgets(
+      '13. Blood Push Notification Center: unread bell badge, foreground banner, and deep routing to RequestDetailsScreen',
+      (WidgetTester tester) async {
+        configureTestSize(tester);
+        final pushCtrl = PushNotificationController();
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const MainShell(initialIndex: 2),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(pushCtrl.unreadCount, 0);
+
+        // Deliver a real-time blood offer push notification
+        pushCtrl.deliverLocalPushNotification(
+          AppNotificationModel(
+            id: 'NOTIF-TEST-101',
+            userId: 'default_user',
+            type: 'offer_submitted',
+            title: '🩸 নতুন রক্তদানের অফার এসেছে (O+)!',
+            body:
+                'Kamrul Hasan আপনার Dhaka Medical College Hospital-এর রক্তের রিকোয়েস্টে অফার পাঠিয়েছেন।',
+            requestId: 'REQ-BD-101',
+            createdAt: DateTime.now(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Unread badge increments and foreground banner appears
+        expect(pushCtrl.unreadCount, 1);
+        expect(find.text('1'), findsWidgets);
+
+        // Tap the notification bell in HomeHeader -> opens NotificationCenterSheet
+        await tester.tap(find.byKey(const Key('home_notification_bell')));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(NotificationCenterSheet), findsOneWidget);
+        expect(find.text('Blood Notifications'), findsOneWidget);
+        expect(find.text('1 new'), findsOneWidget);
+        expect(
+          find.text('🩸 নতুন রক্তদানের অফার এসেছে (O+)!'),
+          findsWidgets,
+        );
+
+        // Tap the notification item -> marks as read and deep-routes to RequestDetailsScreen
+        await tester.tap(
+          find.text(
+            'Kamrul Hasan আপনার Dhaka Medical College Hospital-এর রক্তের রিকোয়েস্টে অফার পাঠিয়েছেন।',
+          ).last,
+        );
+        await tester.pumpAndSettle();
+
+        expect(pushCtrl.unreadCount, 0);
+        expect(find.byType(RequestDetailsScreen), findsOneWidget);
       },
     );
   });

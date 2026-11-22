@@ -9,6 +9,8 @@ import '../../../dashboard/data/user_profile_controller.dart';
 import '../../../dashboard/presentation/screens/patient_dashboard_screen.dart';
 import '../../../dashboard/presentation/screens/doctor_dashboard_screen.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
+import '../../../notifications/data/push_notification_controller.dart';
+import '../../../notifications/presentation/widgets/notification_center_sheet.dart';
 
 /// Floating pill header with frosted glassmorphism displaying the official Arunivo logo on the left,
 /// a notification bell button, and the tappable profile avatar on the right.
@@ -91,62 +93,83 @@ class HomeHeader extends StatelessWidget {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Notification Bell Button with badge dot
+                      // Notification Bell Button with live unread badge
                       Semantics(
                         label: 'Notifications',
                         button: true,
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(20),
-                            onTap: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'No new notifications right now.',
-                                  ),
-                                  duration: Duration(seconds: 2),
-                                  behavior: SnackBarBehavior.floating,
-                                ),
-                              );
-                            },
-                            child: Container(
-                              width: 38,
-                              height: 38,
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.82),
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: const Color(0xFFDEDCF7)
-                                      .withValues(alpha: 0.7),
-                                  width: 1,
-                                ),
-                              ),
-                              child: Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  const Icon(
-                                    Icons.notifications_outlined,
-                                    size: 20,
-                                    color: AppColors.textPrimary,
-                                  ),
-                                  // Unread notification badge dot
-                                  Positioned(
-                                    top: 8,
-                                    right: 8,
-                                    child: Container(
-                                      width: 7,
-                                      height: 7,
-                                      decoration: const BoxDecoration(
-                                        color: AppColors.primary,
-                                        shape: BoxShape.circle,
-                                      ),
+                        child: ListenableBuilder(
+                          listenable: PushNotificationController(),
+                          builder: (context, _) {
+                            final unreadCount =
+                                PushNotificationController().unreadCount;
+                            return Material(
+                              color: Colors.transparent,
+                              child: InkWell(
+                                key: const Key('home_notification_bell'),
+                                borderRadius: BorderRadius.circular(20),
+                                onTap: () {
+                                  NotificationCenterSheet.show(context);
+                                },
+                                child: Container(
+                                  width: 38,
+                                  height: 38,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.82),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: const Color(0xFFDEDCF7)
+                                          .withValues(alpha: 0.7),
+                                      width: 1,
                                     ),
                                   ),
-                                ],
+                                  child: Stack(
+                                    alignment: Alignment.center,
+                                    children: [
+                                      Icon(
+                                        unreadCount > 0
+                                            ? Icons.notifications_active_outlined
+                                            : Icons.notifications_outlined,
+                                        size: 20,
+                                        color: unreadCount > 0
+                                            ? AppColors.bloodRed
+                                            : AppColors.textPrimary,
+                                      ),
+                                      if (unreadCount > 0)
+                                        Positioned(
+                                          top: 5,
+                                          right: 5,
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 4,
+                                              vertical: 1,
+                                            ),
+                                            constraints: const BoxConstraints(
+                                              minWidth: 14,
+                                              minHeight: 14,
+                                            ),
+                                            decoration: const BoxDecoration(
+                                              color: AppColors.bloodRed,
+                                              shape: BoxShape.circle,
+                                            ),
+                                            alignment: Alignment.center,
+                                            child: Text(
+                                              unreadCount > 9
+                                                  ? '9+'
+                                                  : '$unreadCount',
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 8.5,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
                               ),
-                            ),
-                          ),
+                            );
+                          },
                         ),
                       ),
 
