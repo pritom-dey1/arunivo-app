@@ -163,6 +163,7 @@ class AppointmentsStateController extends ChangeNotifier {
 
   final List<AppointmentModel> _appointments = [];
   final List<PrescriptionModel> _prescriptions = [];
+  final List<DoctorPracticeProfile> _verifiedDoctorProfiles = [];
   DoctorPracticeProfile _doctorProfile = const DoctorPracticeProfile(
     userId: 'default_doctor',
     fullName: 'Dr. Priya Dey',
@@ -172,6 +173,8 @@ class AppointmentsStateController extends ChangeNotifier {
   List<AppointmentModel> get appointments => List.unmodifiable(_appointments);
   List<PrescriptionModel> get prescriptions =>
       List.unmodifiable(_prescriptions);
+  List<DoctorPracticeProfile> get verifiedDoctorProfiles =>
+      List.unmodifiable(_verifiedDoctorProfiles);
   DoctorPracticeProfile get doctorProfile => _doctorProfile;
   bool get isLoadingFromDb => _isLoadingFromDb;
 
@@ -284,7 +287,19 @@ class AppointmentsStateController extends ChangeNotifier {
           ..addAll(sampleRxFallbacks);
       }
 
-      // 3. Load Doctor Profile if authenticated
+      // 3. Load all Admin-Verified Doctors for DoctorListingScreen
+      final verifiedDocRows = await client
+          .from('doctor_profiles')
+          .select()
+          .eq('verification_status', 'verified')
+          .order('updated_at', ascending: false);
+
+      _verifiedDoctorProfiles
+        ..clear()
+        ..addAll(verifiedDocRows.map(DoctorPracticeProfile.fromMap));
+
+      // 4. Load or Auto-Register Current Doctor Profile if authenticated
+      final currentUser = AuthController.instance.currentUser;
       if (userId != 'default_user') {
         final docRow = await client
             .from('doctor_profiles')
@@ -293,6 +308,16 @@ class AppointmentsStateController extends ChangeNotifier {
             .maybeSingle();
         if (docRow != null) {
           _doctorProfile = DoctorPracticeProfile.fromMap(docRow);
+        } else if (currentUser != null && currentUser.isDoctor) {
+          // Ensure newly registered doctor appears in Admin Dashboard as 'pending'
+          _doctorProfile = DoctorPracticeProfile(
+            userId: userId,
+            fullName: currentUser.fullName.startsWith('Dr.')
+                ? currentUser.fullName
+                : 'Dr. ${currentUser.fullName}',
+            verificationStatus: 'pending',
+          );
+          await _persistDoctorProfile(_doctorProfile);
         }
       }
     } catch (e) {

@@ -1,12 +1,12 @@
+import 'dart:async';
+import 'dart:io' show Platform;
+
 import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'models/community_article_model.dart';
 
-/// In-memory state controller for the Arunivo Community section.
-///
-/// Manages editorial sample articles, synchronized like/unlike state,
-/// local comments, demo reporting actions, and content filtering.
-/// Does not connect to Supabase or execute network calls (UI/prototype phase).
+/// State controller for the Arunivo Community section synchronized with `public.community_posts`.
 class CommunityStateController extends ChangeNotifier {
   static final CommunityStateController _instance =
       CommunityStateController._internal();
@@ -15,6 +15,9 @@ class CommunityStateController extends ChangeNotifier {
 
   CommunityStateController._internal() {
     _articles = List.from(_kInitialSampleArticles);
+    if (!_isTestEnv) {
+      unawaited(loadFromDatabase());
+    }
   }
 
   late List<CommunityArticleModel> _articles;
@@ -28,6 +31,43 @@ class CommunityStateController extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   List<Map<String, String>> get reportedComments =>
       List.unmodifiable(_reportedComments);
+
+  bool get _isTestEnv =>
+      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+
+  SupabaseClient? get _supabaseOrNull {
+    if (_isTestEnv) return null;
+    try {
+      return Supabase.instance.client;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Synchronizes community health posts from `public.community_posts`.
+  Future<void> loadFromDatabase() async {
+    final client = _supabaseOrNull;
+    if (client == null) return;
+
+    try {
+      final rows = await client
+          .from('community_posts')
+          .select()
+          .order('created_at', ascending: false);
+
+      if (rows.isNotEmpty) {
+        final dbPosts = rows.map(CommunityArticleModel.fromMap).toList();
+        final dbIds = dbPosts.map((p) => p.id).toSet();
+        final fallbacks = _kInitialSampleArticles
+            .where((a) => !dbIds.contains(a.id))
+            .toList();
+        _articles = [...dbPosts, ...fallbacks];
+        notifyListeners();
+      }
+    } catch (e) {
+      debugPrint('CommunityStateController: database sync error ($e)');
+    }
+  }
 
   /// Retrieves an article by its unique ID.
   CommunityArticleModel? getArticleById(String id) {
@@ -92,15 +132,17 @@ class CommunityStateController extends ChangeNotifier {
       likeCount: newCount,
     );
     notifyListeners();
+    unawaited(_persistArticle(_articles[index]));
   }
 
-  /// Adds a new community post / article to the top of the feed in local memory.
+  /// Adds a new community post / article to the top of the feed and persists to Supabase.
   void addArticle(CommunityArticleModel article) {
     _articles.insert(0, article);
     notifyListeners();
+    unawaited(_persistArticle(article));
   }
 
-  /// Adds a new reader comment to an article in local memory.
+  /// Adds a new reader comment to an article and persists to Supabase.
   void addComment(String articleId, String text) {
     final cleanText = text.trim();
     if (cleanText.isEmpty) return;
@@ -122,6 +164,17 @@ class CommunityStateController extends ChangeNotifier {
 
     _articles[index] = article.copyWith(comments: updatedComments);
     notifyListeners();
+    unawaited(_persistArticle(_articles[index]));
+  }
+
+  Future<void> _persistArticle(CommunityArticleModel article) async {
+    final client = _supabaseOrNull;
+    if (client == null) return;
+    try {
+      await client.from('community_posts').upsert(article.toMap());
+    } catch (e) {
+      debugPrint('CommunityStateController: failed to persist post ($e)');
+    }
   }
 
   /// Submits a demo moderation report for a comment.

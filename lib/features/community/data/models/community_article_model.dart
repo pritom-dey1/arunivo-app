@@ -63,6 +63,26 @@ class ArticleCommentModel {
       isDoctor: isDoctor ?? this.isDoctor,
     );
   }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'author_name': authorName,
+      'timestamp': timestamp,
+      'content': content,
+      'is_doctor': isDoctor,
+    };
+  }
+
+  factory ArticleCommentModel.fromMap(Map<String, dynamic> map) {
+    return ArticleCommentModel(
+      id: map['id'] as String? ?? 'c_${DateTime.now().millisecondsSinceEpoch}',
+      authorName: map['author_name'] as String? ?? 'Reader',
+      timestamp: map['timestamp'] as String? ?? 'Just now',
+      content: map['content'] as String? ?? '',
+      isDoctor: map['is_doctor'] as bool? ?? false,
+    );
+  }
 }
 
 /// Structured editorial section within an article.
@@ -77,6 +97,27 @@ class ArticleSectionModel {
     required this.body,
     this.bulletPoints,
   });
+
+  Map<String, dynamic> toMap() {
+    return {
+      'heading': heading,
+      'body': body,
+      'bullet_points': bulletPoints,
+    };
+  }
+
+  factory ArticleSectionModel.fromMap(Map<String, dynamic> map) {
+    final rawBullets = map['bullet_points'];
+    List<String>? bullets;
+    if (rawBullets is List) {
+      bullets = rawBullets.map((e) => e.toString()).toList();
+    }
+    return ArticleSectionModel(
+      heading: map['heading'] as String?,
+      body: map['body'] as String? ?? '',
+      bulletPoints: bullets,
+    );
+  }
 }
 
 /// Immutable community article model representing an editorial post.
@@ -153,6 +194,69 @@ class CommunityArticleModel {
       likeCount: likeCount ?? this.likeCount,
       isLikedByMe: isLikedByMe ?? this.isLikedByMe,
       comments: comments ?? this.comments,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'title': title,
+      'excerpt': excerpt,
+      'topic': topic.name,
+      'topic_badge': topicBadge,
+      'author_id': author.id,
+      'author_name': author.name,
+      'author_role': author.role,
+      'author_is_doctor': author.isDoctor,
+      'author_avatar': author.avatarAsset,
+      'published_date': publishedDate,
+      'reading_time_minutes': readingTimeMinutes,
+      'cover_image_asset': coverImageAsset,
+      'intro': intro,
+      'sections': sections.map((s) => s.toMap()).toList(),
+      'takeaway': takeaway,
+      'like_count': likeCount,
+      'comments': comments.map((c) => c.toMap()).toList(),
+      'updated_at': DateTime.now().toIso8601String(),
+    };
+  }
+
+  factory CommunityArticleModel.fromMap(Map<String, dynamic> map) {
+    final rawSections = map['sections'] as List<dynamic>? ?? const [];
+    final rawComments = map['comments'] as List<dynamic>? ?? const [];
+
+    return CommunityArticleModel(
+      id: map['id'] as String? ?? 'art_${DateTime.now().millisecondsSinceEpoch}',
+      title: map['title'] as String? ?? '',
+      excerpt: map['excerpt'] as String? ?? '',
+      topic: CommunityTopic.values.firstWhere(
+        (t) => t.name == map['topic'],
+        orElse: () => CommunityTopic.everydayWellness,
+      ),
+      topicBadge: map['topic_badge'] as String? ?? 'General Health',
+      author: ArticleAuthorModel(
+        id: map['author_id'] as String? ?? 'admin_editorial',
+        name: map['author_name'] as String? ?? 'Arunivo Editorial Desk',
+        role: map['author_role'] as String? ?? 'Verified Healthcare Editorial',
+        isDoctor: map['author_is_doctor'] as bool? ?? true,
+        avatarAsset:
+            map['author_avatar'] as String? ?? 'assets/images/doctor_tanvir.jpg',
+      ),
+      publishedDate: map['published_date'] as String? ?? 'Today',
+      readingTimeMinutes: (map['reading_time_minutes'] as num?)?.toInt() ?? 3,
+      coverImageAsset: map['cover_image_asset'] as String? ??
+          'assets/images/post_bp_habits.jpg',
+      intro: map['intro'] as String? ?? '',
+      sections: rawSections
+          .whereType<Map<String, dynamic>>()
+          .map(ArticleSectionModel.fromMap)
+          .toList(),
+      takeaway: map['takeaway'] as String? ?? '',
+      likeCount: (map['like_count'] as num?)?.toInt() ?? 0,
+      comments: rawComments
+          .whereType<Map<String, dynamic>>()
+          .map(ArticleCommentModel.fromMap)
+          .toList(),
     );
   }
 }

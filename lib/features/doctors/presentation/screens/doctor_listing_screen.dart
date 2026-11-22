@@ -9,6 +9,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/app_empty_state.dart';
 import '../../../../shared/widgets/app_search_field.dart';
+import '../../../appointments/data/appointments_state_controller.dart';
 import '../../../home/presentation/widgets/home_header.dart';
 import '../../data/models/doctor_model.dart';
 import '../../data/sample_doctors.dart';
@@ -122,17 +123,69 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
     } else {
       _entranceController.forward();
     }
+    AppointmentsStateController().addListener(_onDoctorsUpdated);
+  }
+
+  void _onDoctorsUpdated() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    AppointmentsStateController().removeListener(_onDoctorsUpdated);
     _searchController.dispose();
     _entranceController.dispose();
     super.dispose();
   }
 
+  List<DoctorModel> get _allDoctors {
+    final verifiedFromDb = AppointmentsStateController()
+        .verifiedDoctorProfiles
+        .map((p) {
+      final parts =
+          p.fullName.replaceAll('Dr.', '').trim().split(RegExp(r'\s+'));
+      final initials = parts.length >= 2
+          ? '${parts.first[0]}${parts.last[0]}'.toUpperCase()
+          : (parts.first.isNotEmpty ? parts.first[0].toUpperCase() : 'DR');
+      return DoctorModel(
+        id: p.userId,
+        name: p.fullName.startsWith('Dr.') ? p.fullName : 'Dr. ${p.fullName}',
+        bmdcRegNumber: 'BMDC Reg #${p.bmdcNumber}',
+        specialty: p.specialty,
+        degrees: p.degrees,
+        experienceYears: p.experienceYears,
+        chamberArea: p.chamberArea,
+        chamberAddress: '${p.chamberHospital} (${p.chamberRoom})',
+        consultationFee: p.newPatientFee,
+        followUpFee: p.followUpFee,
+        nextAvailable: 'Today, ${p.visitingStartTime}',
+        availableDays: p.visitingDays.split(',').map((s) => s.trim()).toList(),
+        visitingHours: '${p.visitingStartTime} – ${p.visitingEndTime}',
+        isVerified: true,
+        initials: initials,
+        avatarBgColor: const Color(0xFF2563EB),
+        aboutBio:
+            '${p.designation} at ${p.chamberHospital}. Verified by Arunivo Medical Administration.',
+        imageAsset: 'assets/images/doctor_tanvir.jpg',
+      );
+    }).toList();
+
+    final dbIds = verifiedFromDb.map((d) => d.id).toSet();
+    final dbNames =
+        verifiedFromDb.map((d) => d.name.toLowerCase().trim()).toSet();
+    final sampleFallbacks = kSampleDoctors
+        .where(
+          (d) =>
+              !dbIds.contains(d.id) &&
+              !dbNames.contains(d.name.toLowerCase().trim()),
+        )
+        .toList();
+
+    return [...verifiedFromDb, ...sampleFallbacks];
+  }
+
   List<DoctorModel> get _filteredDoctors {
-    final list = kSampleDoctors.where((doctor) {
+    final list = _allDoctors.where((doctor) {
       // 1. Search query filter
       if (_searchQuery.isNotEmpty) {
         final query = _searchQuery.toLowerCase();
@@ -306,11 +359,15 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
               ),
 
               // Scrollable discovery content extending under the floating header
-              CustomScrollView(
-                physics: const AlwaysScrollableScrollPhysics(
-                  parent: BouncingScrollPhysics(),
-                ),
-                slivers: [
+              RefreshIndicator(
+                color: AppColors.primary,
+                onRefresh: () =>
+                    AppointmentsStateController().loadFromDatabase(),
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
+                  ),
+                  slivers: [
                   // Top spacing to allow content to sit cleanly below the floating header
                   SliverToBoxAdapter(
                     child: Builder(
@@ -429,6 +486,7 @@ class _DoctorListingScreenState extends State<DoctorListingScreen>
                       ),
                     ),
                 ],
+              ),
               ),
 
               // Floating Frosted Pill Header pinned at the top (Strict boundary: unmodified)

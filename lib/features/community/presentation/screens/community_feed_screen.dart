@@ -212,12 +212,15 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
                 ),
               ),
 
-              // Scrollable Feed Content
-              CustomScrollView(
-                physics: const AlwaysScrollableScrollPhysics(
-                  parent: BouncingScrollPhysics(),
-                ),
-                slivers: [
+              // Scrollable Feed Content with Pull-to-Refresh
+              RefreshIndicator(
+                color: AppColors.primary,
+                onRefresh: () => _controller.loadFromDatabase(),
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
+                  ),
+                  slivers: [
                   // Space below the floating pill header
                   SliverToBoxAdapter(
                     child: Builder(
@@ -511,6 +514,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
                   // Space above bottom navigation bar
                   const SliverToBoxAdapter(child: SizedBox(height: 100.0)),
                 ],
+              ),
               ),
 
               // Floating Pill Header (Preserved global navigation element)

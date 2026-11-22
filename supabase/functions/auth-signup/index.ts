@@ -1,10 +1,10 @@
-import { corsHeaders, handleCors } from "./_shared/cors.ts";
-import { getServiceClient } from "./_shared/db.ts";
+import { corsHeaders, handleCors } from "../_shared/cors.ts";
+import { getServiceClient, getPublicServiceClient } from "../_shared/db.ts";
 import {
   hashPassword,
   generateSixDigitOtp,
   computeOtpDigest,
-} from "./_shared/crypto.ts";
+} from "../_shared/crypto.ts";
 import {
   normalizeEmail,
   normalizeBangladeshPhone,
@@ -13,10 +13,10 @@ import {
   validatePasswordPolicy,
   maskEmail,
   getHmacSecret,
-} from "./_shared/auth.ts";
-import { checkRateLimit, extractClientIp } from "./_shared/ratelimit.ts";
-import { logAuditEvent } from "./_shared/audit.ts";
-import { sendVerificationEmail } from "./_shared/mailer.ts";
+} from "../_shared/auth.ts";
+import { checkRateLimit, extractClientIp } from "../_shared/ratelimit.ts";
+import { logAuditEvent } from "../_shared/audit.ts";
+import { sendVerificationEmail } from "../_shared/mailer.ts";
 
 Deno.serve(async (req: Request) => {
   const corsResponse = handleCors(req);
@@ -237,6 +237,32 @@ Deno.serve(async (req: Request) => {
       }
 
       targetUserId = createdUser.id;
+    }
+
+    // 3b. If user registered as a doctor, ensure a pending doctor_profiles row exists in public schema for Admin verification
+    if (role === "doctor") {
+      try {
+        const publicDb = getPublicServiceClient();
+        const displayDoctorName = fullName.toLowerCase().startsWith("dr.")
+          ? fullName
+          : `Dr. ${fullName}`;
+        await publicDb.from("doctor_profiles").upsert(
+          {
+            user_id: targetUserId,
+            full_name: displayDoctorName,
+            specialty: "General Medicine",
+            degrees: "MBBS",
+            designation: "Consultant Physician",
+            chamber_hospital: "Pending Chamber Setup",
+            chamber_area: "Dhaka",
+            verification_status: "pending",
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "user_id" },
+        );
+      } catch (docErr) {
+        console.warn("Could not seed initial doctor_profiles row:", docErr);
+      }
     }
 
     // 4. Generate 6-digit OTP and Challenge
