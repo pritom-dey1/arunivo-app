@@ -4,6 +4,8 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../appointments/data/appointments_state_controller.dart';
+import '../../auth/presentation/controllers/auth_controller.dart';
 import 'models/community_article_model.dart';
 
 /// State controller for the Arunivo Community section synchronized with `public.community_posts`.
@@ -130,7 +132,19 @@ class CommunityStateController extends ChangeNotifier {
   }
 
   /// Adds a new community post / article to the top of the feed and persists to Supabase.
+  /// Enforces that unverified doctors cannot publish in live mode.
   void addArticle(CommunityArticleModel article) {
+    if (!_isTestEnv) {
+      final user = AuthController.instance.currentUser;
+      if (user != null &&
+          user.isDoctor &&
+          !AppointmentsStateController().doctorProfile.isVerified) {
+        debugPrint(
+          'CommunityStateController: blocked post from unverified doctor (${user.id})',
+        );
+        return;
+      }
+    }
     _articles.insert(0, article);
     notifyListeners();
     unawaited(_persistArticle(article));

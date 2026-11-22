@@ -25,6 +25,16 @@ import {
   Stethoscope,
   Send,
   Eye,
+  GraduationCap,
+  Mail,
+  Phone,
+  ExternalLink,
+  ZoomIn,
+  ZoomOut,
+  X,
+  Video,
+  FileCheck2,
+  ClipboardCheck,
 } from "lucide-react";
 
 type TabKey =
@@ -37,6 +47,8 @@ type TabKey =
 interface DoctorProfile {
   user_id: string;
   full_name: string;
+  email?: string;
+  phone?: string;
   bmdc_number: string;
   specialty: string;
   degrees: string;
@@ -62,6 +74,63 @@ interface DoctorProfile {
   reviews_count: number;
   created_at?: string;
   updated_at?: string;
+}
+
+interface ParsedVerificationDoc {
+  label: string;
+  url: string | null;
+  raw: string;
+  isImage: boolean;
+}
+
+function parseVerificationDocs(docs: string[] | null | undefined): ParsedVerificationDoc[] {
+  if (!Array.isArray(docs)) return [];
+  return docs.map((entry, idx) => {
+    const parts = entry.split("|");
+    if (parts.length === 2 && parts[1].startsWith("http")) {
+      const url = parts[1].trim();
+      const lower = url.toLowerCase();
+      const isImage =
+        lower.endsWith(".jpg") ||
+        lower.endsWith(".jpeg") ||
+        lower.endsWith(".png") ||
+        lower.endsWith(".webp") ||
+        lower.includes("/doctor-verification-docs/");
+      return {
+        label: parts[0].trim() || `Document ${idx + 1}`,
+        url,
+        raw: entry,
+        isImage,
+      };
+    }
+    if (entry.startsWith("http")) {
+      return {
+        label: `Certificate ${idx + 1}`,
+        url: entry,
+        raw: entry,
+        isImage: !entry.toLowerCase().endsWith(".pdf"),
+      };
+    }
+    return {
+      label: entry,
+      url: null,
+      raw: entry,
+      isImage: false,
+    };
+  });
+}
+
+function formatDateTime(iso: string | null | undefined): string {
+  if (!iso) return "Not submitted yet";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 interface CommunityPost {
@@ -201,12 +270,31 @@ export default function ArunivoAdminDashboard() {
   const [donationOffers, setDonationOffers] = useState<DonationOfferRow[]>([]);
   const [appointments, setAppointments] = useState<AppointmentRow[]>([]);
 
-  // Doctor filter states
+  // Doctor filter & full verification inspector states
   const [doctorFilter, setDoctorFilter] = useState<
     "all" | "pending" | "verified" | "other"
   >("all");
   const [doctorSearch, setDoctorSearch] = useState<string>("");
   const [showAddDoctorModal, setShowAddDoctorModal] = useState<boolean>(false);
+  const [selectedDoctorForReview, setSelectedDoctorForReview] =
+    useState<DoctorProfile | null>(null);
+  const [reviewRejectionNote, setReviewRejectionNote] = useState<string>("");
+  const [reviewChecklist, setReviewChecklist] = useState<{
+    bmdcMatch: boolean;
+    certificateClear: boolean;
+    degreeValid: boolean;
+    portraitValid: boolean;
+  }>({
+    bmdcMatch: false,
+    certificateClear: false,
+    degreeValid: false,
+    portraitValid: false,
+  });
+  const [lightboxMedia, setLightboxMedia] = useState<{
+    title: string;
+    url: string;
+  } | null>(null);
+  const [lightboxZoom, setLightboxZoom] = useState<number>(1);
 
   // New Doctor Form
   const [newDocName, setNewDocName] = useState("Dr. Mahmudul Hasan");
@@ -319,18 +407,41 @@ export default function ArunivoAdminDashboard() {
   // ---------------------------------------------------------------------------
   // DOCTOR VERIFICATION ACTIONS
   // ---------------------------------------------------------------------------
+  const openDoctorReviewModal = (doc: DoctorProfile) => {
+    setSelectedDoctorForReview(doc);
+    setReviewRejectionNote(doc.rejection_reason || "");
+    setReviewChecklist({
+      bmdcMatch: doc.verification_status === "verified",
+      certificateClear: doc.verification_status === "verified",
+      degreeValid: doc.verification_status === "verified",
+      portraitValid: doc.verification_status === "verified",
+    });
+  };
+
+  const openLightbox = (title: string, url: string) => {
+    setLightboxZoom(1);
+    setLightboxMedia({ title, url });
+  };
+
   const handleDoctorStatusChange = async (
     doc: DoctorProfile,
-    newStatus: "verified" | "pending" | "rejected"
+    newStatus: "verified" | "pending" | "rejected",
+    explicitRejectionReason?: string
   ) => {
     let rejectionReason: string | null = null;
     if (newStatus === "rejected") {
-      const entered = window.prompt(
-        "রিজেকশনের কারণ লিখুন (ডাক্তার তাঁর অ্যাপে এই মেসেজ দেখতে পাবেন):",
-        "BMDC registration number or certificate photo is unclear. Please resubmit."
-      );
-      if (entered === null) return; // Admin cancelled
-      rejectionReason = entered.trim() || null;
+      if (explicitRejectionReason !== undefined) {
+        rejectionReason =
+          explicitRejectionReason.trim() ||
+          "BMDC registration number or certificate photo is unclear. Please resubmit.";
+      } else {
+        const entered = window.prompt(
+          "রিজেকশনের কারণ লিখুন (ডাক্তার তাঁর অ্যাপে এই মেসেজ দেখতে পাবেন):",
+          "BMDC registration number or certificate photo is unclear. Please resubmit."
+        );
+        if (entered === null) return; // Admin cancelled
+        rejectionReason = entered.trim() || null;
+      }
     }
 
     setActionBusy(`doc-${doc.user_id}`);
@@ -385,6 +496,17 @@ export default function ArunivoAdminDashboard() {
               }
             : d
         )
+      );
+
+      setSelectedDoctorForReview((prev) =>
+        prev && prev.user_id === doc.user_id
+          ? {
+              ...prev,
+              verification_status: newStatus,
+              rejection_reason:
+                newStatus === "rejected" ? rejectionReason : null,
+            }
+          : prev
       );
 
       if (newStatus === "verified") {
@@ -1060,6 +1182,9 @@ export default function ArunivoAdminDashboard() {
                   const isPending = doc.verification_status === "pending";
                   const isRejected = doc.verification_status === "rejected";
                   const isBusy = actionBusy === `doc-${doc.user_id}`;
+                  const parsedDocs = parseVerificationDocs(
+                    doc.verification_docs
+                  );
 
                   return (
                     <div
@@ -1069,22 +1194,39 @@ export default function ArunivoAdminDashboard() {
                           ? "border-emerald-200"
                           : isPending
                           ? "border-amber-300 ring-1 ring-amber-200"
+                          : isRejected
+                          ? "border-rose-200"
                           : "border-slate-200"
                       }`}
                     >
-                      <div className="space-y-3">
-                        {/* Header Row */}
+                      <div className="space-y-3.5">
+                        {/* Header Row with Clickable Portrait */}
                         <div className="flex items-start justify-between gap-3">
                           <div className="flex items-center gap-3">
                             {doc.avatar_url &&
                             doc.avatar_url.startsWith("http") ? (
-                              <img
-                                src={doc.avatar_url}
-                                alt={doc.full_name}
-                                className="w-12 h-12 rounded-full object-cover border-2 border-sky-200 shrink-0"
-                              />
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  openLightbox(
+                                    `${doc.full_name} — Portrait Photo`,
+                                    doc.avatar_url!
+                                  )
+                                }
+                                className="relative group shrink-0"
+                                title="Click to zoom doctor photo"
+                              >
+                                <img
+                                  src={doc.avatar_url}
+                                  alt={doc.full_name}
+                                  className="w-14 h-14 rounded-full object-cover border-2 border-sky-300 shadow-sm group-hover:opacity-90 transition"
+                                />
+                                <span className="absolute inset-0 rounded-full bg-slate-900/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
+                                  <ZoomIn className="w-4 h-4 text-white" />
+                                </span>
+                              </button>
                             ) : (
-                              <div className="w-12 h-12 rounded-full bg-sky-100 text-sky-700 font-bold text-sm flex items-center justify-center border border-sky-200 shrink-0">
+                              <div className="w-14 h-14 rounded-full bg-sky-100 text-sky-700 font-bold text-base flex items-center justify-center border border-sky-200 shrink-0">
                                 {doc.full_name
                                   .replace(/^Dr\.\s*/i, "")
                                   .split(" ")
@@ -1104,16 +1246,30 @@ export default function ArunivoAdminDashboard() {
                                 </span>
                               </div>
                               <p className="text-xs text-slate-600 mt-0.5 font-medium">
-                                {doc.degrees || "MBBS"}
-                                {doc.medical_institution
-                                  ? ` • ${doc.medical_institution}`
-                                  : ` • ${doc.designation || "Consultant"}`}
+                                {doc.degrees || "MBBS"} •{" "}
+                                {doc.designation || "Consultant Physician"}
                               </p>
+                              {(doc.email || doc.phone) && (
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-1 text-[11px] text-slate-500">
+                                  {doc.email && (
+                                    <span className="inline-flex items-center gap-1">
+                                      <Mail className="w-3 h-3 text-slate-400" />
+                                      {doc.email}
+                                    </span>
+                                  )}
+                                  {doc.phone && (
+                                    <span className="inline-flex items-center gap-1 font-mono">
+                                      <Phone className="w-3 h-3 text-slate-400" />
+                                      {doc.phone}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
                             </div>
                           </div>
 
                           {/* Status Badge */}
-                          <div>
+                          <div className="shrink-0">
                             {isVerified ? (
                               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
                                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
@@ -1137,27 +1293,52 @@ export default function ArunivoAdminDashboard() {
                           </div>
                         </div>
 
-                        {/* BMDC & Chamber Info */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-100 text-xs">
-                          <div className="flex items-center gap-2">
-                            <Award className="w-4 h-4 text-sky-600 shrink-0" />
+                        {/* Complete Verification Credentials Grid */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200/70 text-xs">
+                          <div className="flex items-start gap-2">
+                            <Award className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
                             <div>
                               <span className="text-slate-400 block text-[10px] uppercase font-semibold">
-                                BMDC Registration
+                                BMDC Reg Number
                               </span>
-                              <span className="font-mono font-bold text-slate-800">
-                                {doc.bmdc_number
-                                  ? doc.bmdc_number
-                                  : "Not Submitted Yet"}
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="font-mono font-extrabold text-slate-900">
+                                  {doc.bmdc_number
+                                    ? doc.bmdc_number
+                                    : "Not Submitted Yet"}
+                                </span>
+                                {doc.bmdc_number && (
+                                  <a
+                                    href="https://verify.bmdc.org.bd/"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-0.5 text-[10px] font-bold text-sky-600 hover:underline"
+                                  >
+                                    BMDC Check
+                                    <ExternalLink className="w-2.5 h-2.5" />
+                                  </a>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-start gap-2">
+                            <GraduationCap className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+                            <div>
+                              <span className="text-slate-400 block text-[10px] uppercase font-semibold">
+                                Medical College / Institution
+                              </span>
+                              <span className="font-semibold text-slate-800">
+                                {doc.medical_institution || "Not Submitted"}
                               </span>
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-2">
-                            <Building2 className="w-4 h-4 text-teal-600 shrink-0" />
+                          <div className="flex items-start gap-2">
+                            <Building2 className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
                             <div>
                               <span className="text-slate-400 block text-[10px] uppercase font-semibold">
-                                Chamber & Area
+                                Workplace / Chamber
                               </span>
                               <span className="font-semibold text-slate-800">
                                 {doc.chamber_hospital || "Not Set"} (
@@ -1166,14 +1347,19 @@ export default function ArunivoAdminDashboard() {
                             </div>
                           </div>
 
-                          <div>
-                            <span className="text-slate-400 block text-[10px] uppercase font-semibold">
-                              Consultation Fees
-                            </span>
-                            <span className="font-semibold text-slate-800">
-                              New: ৳{doc.new_patient_fee ?? 800} • Follow-up: ৳
-                              {doc.follow_up_fee ?? 500}
-                            </span>
+                          <div className="flex items-start gap-2">
+                            <Video className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                            <div>
+                              <span className="text-slate-400 block text-[10px] uppercase font-semibold">
+                                Consultation Mode &amp; Fees
+                              </span>
+                              <span className="font-semibold text-slate-800">
+                                {doc.consultation_mode ||
+                                  "Online Video Consultation"}{" "}
+                                • ৳{doc.new_patient_fee ?? 500} / ৳
+                                {doc.follow_up_fee ?? 300}
+                              </span>
+                            </div>
                           </div>
 
                           <div>
@@ -1181,52 +1367,127 @@ export default function ArunivoAdminDashboard() {
                               Visiting Schedule
                             </span>
                             <span className="font-semibold text-slate-800">
-                              {doc.visiting_start_time || "5:00 PM"} -{" "}
-                              {doc.visiting_end_time || "9:00 PM"} (
-                              {doc.experience_years ?? 5} yrs exp)
+                              {Array.isArray(doc.visiting_days)
+                                ? doc.visiting_days.join(", ")
+                                : doc.visiting_days || "Sun - Thu"}{" "}
+                              • {doc.visiting_start_time || "5:00 PM"} -{" "}
+                              {doc.visiting_end_time || "9:00 PM"}
+                            </span>
+                          </div>
+
+                          <div>
+                            <span className="text-slate-400 block text-[10px] uppercase font-semibold">
+                              Submitted For Review
+                            </span>
+                            <span className="font-semibold text-slate-800">
+                              {formatDateTime(doc.verification_submitted_at)}
                             </span>
                           </div>
                         </div>
 
-                        {/* Submitted Documents */}
-                        {doc.verification_docs &&
-                          doc.verification_docs.length > 0 && (
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="text-[11px] text-slate-500 font-medium">
-                                Submitted Docs:
-                              </span>
-                              {doc.verification_docs.map((entry, idx) => {
-                                const parts = entry.split("|");
-                                const hasUrl =
-                                  parts.length === 2 &&
-                                  parts[1].startsWith("http");
-                                return hasUrl ? (
-                                  <a
-                                    key={idx}
-                                    href={parts[1]}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-sky-50 hover:bg-sky-100 text-sky-800 text-[11px] font-semibold border border-sky-200 transition"
-                                  >
-                                    <Eye className="w-3 h-3" />
-                                    <span>{parts[0]}</span>
-                                  </a>
-                                ) : (
-                                  <span
-                                    key={idx}
-                                    className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-medium border border-slate-200"
-                                  >
-                                    📄 {entry}
-                                  </span>
-                                );
-                              })}
+                        {/* Rejection Note if rejected */}
+                        {isRejected && doc.rejection_reason && (
+                          <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800">
+                            <span className="font-bold">Rejection Reason: </span>
+                            {doc.rejection_reason}
+                          </div>
+                        )}
+
+                        {/* Inline Visual Certificate Thumbnails */}
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 flex items-center gap-1.5">
+                              <FileCheck2 className="w-3.5 h-3.5 text-sky-600" />
+                              Submitted Certificates ({parsedDocs.length})
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => openDoctorReviewModal(doc)}
+                              className="text-xs font-bold text-sky-600 hover:text-sky-700 hover:underline inline-flex items-center gap-1"
+                            >
+                              <ClipboardCheck className="w-3.5 h-3.5" />
+                              <span>Inspect Full Dossier</span>
+                            </button>
+                          </div>
+
+                          {parsedDocs.length === 0 ? (
+                            <div className="p-3 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-xs text-slate-400 text-center">
+                              কোনো সার্টিফিকেট এখনো আপলোড করা হয়নি
+                            </div>
+                          ) : (
+                            <div className="grid grid-cols-3 gap-2">
+                              {parsedDocs.map((cert, idx) => (
+                                <div
+                                  key={idx}
+                                  className="group relative rounded-xl border border-slate-200 overflow-hidden bg-slate-100 hover:border-sky-400 transition"
+                                >
+                                  {cert.url && cert.isImage ? (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        openLightbox(
+                                          `${doc.full_name} — ${cert.label}`,
+                                          cert.url!
+                                        )
+                                      }
+                                      className="block w-full text-left"
+                                    >
+                                      <div className="relative h-24 w-full bg-slate-200 overflow-hidden">
+                                        <img
+                                          src={cert.url}
+                                          alt={cert.label}
+                                          className="w-full h-full object-cover group-hover:scale-105 transition duration-200"
+                                        />
+                                        <div className="absolute inset-0 bg-slate-900/35 opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
+                                          <span className="px-2 py-1 rounded-md bg-white/95 text-slate-900 text-[10px] font-bold inline-flex items-center gap-1 shadow">
+                                            <ZoomIn className="w-3 h-3" />
+                                            Zoom
+                                          </span>
+                                        </div>
+                                      </div>
+                                      <div className="px-2 py-1.5 bg-white text-[10.5px] font-bold text-slate-800 truncate border-t border-slate-100">
+                                        {cert.label}
+                                      </div>
+                                    </button>
+                                  ) : cert.url ? (
+                                    <a
+                                      href={cert.url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="flex flex-col items-center justify-center h-28 p-2 text-center hover:bg-sky-50 transition"
+                                    >
+                                      <FileText className="w-6 h-6 text-sky-600 mb-1" />
+                                      <span className="text-[10.5px] font-bold text-slate-800 line-clamp-2">
+                                        {cert.label}
+                                      </span>
+                                    </a>
+                                  ) : (
+                                    <div className="flex flex-col items-center justify-center h-24 p-2 text-center">
+                                      <FileText className="w-5 h-5 text-slate-400 mb-1" />
+                                      <span className="text-[10px] font-medium text-slate-600 line-clamp-2">
+                                        {cert.label}
+                                      </span>
+                                    </div>
+                                  )}
+                                </div>
+                              ))}
                             </div>
                           )}
+                        </div>
                       </div>
 
                       {/* Action Buttons Footer */}
                       <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openDoctorReviewModal(doc)}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold transition"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Inspect &amp; Review</span>
+                          </button>
+
                           {!isVerified ? (
                             <button
                               disabled={isBusy}
@@ -1665,14 +1926,23 @@ export default function ArunivoAdminDashboard() {
                             </span>
                           </div>
                         </div>
-                        <button
-                          onClick={() =>
-                            handleDoctorStatusChange(doc, "verified")
-                          }
-                          className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm"
-                        >
-                          Verify Now
-                        </button>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => openDoctorReviewModal(doc)}
+                            className="px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-bold"
+                          >
+                            Inspect Docs
+                          </button>
+                          <button
+                            onClick={() =>
+                              handleDoctorStatusChange(doc, "verified")
+                            }
+                            className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm"
+                          >
+                            Verify Now
+                          </button>
+                        </div>
                       </div>
                     ))}
                 </div>
@@ -2050,6 +2320,581 @@ export default function ArunivoAdminDashboard() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* =====================================================================
+          MODAL: FULL DOCTOR VERIFICATION DOSSIER & CERTIFICATE INSPECTOR
+      ===================================================================== */}
+      {selectedDoctorForReview && (
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+          <div className="bg-white rounded-2xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+            {/* Modal Top Header */}
+            <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between gap-4 shrink-0">
+              <div className="flex items-center gap-3.5">
+                {selectedDoctorForReview.avatar_url &&
+                selectedDoctorForReview.avatar_url.startsWith("http") ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openLightbox(
+                        `${selectedDoctorForReview.full_name} — Portrait Photo`,
+                        selectedDoctorForReview.avatar_url!
+                      )
+                    }
+                    className="relative group shrink-0"
+                  >
+                    <img
+                      src={selectedDoctorForReview.avatar_url}
+                      alt={selectedDoctorForReview.full_name}
+                      className="w-14 h-14 rounded-full object-cover border-2 border-sky-400"
+                    />
+                    <span className="absolute inset-0 rounded-full bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
+                      <ZoomIn className="w-4 h-4 text-white" />
+                    </span>
+                  </button>
+                ) : (
+                  <div className="w-14 h-14 rounded-full bg-sky-500/20 text-sky-300 font-bold text-lg flex items-center justify-center border border-sky-400/40 shrink-0">
+                    {selectedDoctorForReview.full_name
+                      .replace(/^Dr\.\s*/i, "")
+                      .split(" ")
+                      .map((p) => p[0] || "")
+                      .slice(0, 2)
+                      .join("")
+                      .toUpperCase() || "DR"}
+                  </div>
+                )}
+
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-lg font-extrabold tracking-tight">
+                      {selectedDoctorForReview.full_name}
+                    </h3>
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase bg-white/15 text-sky-200">
+                      {selectedDoctorForReview.verification_status}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-300 mt-0.5">
+                    BMDC Verification Dossier • User ID:{" "}
+                    <span className="font-mono text-slate-200">
+                      {selectedDoctorForReview.user_id}
+                    </span>
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSelectedDoctorForReview(null)}
+                className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition"
+                title="Close Inspector"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Modal Scrollable Body */}
+            <div className="flex-1 overflow-y-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+              {/* Left Column: All Submitted Details + Checklist (5 cols) */}
+              <div className="lg:col-span-5 space-y-4">
+                {/* BMDC Highlight Card */}
+                <div className="p-4 rounded-xl bg-sky-50 border border-sky-200 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold uppercase tracking-wide text-sky-700">
+                      BMDC Registration Number
+                    </span>
+                    <a
+                      href="https://verify.bmdc.org.bd/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold transition"
+                    >
+                      <span>Verify on BMDC.org.bd</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                  <div className="text-xl font-mono font-black text-slate-900">
+                    {selectedDoctorForReview.bmdc_number || "Not Submitted"}
+                  </div>
+                  <p className="text-[11px] text-slate-600">
+                    Submitted:{" "}
+                    {formatDateTime(
+                      selectedDoctorForReview.verification_submitted_at
+                    )}
+                  </p>
+                </div>
+
+                {/* Personal & Contact Info */}
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs">
+                  <h4 className="font-bold text-slate-900 uppercase tracking-wide text-[11px] border-b border-slate-200 pb-1.5">
+                    Personal, Contact &amp; Academic Credentials
+                  </h4>
+                  <div className="grid grid-cols-2 gap-y-2 gap-x-3">
+                    <div>
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">
+                        Legal Name
+                      </span>
+                      <span className="font-bold text-slate-900">
+                        {selectedDoctorForReview.full_name}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">
+                        Qualification
+                      </span>
+                      <span className="font-bold text-slate-900">
+                        {selectedDoctorForReview.degrees || "MBBS"}
+                      </span>
+                    </div>
+                    <div className="col-span-2">
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">
+                        Medical College / Institution
+                      </span>
+                      <span className="font-bold text-slate-900">
+                        {selectedDoctorForReview.medical_institution ||
+                          "Not Provided"}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">
+                        Claimed Specialty
+                      </span>
+                      <span className="font-bold text-sky-700">
+                        {selectedDoctorForReview.specialty ||
+                          "General Medicine"}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">
+                        Designation
+                      </span>
+                      <span className="font-semibold text-slate-800">
+                        {selectedDoctorForReview.designation || "Consultant"}
+                      </span>
+                    </div>
+                    <div className="col-span-2">
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">
+                        Registered Email
+                      </span>
+                      <span className="font-semibold text-slate-800">
+                        {selectedDoctorForReview.email || "Not Available"}
+                      </span>
+                    </div>
+                    <div className="col-span-2">
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">
+                        Registered Mobile
+                      </span>
+                      <span className="font-mono font-semibold text-slate-800">
+                        {selectedDoctorForReview.phone || "Not Available"}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Practice & Chamber Info */}
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs">
+                  <h4 className="font-bold text-slate-900 uppercase tracking-wide text-[11px] border-b border-slate-200 pb-1.5">
+                    Practice &amp; Chamber Configuration
+                  </h4>
+                  <div className="grid grid-cols-2 gap-y-2 gap-x-3">
+                    <div className="col-span-2">
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">
+                        Consultation Mode
+                      </span>
+                      <span className="font-bold text-emerald-700">
+                        {selectedDoctorForReview.consultation_mode ||
+                          "Online Video Consultation"}
+                      </span>
+                    </div>
+                    <div className="col-span-2">
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">
+                        Affiliated Hospital / Chamber
+                      </span>
+                      <span className="font-semibold text-slate-800">
+                        {selectedDoctorForReview.chamber_hospital || "Not Set"} •{" "}
+                        {selectedDoctorForReview.chamber_area || "Dhaka"} (
+                        {selectedDoctorForReview.chamber_room || "Room N/A"})
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">
+                        Visiting Hours
+                      </span>
+                      <span className="font-semibold text-slate-800">
+                        {selectedDoctorForReview.visiting_start_time} -{" "}
+                        {selectedDoctorForReview.visiting_end_time}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">
+                        Fees (New / Follow-up)
+                      </span>
+                      <span className="font-bold text-slate-900">
+                        ৳{selectedDoctorForReview.new_patient_fee} / ৳
+                        {selectedDoctorForReview.follow_up_fee}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Admin Verification Checklist */}
+                <div className="p-4 rounded-xl bg-emerald-50/50 border border-emerald-200 space-y-2 text-xs">
+                  <h4 className="font-bold text-emerald-900 uppercase tracking-wide text-[11px] flex items-center gap-1.5">
+                    <ClipboardCheck className="w-4 h-4 text-emerald-600" />
+                    Admin Pre-Approval Checklist
+                  </h4>
+                  {[
+                    {
+                      key: "bmdcMatch" as const,
+                      label:
+                        "BMDC Registration Number verified on BMDC portal",
+                    },
+                    {
+                      key: "certificateClear" as const,
+                      label:
+                        "BMDC Certificate scan is clear & name matches legal name",
+                    },
+                    {
+                      key: "degreeValid" as const,
+                      label:
+                        "Primary Degree & Specialty certificates match institution",
+                    },
+                    {
+                      key: "portraitValid" as const,
+                      label: "Formal doctor portrait photo is authentic & clear",
+                    },
+                  ].map((item) => (
+                    <label
+                      key={item.key}
+                      className="flex items-start gap-2 cursor-pointer text-slate-700"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={reviewChecklist[item.key]}
+                        onChange={(e) =>
+                          setReviewChecklist((prev) => ({
+                            ...prev,
+                            [item.key]: e.target.checked,
+                          }))
+                        }
+                        className="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                      />
+                      <span>{item.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              {/* Right Column: Large Uploaded Certificates & Portrait Gallery (7 cols) */}
+              <div className="lg:col-span-7 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                    <FileCheck2 className="w-4 h-4 text-sky-600" />
+                    <span>
+                      Uploaded Certificates &amp; Identity Photos (
+                      {
+                        parseVerificationDocs(
+                          selectedDoctorForReview.verification_docs
+                        ).length
+                      }{" "}
+                      Documents)
+                    </span>
+                  </h4>
+                  <span className="text-[11px] text-slate-500">
+                    Click any image to zoom full screen
+                  </span>
+                </div>
+
+                {/* Portrait Photo Card */}
+                {selectedDoctorForReview.avatar_url &&
+                  selectedDoctorForReview.avatar_url.startsWith("http") && (
+                    <div className="rounded-xl border border-slate-200 overflow-hidden bg-slate-50">
+                      <div className="px-3.5 py-2 bg-white border-b border-slate-200 flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-800">
+                          1. Formal Doctor Portrait Photo
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openLightbox(
+                                `${selectedDoctorForReview.full_name} — Portrait Photo`,
+                                selectedDoctorForReview.avatar_url!
+                              )
+                            }
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 text-[11px] font-bold"
+                          >
+                            <ZoomIn className="w-3.5 h-3.5" />
+                            Zoom
+                          </button>
+                          <a
+                            href={selectedDoctorForReview.avatar_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold"
+                          >
+                            <ExternalLink className="w-3 h-3" />
+                            Open
+                          </a>
+                        </div>
+                      </div>
+                      <div className="p-3 flex justify-center bg-slate-100/70">
+                        <img
+                          src={selectedDoctorForReview.avatar_url}
+                          alt="Doctor portrait"
+                          onClick={() =>
+                            openLightbox(
+                              `${selectedDoctorForReview.full_name} — Portrait Photo`,
+                              selectedDoctorForReview.avatar_url!
+                            )
+                          }
+                          className="max-h-56 rounded-xl object-contain cursor-zoom-in shadow-sm border border-slate-200"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                {/* Uploaded Certificates */}
+                {parseVerificationDocs(
+                  selectedDoctorForReview.verification_docs
+                ).length === 0 ? (
+                  <div className="p-10 rounded-xl border-2 border-dashed border-slate-200 text-center space-y-2 bg-slate-50">
+                    <FileText className="w-10 h-10 text-slate-400 mx-auto" />
+                    <p className="text-sm font-bold text-slate-700">
+                      কোনো সার্টিফিকেট এখনো আপলোড করা হয়নি
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      ডাক্তার অ্যাপের ভেরিফিকেশন ফর্ম সাবমিট করলে তাঁর BMDC ও ডিগ্রি
+                      সার্টিফিকেটের ছবি এখানে বড় করে দেখা যাবে।
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {parseVerificationDocs(
+                      selectedDoctorForReview.verification_docs
+                    ).map((cert, idx) => (
+                      <div
+                        key={idx}
+                        className="rounded-xl border border-slate-200 overflow-hidden bg-slate-50"
+                      >
+                        <div className="px-3.5 py-2.5 bg-white border-b border-slate-200 flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-slate-900">
+                            {idx + 2}. {cert.label}
+                          </span>
+                          {cert.url && (
+                            <div className="flex items-center gap-2">
+                              {cert.isImage && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    openLightbox(
+                                      `${selectedDoctorForReview.full_name} — ${cert.label}`,
+                                      cert.url!
+                                    )
+                                  }
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 text-[11px] font-bold"
+                                >
+                                  <ZoomIn className="w-3.5 h-3.5" />
+                                  Zoom Fullscreen
+                                </button>
+                              )}
+                              <a
+                                href={cert.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold"
+                              >
+                                <ExternalLink className="w-3 h-3" />
+                                Open Original
+                              </a>
+                            </div>
+                          )}
+                        </div>
+
+                        {cert.url && cert.isImage ? (
+                          <div className="p-3 flex justify-center bg-slate-100/80">
+                            <img
+                              src={cert.url}
+                              alt={cert.label}
+                              onClick={() =>
+                                openLightbox(
+                                  `${selectedDoctorForReview.full_name} — ${cert.label}`,
+                                  cert.url!
+                                )
+                              }
+                              className="max-h-72 w-auto rounded-lg object-contain cursor-zoom-in shadow-sm border border-slate-200 bg-white"
+                            />
+                          </div>
+                        ) : (
+                          <div className="p-5 text-center text-xs text-slate-600">
+                            📄 {cert.label}
+                            {cert.url && (
+                              <div className="mt-2">
+                                <a
+                                  href={cert.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-sky-600 font-bold underline"
+                                >
+                                  Open Document File ↗
+                                </a>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Sticky Bottom Decision Bar */}
+            <div className="bg-slate-50 border-t border-slate-200 px-6 py-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 shrink-0">
+              <div className="flex-1 flex items-center gap-2">
+                <input
+                  type="text"
+                  value={reviewRejectionNote}
+                  onChange={(e) => setReviewRejectionNote(e.target.value)}
+                  placeholder="Optional rejection reason (if rejecting, doctor sees this in app)..."
+                  className="flex-1 px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-rose-400"
+                />
+                <button
+                  type="button"
+                  disabled={
+                    actionBusy === `doc-${selectedDoctorForReview.user_id}`
+                  }
+                  onClick={async () => {
+                    await handleDoctorStatusChange(
+                      selectedDoctorForReview,
+                      "rejected",
+                      reviewRejectionNote
+                    );
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-sm transition disabled:opacity-50 shrink-0"
+                >
+                  <XCircle className="w-4 h-4" />
+                  <span>Reject Submission</span>
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2 justify-end">
+                {selectedDoctorForReview.verification_status === "verified" ? (
+                  <button
+                    type="button"
+                    disabled={
+                      actionBusy === `doc-${selectedDoctorForReview.user_id}`
+                    }
+                    onClick={() =>
+                      handleDoctorStatusChange(
+                        selectedDoctorForReview,
+                        "pending"
+                      )
+                    }
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition"
+                  >
+                    <Clock className="w-4 h-4" />
+                    <span>Move Back to Pending</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={
+                      actionBusy === `doc-${selectedDoctorForReview.user_id}`
+                    }
+                    onClick={async () => {
+                      await handleDoctorStatusChange(
+                        selectedDoctorForReview,
+                        "verified"
+                      );
+                    }}
+                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow transition disabled:opacity-50"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>Approve &amp; Verify Doctor (Go Live in App)</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* =====================================================================
+          FULL-SCREEN CERTIFICATE & PHOTO ZOOM LIGHTBOX
+      ===================================================================== */}
+      {lightboxMedia && (
+        <div
+          className="fixed inset-0 z-[60] bg-slate-950/90 backdrop-blur-md flex flex-col"
+          onClick={() => setLightboxMedia(null)}
+        >
+          {/* Lightbox Toolbar */}
+          <div
+            className="px-5 py-3.5 bg-slate-900/90 border-b border-slate-800 text-white flex items-center justify-between gap-4 shrink-0"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="font-bold text-sm truncate">
+              {lightboxMedia.title}
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() =>
+                  setLightboxZoom((z) => Math.max(0.5, Number((z - 0.25).toFixed(2))))
+                }
+                className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white"
+                title="Zoom Out"
+              >
+                <ZoomOut className="w-4 h-4" />
+              </button>
+              <span className="text-xs font-mono font-bold px-2 min-w-[48px] text-center">
+                {Math.round(lightboxZoom * 100)}%
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  setLightboxZoom((z) => Math.min(3, Number((z + 0.25).toFixed(2))))
+                }
+                className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white"
+                title="Zoom In"
+              >
+                <ZoomIn className="w-4 h-4" />
+              </button>
+              <a
+                href={lightboxMedia.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold"
+              >
+                <span>Open Original</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+              <button
+                type="button"
+                onClick={() => setLightboxMedia(null)}
+                className="p-2 rounded-lg bg-rose-600/80 hover:bg-rose-600 text-white"
+                title="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Scrollable Zoomable Canvas */}
+          <div
+            className="flex-1 overflow-auto flex items-center justify-center p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <img
+              src={lightboxMedia.url}
+              alt={lightboxMedia.title}
+              style={{
+                transform: `scale(${lightboxZoom})`,
+                transformOrigin: "center center",
+              }}
+              className="max-h-[80vh] max-w-full rounded-xl shadow-2xl transition-transform duration-150 bg-white"
+            />
           </div>
         </div>
       )}

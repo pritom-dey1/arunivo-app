@@ -1,10 +1,14 @@
+import 'dart:io' show Platform;
 import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../appointments/data/appointments_state_controller.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../data/community_state_controller.dart';
 import '../../data/models/community_article_model.dart';
@@ -18,7 +22,31 @@ class CreateCommunityPostSheet extends StatefulWidget {
   @visibleForTesting
   static String? testImageName;
 
+  static bool get _isTestEnv =>
+      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+
+  static bool _canDoctorPublish() {
+    if (_isTestEnv) return true;
+    final user = AuthController.instance.currentUser;
+    if (user == null || !user.isDoctor) return true;
+    return AppointmentsStateController().doctorProfile.isVerified;
+  }
+
   static Future<bool?> show(BuildContext context) {
+    if (!_canDoctorPublish()) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Account verification required: You can publish posts only after Admin approves your BMDC verification.',
+          ),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return Future.value(false);
+    }
+
     return showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -87,6 +115,19 @@ class _CreateCommunityPostSheetState extends State<CreateCommunityPostSheet> {
   }
 
   void _handlePublish() {
+    if (!CreateCommunityPostSheet._canDoctorPublish()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Only BMDC-verified doctors can publish community posts.',
+          ),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
     final title = _titleController.text.trim();
     final content = _contentController.text.trim();
     final takeaway = _takeawayController.text.trim();

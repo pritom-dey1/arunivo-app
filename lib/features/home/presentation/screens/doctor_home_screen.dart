@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../appointments/data/appointments_state_controller.dart';
 import '../../../community/data/community_state_controller.dart';
 import '../../../community/presentation/screens/article_detail_screen.dart';
 import '../../../community/presentation/widgets/article_card.dart';
@@ -174,7 +175,12 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
               // Main Doctor Home Feed (Facebook style) with Pull-to-Refresh
               RefreshIndicator(
                 color: AppColors.primary,
-                onRefresh: () => _communityController.loadFromDatabase(),
+                onRefresh: () async {
+                  await Future.wait([
+                    _communityController.loadFromDatabase(),
+                    AppointmentsStateController().loadFromDatabase(),
+                  ]);
+                },
                 child: CustomScrollView(
                   physics: const AlwaysScrollableScrollPhysics(
                     parent: BouncingScrollPhysics(),

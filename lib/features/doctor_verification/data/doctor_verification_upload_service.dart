@@ -21,7 +21,7 @@ class DoctorVerificationUploadService {
     final ext = fileExtension.toLowerCase();
     final safeExt =
         (ext == 'png' || ext == 'webp' || ext == 'pdf') ? ext : 'jpg';
-    final filePath = '${sanitizedUser}/${sanitizedType}_$timestamp.$safeExt';
+    final filePath = '$sanitizedUser/${sanitizedType}_$timestamp.$safeExt';
 
     final mimeType = safeExt == 'pdf'
         ? 'application/pdf'
