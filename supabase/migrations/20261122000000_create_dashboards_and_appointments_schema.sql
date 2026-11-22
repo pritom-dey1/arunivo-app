@@ -206,3 +206,4 @@ BEGIN
 END $$;
 
 GRANT ALL ON public.prescriptions TO anon, authenticated, service_role;
+

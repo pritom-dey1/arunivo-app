@@ -7,6 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/glass_card.dart';
+import '../../../appointments/data/appointments_state_controller.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../doctor_verification/presentation/widgets/doctor_verification_sheet.dart';
 import '../../services/avatar_upload_service.dart';
@@ -44,6 +45,20 @@ class _DoctorSettingsDashboardTabState
   String _chamberRoom = 'Room 402, 4th Floor';
   int _newPatientFee = 1000;
   int _followUpFee = 700;
+
+  @override
+  void initState() {
+    super.initState();
+    final docProfile = AppointmentsStateController().doctorProfile;
+    _visitingDays = docProfile.visitingDays;
+    _visitingStartTime = docProfile.visitingStartTime;
+    _visitingEndTime = docProfile.visitingEndTime;
+    _chamberHospital = docProfile.chamberHospital;
+    _chamberArea = docProfile.chamberArea;
+    _chamberRoom = docProfile.chamberRoom;
+    _newPatientFee = docProfile.newPatientFee;
+    _followUpFee = docProfile.followUpFee;
+  }
 
   // Notification toggles
   bool _newAppointmentAlerts = true;
@@ -507,6 +522,12 @@ class _DoctorSettingsDashboardTabState
                             _visitingStartTime = startController.text.trim();
                             _visitingEndTime = endController.text.trim();
                           });
+                          AppointmentsStateController()
+                              .updateDoctorPracticeSettings(
+                            visitingDays: _visitingDays,
+                            visitingStartTime: _visitingStartTime,
+                            visitingEndTime: _visitingEndTime,
+                          );
                           Navigator.pop(sheetCtx);
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
@@ -653,6 +674,12 @@ class _DoctorSettingsDashboardTabState
                               _chamberRoom = roomController.text.trim();
                             }
                           });
+                          AppointmentsStateController()
+                              .updateDoctorPracticeSettings(
+                            chamberHospital: _chamberHospital,
+                            chamberArea: _chamberArea,
+                            chamberRoom: _chamberRoom,
+                          );
                           Navigator.pop(sheetCtx);
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
@@ -798,6 +825,11 @@ class _DoctorSettingsDashboardTabState
                             _newPatientFee = newFee;
                             _followUpFee = followFee;
                           });
+                          AppointmentsStateController()
+                              .updateDoctorPracticeSettings(
+                            newPatientFee: _newPatientFee,
+                            followUpFee: _followUpFee,
+                          );
                           Navigator.pop(sheetCtx);
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(

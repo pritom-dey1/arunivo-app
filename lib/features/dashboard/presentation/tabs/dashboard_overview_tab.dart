@@ -211,6 +211,7 @@ class DashboardOverviewTab extends StatelessWidget {
               ),
             ),
           ),
+          ),
         );
       },
     );

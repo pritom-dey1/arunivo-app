@@ -228,7 +228,8 @@ class AppointmentsStateController extends ChangeNotifier {
         fullName: user.fullName.startsWith('Dr.')
             ? user.fullName
             : 'Dr. ${user.fullName}',
-        verificationStatus: user.doctorApprovalStatus ?? _doctorProfile.verificationStatus,
+        verificationStatus:
+            user.doctorApprovalStatus?.name ?? _doctorProfile.verificationStatus,
       );
     }
     if (!_isTestEnv) {

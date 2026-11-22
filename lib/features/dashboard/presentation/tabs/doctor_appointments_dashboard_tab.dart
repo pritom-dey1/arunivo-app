@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../appointments/data/appointments_state_controller.dart';
+import '../../../appointments/data/models/appointment_model.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../prescriptions/data/models/prescription_model.dart';
 import '../../../prescriptions/presentation/widgets/prescription_details_sheet.dart';
@@ -37,6 +38,82 @@ class _DoctorAppointmentsDashboardTabState
     extends State<DoctorAppointmentsDashboardTab> {
   // 0: Upcoming, 1: Pending Requests, 2: Patient History
   int _selectedSubTab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    AppointmentsStateController().addListener(_syncFromController);
+    _syncFromController();
+  }
+
+  @override
+  void dispose() {
+    AppointmentsStateController().removeListener(_syncFromController);
+    super.dispose();
+  }
+
+  void _syncFromController() {
+    final ctrl = AppointmentsStateController();
+    for (final apt in ctrl.appointments) {
+      if (apt.id == 'APT-101' || apt.id == 'APT-102' || apt.id == 'APT-103') {
+        continue;
+      }
+      final mapItem = {
+        'id': apt.id,
+        'patientName': apt.patientName,
+        'patientDetails': apt.patientDetails,
+        'timeSlot': apt.timeSlot,
+        'requestedTime': apt.timeSlot,
+        'consultationDate': apt.timeSlot,
+        'visitType': apt.consultationType,
+        'status': apt.status == AppointmentStatus.completed
+            ? 'Completed • Rx Issued'
+            : (apt.status == AppointmentStatus.cancelled
+                ? 'Cancelled'
+                : 'Confirmed'),
+        'statusColor': apt.status == AppointmentStatus.completed
+            ? const Color(0xFF10B981)
+            : (apt.status == AppointmentStatus.cancelled
+                ? AppColors.error
+                : AppColors.primary),
+        'statusBgColor': apt.status == AppointmentStatus.completed
+            ? const Color(0xFFD1FAE5)
+            : (apt.status == AppointmentStatus.cancelled
+                ? const Color(0xFFFEE2E2)
+                : AppColors.primaryContainer),
+        'chiefComplaint': apt.symptomsSummary,
+        'diagnosis': apt.symptomsSummary,
+        'isPriority': false,
+        'isOnline': apt.isOnline,
+        'bloodGroup': apt.patientBloodGroup,
+        'phone': apt.patientPhone,
+        'vitals': apt.patientVitals,
+        'allergies': apt.patientAllergies,
+        'chronicConditions': apt.patientChronicConditions,
+        'prescriptionsIssued': apt.hasPrescription ? 1 : 0,
+      };
+
+      if (apt.status == AppointmentStatus.pending) {
+        if (!_pendingRequests.any((r) => r['id'] == apt.id)) {
+          _pendingRequests.insert(0, mapItem);
+        }
+      } else if (apt.status == AppointmentStatus.confirmed) {
+        _pendingRequests.removeWhere((r) => r['id'] == apt.id);
+        if (!_upcomingAppointments.any((r) => r['id'] == apt.id)) {
+          _upcomingAppointments.insert(0, mapItem);
+        }
+      } else {
+        _pendingRequests.removeWhere((r) => r['id'] == apt.id);
+        _upcomingAppointments.removeWhere((r) => r['id'] == apt.id);
+        if (!_patientHistory.any((r) => r['id'] == apt.id)) {
+          _patientHistory.insert(0, mapItem);
+        }
+      }
+    }
+    if (mounted) {
+      setState(() {});
+    }
+  }
 
   // Active / Upcoming appointments
   final List<Map<String, dynamic>> _upcomingAppointments = [
@@ -226,6 +303,10 @@ class _DoctorAppointmentsDashboardTabState
   ];
 
   void _approveRequest(Map<String, dynamic> request) {
+    final reqId = request['id'] as String? ?? '';
+    if (reqId.isNotEmpty) {
+      AppointmentsStateController().approveAppointment(reqId);
+    }
     setState(() {
       _pendingRequests.removeWhere((r) => r['id'] == request['id']);
       _upcomingAppointments.add({
@@ -262,6 +343,10 @@ class _DoctorAppointmentsDashboardTabState
   }
 
   void _declineRequest(Map<String, dynamic> request) {
+    final reqId = request['id'] as String? ?? '';
+    if (reqId.isNotEmpty) {
+      AppointmentsStateController().declineAppointment(reqId);
+    }
     setState(() {
       _pendingRequests.removeWhere((r) => r['id'] == request['id']);
     });
@@ -815,13 +900,14 @@ class _DoctorAppointmentsDashboardTabState
     required List<Map<String, String>> medicines,
   }) {
     final currentUser = AuthController.instance.currentUser;
+    final docProfile = AppointmentsStateController().doctorProfile;
     final docName = (currentUser != null && currentUser.fullName.isNotEmpty)
         ? (currentUser.fullName.startsWith('Dr.')
             ? currentUser.fullName
             : 'Dr. ${currentUser.fullName}')
-        : 'Dr. Priya Dey';
-    final docSpecialty = 'Cardiology & Internal Medicine';
-    const docBmdc = 'BMDC Reg #A-74291';
+        : docProfile.fullName;
+    final docSpecialty = docProfile.specialty;
+    final docBmdc = 'BMDC Reg #${docProfile.bmdcNumber}';
 
     final detailsParts =
         (data['patientDetails'] as String? ?? '30 yrs • Male').split('•');
@@ -836,8 +922,8 @@ class _DoctorAppointmentsDashboardTabState
       appointmentId: data['id'] as String? ?? 'ARN-APT-2026-09',
       doctorName: docName,
       doctorSpecialty: docSpecialty,
-      doctorDesignation: 'Senior Consultant & Specialist',
-      doctorHospital: 'Dhaka Medical College Hospital',
+      doctorDesignation: docProfile.designation,
+      doctorHospital: docProfile.chamberHospital,
       doctorBmdc: docBmdc,
       patientName: data['patientName'] as String? ?? 'Patient',
       patientAge: age,
@@ -1273,12 +1359,18 @@ class _DoctorAppointmentsDashboardTabState
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.md,
-      ),
-      child: Center(
+    return RefreshIndicator(
+      color: AppColors.primary,
+      onRefresh: () => AppointmentsStateController().loadFromDatabase(),
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
+        child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 600),
           child: Column(
@@ -1392,6 +1484,7 @@ class _DoctorAppointmentsDashboardTabState
             ],
           ),
         ),
+      ),
       ),
     );
   }

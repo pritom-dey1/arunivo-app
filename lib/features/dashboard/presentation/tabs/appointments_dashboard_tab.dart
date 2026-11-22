@@ -100,12 +100,18 @@ class _AppointmentsDashboardTabState extends State<AppointmentsDashboardTab> {
               p.referenceNumber.toLowerCase().contains(q);
         }).toList();
 
-        return SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.md,
-          ),
-          child: Center(
+        return RefreshIndicator(
+          color: AppColors.primary,
+          onRefresh: () => controller.loadFromDatabase(),
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
+            ),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.md,
+            ),
+            child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 600),
               child: Column(
@@ -157,6 +163,7 @@ class _AppointmentsDashboardTabState extends State<AppointmentsDashboardTab> {
                 ],
               ),
             ),
+          ),
           ),
         );
       },

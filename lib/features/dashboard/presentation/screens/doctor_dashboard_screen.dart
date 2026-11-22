@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../appointments/data/appointments_state_controller.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../auth/presentation/screens/auth_screen.dart';
 import '../../../home/presentation/widgets/doctor_consultations_section.dart';
@@ -114,45 +115,52 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
   }
 
   Widget _buildOverviewTab() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.md,
-      ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Title Header
-              Text(
-                'Doctor Dashboard',
-                style: AppTypography.titleLarge.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.navy,
+    return RefreshIndicator(
+      color: AppColors.primary,
+      onRefresh: () => AppointmentsStateController().loadFromDatabase(),
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Title Header
+                Text(
+                  'Doctor Dashboard',
+                  style: AppTypography.titleLarge.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.navy,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                'Practice analytics, patient flow, and clinical queue',
-                style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+                const SizedBox(height: 2),
+                Text(
+                  'Practice analytics, patient flow, and clinical queue',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
                 ),
-              ),
 
-              const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: AppSpacing.md),
 
-              // Practice Analytics & Trend Graph Card
-              const DoctorPracticeAnalyticsCard(),
+                // Practice Analytics & Trend Graph Card
+                const DoctorPracticeAnalyticsCard(),
 
-              const SizedBox(height: AppSpacing.xl),
+                const SizedBox(height: AppSpacing.xl),
 
-              // Consultations Queue
-              DoctorConsultationsSection(
-                onViewAll: () => _onTabChanged(1), // Switch to Appointment tab
-              ),
-            ],
+                // Consultations Queue
+                DoctorConsultationsSection(
+                  onViewAll: () => _onTabChanged(1), // Switch to Appointment tab
+                ),
+              ],
+            ),
           ),
         ),
       ),
