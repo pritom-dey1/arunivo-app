@@ -79,8 +79,6 @@ class _DoctorSettingsDashboardTabState
 
   // Notification toggles
   bool _newAppointmentAlerts = true;
-  bool _patientMessageAlerts = true;
-  bool _urgentCasePriorityAlerts = true;
   bool _soundAndVibration = true;
 
   // --- AVATAR PICKER SHEET ---
@@ -1695,22 +1693,6 @@ class _DoctorSettingsDashboardTabState
                       onChanged: (val) => setState(() => _newAppointmentAlerts = val),
                       title: const Text('New Patient Booking Alerts'),
                       subtitle: const Text('Immediate notification when patient books'),
-                      activeThumbColor: AppColors.primary,
-                    ),
-                    const Divider(height: 1),
-                    SwitchListTile(
-                      value: _urgentCasePriorityAlerts,
-                      onChanged: (val) => setState(() => _urgentCasePriorityAlerts = val),
-                      title: const Text('Urgent Symptom Alerts'),
-                      subtitle: const Text('High priority notification for critical cases'),
-                      activeThumbColor: AppColors.primary,
-                    ),
-                    const Divider(height: 1),
-                    SwitchListTile(
-                      value: _patientMessageAlerts,
-                      onChanged: (val) => setState(() => _patientMessageAlerts = val),
-                      title: const Text('Patient Direct Messages'),
-                      subtitle: const Text('In-app messaging and prescription queries'),
                       activeThumbColor: AppColors.primary,
                     ),
                     const Divider(height: 1),

@@ -291,7 +291,13 @@ void main() {
       await tester.tap(find.text('Save Fee Structure'));
       await tester.pumpAndSettle();
 
-      // 5. Test Security section: Change Password & Logout button inside Security
+      // 5. Verify Notifications & Alerts only shows the 2 kept toggles
+      expect(find.text('New Patient Booking Alerts'), findsOneWidget);
+      expect(find.text('Sound & Vibration'), findsOneWidget);
+      expect(find.text('Urgent Symptom Alerts'), findsNothing);
+      expect(find.text('Patient Direct Messages'), findsNothing);
+
+      // 6. Test Security section: Change Password & Logout button inside Security
       expect(find.text('Security'), findsOneWidget);
       expect(find.text('Change Password'), findsOneWidget);
       expect(find.byKey(const Key('doctor_dashboard_logout_button')), findsOneWidget);
