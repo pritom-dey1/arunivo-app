@@ -197,6 +197,23 @@ void main() {
         '06:00 PM',
         '06:30 PM',
       ]);
+
+      // Verify 8-hour schedule also generates strictly 30-min interval slots
+      final longScheduleSlots = DoctorProfileMapper.generateTimeSlots(
+        visitingHours: '01:00 PM – 09:00 PM',
+        startTime: '01:00 PM',
+        endTime: '09:00 PM',
+      );
+      expect(longScheduleSlots.length, 16);
+      expect(longScheduleSlots.first, '01:00 PM');
+      expect(longScheduleSlots[1], '01:30 PM');
+      expect(longScheduleSlots[2], '02:00 PM');
+      expect(longScheduleSlots[3], '02:30 PM');
+      expect(longScheduleSlots.last, '08:30 PM');
+
+      // Verify slot window helpers
+      expect(DoctorProfileMapper.slotEndTime('01:00 PM'), '01:30 PM');
+      expect(DoctorProfileMapper.slotRangeLabel('01:00 PM'), '01:00 PM – 01:30 PM');
     },
   );
 

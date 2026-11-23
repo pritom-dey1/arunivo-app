@@ -117,14 +117,15 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
               a.dateTime.month == date.month &&
               a.dateTime.day == date.day,
         )
-        .map((a) => a.timeSlot.split('–').first.trim())
+        .map((a) => a.timeSlot.split(RegExp(r'\s*(?:–|—|-)\s*')).first.trim())
         .toSet();
   }
 
   String _firstAvailableSlotForDate(DateTime date) {
     final booked = _bookedSlotsForDate(date);
     for (final slot in _availableTimes) {
-      if (!booked.contains(slot)) return slot;
+      final start = slot.split(RegExp(r'\s*(?:–|—|-)\s*')).first.trim();
+      if (!booked.contains(start) && !booked.contains(slot)) return slot;
     }
     return _availableTimes.first;
   }
@@ -276,7 +277,7 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
       specialty: widget.doctor.specialty,
       doctorAvatar: widget.doctor.avatarUrl ?? widget.doctor.imageAsset ?? '',
       dateTime: _selectedDateTime,
-      timeSlot: _selectedTime,
+      timeSlot: DoctorProfileMapper.slotRangeLabel(_selectedTime),
       chamberOrHospital:
           '${widget.doctor.chamberAddress}, ${widget.doctor.chamberArea}',
       symptomsSummary: _symptomsController.text.trim(),
@@ -725,12 +726,16 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
                 crossAxisCount: 3,
                 mainAxisSpacing: 10,
                 crossAxisSpacing: 10,
-                childAspectRatio: 2.6,
+                childAspectRatio: 2.1,
               ),
               itemBuilder: (context, index) {
                 final time = _availableTimes[index];
-                final isBooked = bookedSlots.contains(time);
-                final isSelected = !isBooked && time == _selectedTime;
+                final startTime =
+                    time.split(RegExp(r'\s*(?:–|—|-)\s*')).first.trim();
+                final isBooked =
+                    bookedSlots.contains(startTime) || bookedSlots.contains(time);
+                final isSelected = !isBooked &&
+                    (time == _selectedTime || startTime == _selectedTime);
 
                 return InkWell(
                   borderRadius: BorderRadius.circular(12),
@@ -771,30 +776,49 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
                               ),
                             ],
                     ),
-                    child: Row(
+                    child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (isSelected) ...[
-                          const Icon(
-                            Icons.check_rounded,
-                            size: 15,
-                            color: Colors.white,
-                          ),
-                          const SizedBox(width: 4),
-                        ],
-                        Text(
-                          isBooked ? 'Booked' : time,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: isSelected
-                                ? FontWeight.w700
-                                : FontWeight.w600,
-                            color: isBooked
-                                ? AppColors.textMuted
-                                : (isSelected ? Colors.white : AppColors.navy),
-                          ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (isSelected) ...[
+                              const Icon(
+                                Icons.check_rounded,
+                                size: 13,
+                                color: Colors.white,
+                              ),
+                              const SizedBox(width: 3),
+                            ],
+                            Text(
+                              isBooked ? 'Booked' : startTime,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: isSelected
+                                    ? FontWeight.w800
+                                    : FontWeight.w700,
+                                color: isBooked
+                                    ? AppColors.textMuted
+                                    : (isSelected ? Colors.white : AppColors.navy),
+                              ),
+                            ),
+                          ],
                         ),
+                        if (!isBooked) ...[
+                          const SizedBox(height: 1),
+                          Text(
+                            'to ${DoctorProfileMapper.slotEndTime(startTime)}',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: isSelected
+                                  ? Colors.white.withValues(alpha: 0.9)
+                                  : AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -984,7 +1008,7 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
                 icon: Icons.calendar_today_rounded,
                 label: 'Schedule',
                 value:
-                    '${_formatFullDate(_selectedDateTime)} at $_selectedTime',
+                    '${_formatFullDate(_selectedDateTime)} at ${DoctorProfileMapper.slotRangeLabel(_selectedTime)}',
               ),
               const SizedBox(height: 4),
               _buildSummaryRow(
@@ -1164,7 +1188,7 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
                 icon: Icons.access_time_rounded,
                 label: 'Scheduled',
                 value:
-                    '${_formatFullDate(_selectedDateTime)} at $_selectedTime',
+                    '${_formatFullDate(_selectedDateTime)} at ${DoctorProfileMapper.slotRangeLabel(_selectedTime)}',
               ),
               const SizedBox(height: 6),
               _buildSummaryRow(

@@ -243,12 +243,12 @@ class DoctorProfileMapper {
         '06:00 PM',
         '06:30 PM',
         '07:00 PM',
+        '07:30 PM',
         '08:00 PM',
       ];
     }
 
-    final durationMinutes = endMinutes - startMinutes;
-    final stepMinutes = durationMinutes > 360 ? 60 : 30;
+    const stepMinutes = 30;
     final slots = <String>[];
 
     for (var m = startMinutes; m < endMinutes; m += stepMinutes) {
@@ -259,6 +259,28 @@ class DoctorProfileMapper {
       slots.add(_formatMinutesTo12Hour(startMinutes));
     }
     return slots;
+  }
+
+  /// Calculates the end time of a 30-minute consultation window from [slotStartTime],
+  /// e.g. `'01:00 PM'` -> `'01:30 PM'`.
+  static String slotEndTime(String slotStartTime, {int durationMinutes = 30}) {
+    if (slotStartTime.contains('–') || slotStartTime.contains('-')) {
+      final parts = slotStartTime.split(RegExp(r'\s*(?:–|—|-)\s*'));
+      if (parts.length >= 2) return parts[1].trim();
+    }
+    final startMinutes = _parseTimeToMinutes(slotStartTime);
+    if (startMinutes == null) return slotStartTime;
+    return _formatMinutesTo12Hour(startMinutes + durationMinutes);
+  }
+
+  /// Formats a slot starting at [slotStartTime] into a readable range,
+  /// e.g. `'01:00 PM – 01:30 PM'`.
+  static String slotRangeLabel(String slotStartTime, {int durationMinutes = 30}) {
+    if (slotStartTime.contains('–') || slotStartTime.contains('-')) {
+      return slotStartTime;
+    }
+    final end = slotEndTime(slotStartTime, durationMinutes: durationMinutes);
+    return '$slotStartTime – $end';
   }
 
   static int? _parseTimeToMinutes(String raw) {
