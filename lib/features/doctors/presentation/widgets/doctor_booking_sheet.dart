@@ -177,13 +177,47 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
   Future<void> _pickCustomDate(BuildContext context) async {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
+
+    bool isDaySelectable(DateTime date) {
+      final normalized = DateTime(date.year, date.month, date.day);
+      if (normalized.isBefore(today)) return false;
+      return DoctorProfileMapper.isDateAvailable(
+        normalized,
+        widget.doctor.availableDays,
+      );
+    }
+
+    // Ensure initialDate is a valid selectable day
+    DateTime validInitial = DateTime(
+      _selectedDateTime.year,
+      _selectedDateTime.month,
+      _selectedDateTime.day,
+    );
+    if (!isDaySelectable(validInitial)) {
+      final nextValid = _quickDates.where(isDaySelectable).firstOrNull;
+      if (nextValid != null) {
+        validInitial = nextValid;
+      } else {
+        // Search upcoming 90 days for the first selectable day
+        for (var offset = 0; offset < 90; offset++) {
+          final candidate = today.add(Duration(days: offset));
+          if (isDaySelectable(candidate)) {
+            validInitial = candidate;
+            break;
+          }
+        }
+      }
+    }
+
+    final hasSelectableDays = isDaySelectable(validInitial);
+
     final picked = await showDatePicker(
       context: context,
-      initialDate: _selectedDateTime.isBefore(today)
-          ? today
-          : _selectedDateTime,
+      initialDate: validInitial,
       firstDate: today,
       lastDate: today.add(const Duration(days: 90)),
+      selectableDayPredicate: hasSelectableDays ? isDaySelectable : null,
+      helpText: 'Select an Available Appointment Date',
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
@@ -199,8 +233,22 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
     );
 
     if (picked != null) {
+      final pickedDate = DateTime(picked.year, picked.month, picked.day);
       setState(() {
-        _selectedDateTime = DateTime(picked.year, picked.month, picked.day);
+        _selectedDateTime = pickedDate;
+        final exists = _quickDates.any(
+          (d) =>
+              d.year == pickedDate.year &&
+              d.month == pickedDate.month &&
+              d.day == pickedDate.day,
+        );
+        if (!exists) {
+          _quickDates.insert(0, pickedDate);
+        }
+        final booked = _bookedSlotsForDate(pickedDate);
+        if (booked.contains(_selectedTime)) {
+          _selectedTime = _firstAvailableSlotForDate(pickedDate);
+        }
       });
     }
   }

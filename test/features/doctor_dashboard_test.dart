@@ -386,6 +386,59 @@ void main() {
 
       expect(find.byKey(const Key('doctor_verified_status_strip')), findsNothing);
     });
+
+    testWidgets('9. Setting Tab: Visiting schedule editor interactive day chips and preset selection', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const DoctorDashboardScreen(initialTab: 2),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Open visiting schedule editor
+      await tester.tap(find.text('Visiting Hours'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Edit Visiting Schedule'), findsOneWidget);
+      expect(find.text('Visiting Days'), findsOneWidget);
+
+      // Verify weekday chips are present
+      expect(find.text('Sat'), findsOneWidget);
+      expect(find.text('Sun'), findsOneWidget);
+      expect(find.text('Mon'), findsOneWidget);
+      expect(find.text('Tue'), findsOneWidget);
+      expect(find.text('Wed'), findsOneWidget);
+      expect(find.text('Thu'), findsOneWidget);
+      expect(find.text('Fri'), findsOneWidget);
+
+      // Verify presets are present
+      expect(find.text('Everyday'), findsOneWidget);
+      expect(find.text('Mon - Fri'), findsOneWidget);
+
+      // Tap 'Everyday' preset chip
+      await tester.tap(find.text('Everyday'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Schedule: Everyday'), findsOneWidget);
+
+      // Tap 'Fri' chip to toggle Friday off
+      await tester.tap(find.text('Fri'));
+      await tester.pumpAndSettle();
+      expect(find.text('Schedule: Sat - Thu'), findsOneWidget);
+
+      // Save
+      await tester.tap(find.text('Save Visiting Schedule'));
+      await tester.pumpAndSettle();
+
+      expect(AppointmentsStateController().doctorProfile.visitingDays, 'Sat - Thu');
+    });
   });
 }
 

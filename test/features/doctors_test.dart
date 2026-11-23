@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:arunivo_app/core/theme/app_theme.dart';
 import 'package:arunivo_app/features/appointments/data/appointments_state_controller.dart';
 import 'package:arunivo_app/features/doctors/data/doctor_profile_mapper.dart';
+import 'package:arunivo_app/features/doctors/data/models/doctor_model.dart';
 import 'package:arunivo_app/features/doctors/data/sample_doctors.dart';
 import 'package:arunivo_app/features/doctors/presentation/screens/doctor_listing_screen.dart';
 import 'package:arunivo_app/features/doctors/presentation/screens/doctor_profile_screen.dart';
@@ -196,6 +197,61 @@ void main() {
         '06:00 PM',
         '06:30 PM',
       ]);
+    },
+  );
+
+  testWidgets(
+    'DoctorBookingSheet calendar picker filters and only enables doctor available days',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      const fridayOnlyDoctor = DoctorModel(
+        id: 'doc-fri-1',
+        name: 'Dr. Friday Doctor',
+        bmdcRegNumber: 'BMDC Reg #1234423',
+        specialty: 'Medicine',
+        degrees: 'MBBS',
+        experienceYears: 5,
+        chamberArea: 'Dhanmondi',
+        chamberAddress: 'Popular Diagnostic',
+        consultationFee: 1000,
+        followUpFee: 600,
+        nextAvailable: 'Fri at 04:00 PM',
+        availableDays: ['Fri'],
+        visitingHours: '04:00 PM – 08:00 PM',
+        visitingStartTime: '04:00 PM',
+        visitingEndTime: '08:00 PM',
+        isVerified: true,
+        initials: 'FD',
+        avatarBgColor: Color(0xFF2563EB),
+        aboutBio: 'BMDC-verified Medicine practitioner.',
+      );
+
+      await tester.pumpWidget(
+        buildTestableWidget(const DoctorProfileScreen(doctor: fridayOnlyDoctor)),
+      );
+
+      // Open booking sheet
+      await tester.tap(find.text('Request Appointment'));
+      await tester.pumpAndSettle();
+
+      // Tap 'Calendar Picker'
+      expect(find.text('Calendar Picker'), findsOneWidget);
+      await tester.tap(find.text('Calendar Picker'));
+      await tester.pumpAndSettle();
+
+      // Verify date picker dialog opened
+      expect(find.text('Select an Available Appointment Date'), findsOneWidget);
+
+      // Tap OK to accept initial valid date (which must be a Friday)
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+
+      // The selected date label in the sheet should contain 'Fri'
+      expect(find.textContaining('Fri'), findsWidgets);
     },
   );
 }

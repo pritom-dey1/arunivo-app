@@ -850,10 +850,13 @@ class DoctorProfileScreen extends StatelessWidget {
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-                                  const Text(
-                                    'First Consultation Fee',
-                                    style: AppTypography.bodyMedium,
+                                  const Expanded(
+                                    child: Text(
+                                      'First Consultation Fee',
+                                      style: AppTypography.bodyMedium,
+                                    ),
                                   ),
+                                  const SizedBox(width: 8),
                                   Text(
                                     '৳${activeDoctor.consultationFee}',
                                     style: AppTypography.titleMedium.copyWith(
@@ -870,10 +873,13 @@ class DoctorProfileScreen extends StatelessWidget {
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-                                  const Text(
-                                    'Follow-up Fee (Within 30 Days)',
-                                    style: AppTypography.bodyMedium,
+                                  const Expanded(
+                                    child: Text(
+                                      'Follow-up Fee (Within 30 Days)',
+                                      style: AppTypography.bodyMedium,
+                                    ),
                                   ),
+                                  const SizedBox(width: 8),
                                   Text(
                                     '৳${activeDoctor.followUpFee}',
                                     style: AppTypography.titleMedium.copyWith(

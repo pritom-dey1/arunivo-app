@@ -9,6 +9,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/glass_card.dart';
 import '../../../appointments/data/appointments_state_controller.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
+import '../../../doctors/data/doctor_profile_mapper.dart';
 import '../../data/user_profile_controller.dart';
 import '../../services/avatar_upload_service.dart';
 
@@ -375,171 +376,441 @@ class _DoctorSettingsDashboardTabState
     );
   }
 
+  // --- TIME PICKER HELPERS ---
+  TimeOfDay? _parseTimeOfDay(String timeStr) {
+    try {
+      final clean = timeStr.trim().toUpperCase();
+      final parts = clean.split(RegExp(r'[:\s]+'));
+      if (parts.length >= 2) {
+        int hour = int.parse(parts[0]);
+        final minute = int.parse(parts[1]);
+        if (parts.length >= 3) {
+          final period = parts[2];
+          if (period == 'PM' && hour < 12) hour += 12;
+          if (period == 'AM' && hour == 12) hour = 0;
+        }
+        return TimeOfDay(hour: hour, minute: minute);
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  String _formatTimeOfDay(TimeOfDay time) {
+    final hour = time.hourOfPeriod == 0 ? 12 : time.hourOfPeriod;
+    final minute = time.minute.toString().padLeft(2, '0');
+    final period = time.period == DayPeriod.am ? 'AM' : 'PM';
+    final hourStr = hour.toString().padLeft(2, '0');
+    return '$hourStr:$minute $period';
+  }
+
   // --- VISITING HOURS EDITOR MODAL ---
   void _showVisitingHoursEditor() {
-    final daysController = TextEditingController(text: _visitingDays);
     final startController = TextEditingController(text: _visitingStartTime);
     final endController = TextEditingController(text: _visitingEndTime);
+
+    const allWeekdays = ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+    final initialList = DoctorProfileMapper.parseAvailableDays(_visitingDays);
+    final selectedDays = Set<String>.from(
+      initialList.where((d) => allWeekdays.contains(d)),
+    );
+    if (selectedDays.isEmpty) {
+      selectedDays.addAll(['Sun', 'Mon', 'Tue', 'Wed', 'Thu']);
+    }
+
+    const presets = <String, List<String>>{
+      'Everyday': allWeekdays,
+      'Sun - Thu': ['Sun', 'Mon', 'Tue', 'Wed', 'Thu'],
+      'Sat - Thu': ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu'],
+      'Mon - Fri': ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+    };
+
+    String formatVisitingDays(Set<String> days) {
+      if (days.length == 7) {
+        return 'Everyday';
+      }
+      final sorted = allWeekdays.where((d) => days.contains(d)).toList();
+      if (sorted.isEmpty) return '';
+
+      if (days.length == 5 &&
+          days.containsAll(['Sun', 'Mon', 'Tue', 'Wed', 'Thu'])) {
+        return 'Sun - Thu';
+      }
+      if (days.length == 6 &&
+          days.containsAll(['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu'])) {
+        return 'Sat - Thu';
+      }
+      if (days.length == 5 &&
+          days.containsAll(['Mon', 'Tue', 'Wed', 'Thu', 'Fri'])) {
+        return 'Mon - Fri';
+      }
+
+      return sorted.join(', ');
+    }
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetCtx) {
-        return Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(sheetCtx).viewInsets.bottom,
-          ),
-          child: Container(
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(
-                top: Radius.circular(AppSpacing.radiusXl),
+        return StatefulBuilder(
+          builder: (modalCtx, setSheetState) {
+            Future<void> selectTime(TextEditingController controller) async {
+              final current = _parseTimeOfDay(controller.text) ??
+                  const TimeOfDay(hour: 16, minute: 0);
+              final picked = await showTimePicker(
+                context: modalCtx,
+                initialTime: current,
+              );
+              if (picked != null) {
+                setSheetState(() {
+                  controller.text = _formatTimeOfDay(picked);
+                });
+              }
+            }
+
+            final formattedDays = formatVisitingDays(selectedDays);
+
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(sheetCtx).viewInsets.bottom,
               ),
-            ),
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: SafeArea(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              child: Container(
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(
+                    top: Radius.circular(AppSpacing.radiusXl),
+                  ),
+                ),
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: SafeArea(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Edit Visiting Schedule',
-                        style: AppTypography.titleMedium.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.navy,
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Edit Visiting Schedule',
+                            style: AppTypography.titleMedium.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.navy,
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () => Navigator.pop(sheetCtx),
+                            icon: const Icon(Icons.close_rounded),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Visiting Days',
+                            style: AppTypography.labelMedium.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            '${selectedDays.length} of 7 days selected',
+                            style: AppTypography.bodySmall.copyWith(
+                              color: AppColors.textSecondary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+
+                      // Quick preset buttons
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: presets.entries.map((entry) {
+                            final isPresetActive =
+                                selectedDays.length == entry.value.length &&
+                                    selectedDays.containsAll(entry.value);
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: ChoiceChip(
+                                label: Text(
+                                  entry.key,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: isPresetActive
+                                        ? Colors.white
+                                        : AppColors.textSecondary,
+                                  ),
+                                ),
+                                selected: isPresetActive,
+                                selectedColor: AppColors.primary,
+                                backgroundColor: const Color(0xFFF1F5F9),
+                                showCheckmark: false,
+                                visualDensity: VisualDensity.compact,
+                                side: BorderSide(
+                                  color: isPresetActive
+                                      ? AppColors.primary
+                                      : const Color(0xFFE2E8F0),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                  vertical: 0,
+                                ),
+                                onSelected: (_) {
+                                  setSheetState(() {
+                                    selectedDays.clear();
+                                    selectedDays.addAll(entry.value);
+                                  });
+                                },
+                              ),
+                            );
+                          }).toList(),
                         ),
                       ),
-                      IconButton(
-                        onPressed: () => Navigator.pop(sheetCtx),
-                        icon: const Icon(Icons.close_rounded),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Text(
-                    'Visiting Days',
-                    style: AppTypography.labelMedium.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  TextField(
-                    controller: daysController,
-                    decoration: InputDecoration(
-                      hintText: 'e.g. Mon - Fri, Sat - Thu, Everyday',
-                      prefixIcon: const Icon(Icons.calendar_today_rounded, size: 20),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Start Time',
-                              style: AppTypography.labelMedium.copyWith(
-                                fontWeight: FontWeight.w700,
+                      const SizedBox(height: 8),
+
+                      // 7 Day Toggle Chips (Sat - Fri in Bangladesh week order)
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: allWeekdays.map((day) {
+                          final isSelected = selectedDays.contains(day);
+                          return Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 2.5),
+                              child: InkWell(
+                                onTap: () {
+                                  setSheetState(() {
+                                    if (isSelected) {
+                                      if (selectedDays.length > 1) {
+                                        selectedDays.remove(day);
+                                      }
+                                    } else {
+                                      selectedDays.add(day);
+                                    }
+                                  });
+                                },
+                                borderRadius: BorderRadius.circular(10),
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 150),
+                                  padding: const EdgeInsets.symmetric(vertical: 10),
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? AppColors.primary
+                                        : const Color(0xFFF8FAFC),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: isSelected
+                                          ? AppColors.primary
+                                          : const Color(0xFFCBD5E1),
+                                      width: isSelected ? 1.5 : 1,
+                                    ),
+                                    boxShadow: isSelected
+                                        ? [
+                                            BoxShadow(
+                                              color: AppColors.primary
+                                                  .withValues(alpha: 0.25),
+                                              blurRadius: 4,
+                                              offset: const Offset(0, 2),
+                                            ),
+                                          ]
+                                        : null,
+                                  ),
+                                  child: Center(
+                                    child: Text(
+                                      day,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: isSelected
+                                            ? Colors.white
+                                            : AppColors.navy,
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
-                            const SizedBox(height: 6),
-                            TextField(
-                              controller: startController,
-                              decoration: InputDecoration(
-                                hintText: '04:00 PM',
-                                prefixIcon: const Icon(Icons.access_time_rounded, size: 20),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: 8),
+
+                      // Formatted schedule preview badge
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEFF6FF),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: const Color(0xFFDBEAFE)),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.calendar_month_rounded,
+                              size: 16,
+                              color: AppColors.primary,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                formattedDays.isNotEmpty
+                                    ? 'Schedule: $formattedDays'
+                                    : 'Please select at least 1 day',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.primary,
                                 ),
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'End Time',
-                              style: AppTypography.labelMedium.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            TextField(
-                              controller: endController,
-                              decoration: InputDecoration(
-                                hintText: '09:00 PM',
-                                prefixIcon: const Icon(Icons.access_time_filled_rounded, size: 20),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
+                      const SizedBox(height: AppSpacing.md),
+
+                      // Time Pickers
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Start Time',
+                                  style: AppTypography.labelMedium.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                              ),
+                                const SizedBox(height: 6),
+                                TextField(
+                                  controller: startController,
+                                  decoration: InputDecoration(
+                                    hintText: '04:00 PM',
+                                    prefixIcon: const Icon(
+                                      Icons.access_time_rounded,
+                                      size: 20,
+                                    ),
+                                    suffixIcon: IconButton(
+                                      icon: const Icon(
+                                        Icons.schedule_rounded,
+                                        size: 18,
+                                        color: AppColors.primary,
+                                      ),
+                                      onPressed: () => selectTime(startController),
+                                    ),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 12,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'End Time',
+                                  style: AppTypography.labelMedium.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                TextField(
+                                  controller: endController,
+                                  decoration: InputDecoration(
+                                    hintText: '09:00 PM',
+                                    prefixIcon: const Icon(
+                                      Icons.access_time_filled_rounded,
+                                      size: 20,
+                                    ),
+                                    suffixIcon: IconButton(
+                                      icon: const Icon(
+                                        Icons.schedule_rounded,
+                                        size: 18,
+                                        color: AppColors.primary,
+                                      ),
+                                      onPressed: () => selectTime(endController),
+                                    ),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 12,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          onPressed: () {
+                            final finalDays = formatVisitingDays(selectedDays);
+                            if (finalDays.isNotEmpty &&
+                                startController.text.isNotEmpty &&
+                                endController.text.isNotEmpty) {
+                              setState(() {
+                                _visitingDays = finalDays;
+                                _visitingStartTime = startController.text.trim();
+                                _visitingEndTime = endController.text.trim();
+                              });
+                              AppointmentsStateController()
+                                  .updateDoctorPracticeSettings(
+                                visitingDays: _visitingDays,
+                                visitingStartTime: _visitingStartTime,
+                                visitingEndTime: _visitingEndTime,
+                              );
+                              Navigator.pop(sheetCtx);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Visiting schedule updated successfully!',
+                                  ),
+                                  backgroundColor: Color(0xFF10B981),
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
+                            }
+                          },
+                          child: const Text(
+                            'Save Visiting Schedule',
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: AppSpacing.lg),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      onPressed: () {
-                        if (daysController.text.isNotEmpty &&
-                            startController.text.isNotEmpty &&
-                            endController.text.isNotEmpty) {
-                          setState(() {
-                            _visitingDays = daysController.text.trim();
-                            _visitingStartTime = startController.text.trim();
-                            _visitingEndTime = endController.text.trim();
-                          });
-                          AppointmentsStateController()
-                              .updateDoctorPracticeSettings(
-                            visitingDays: _visitingDays,
-                            visitingStartTime: _visitingStartTime,
-                            visitingEndTime: _visitingEndTime,
-                          );
-                          Navigator.pop(sheetCtx);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Visiting schedule updated successfully!'),
-                              backgroundColor: Color(0xFF10B981),
-                              behavior: SnackBarBehavior.floating,
-                            ),
-                          );
-                        }
-                      },
-                      child: const Text(
-                        'Save Visiting Schedule',
-                        style: TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-          ),
+            );
+          },
         );
       },
     );
