@@ -46,6 +46,7 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
   // Form selections
   late DateTime _selectedDateTime;
   late String _selectedTime;
+  String? _selectedPeriod;
   final TextEditingController _symptomsController = TextEditingController();
 
   // Payment selection
@@ -78,7 +79,11 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
     'Dec',
   ];
 
-  late final List<String> _availableTimes;
+  List<String> get _availableTimes => DoctorProfileMapper.generateTimeSlots(
+        visitingHours: widget.doctor.visitingHours,
+        startTime: widget.doctor.visitingStartTime,
+        endTime: widget.doctor.visitingEndTime,
+      );
 
   final List<String> _quickSymptoms = const [
     'Fever',
@@ -96,12 +101,8 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
       count: 14,
     );
     _selectedDateTime = _quickDates.first;
-    _availableTimes = DoctorProfileMapper.generateTimeSlots(
-      visitingHours: widget.doctor.visitingHours,
-      startTime: widget.doctor.visitingStartTime,
-      endTime: widget.doctor.visitingEndTime,
-    );
     _selectedTime = _firstAvailableSlotForDate(_selectedDateTime);
+    _selectedPeriod = DoctorProfileMapper.slotPeriodLabel(_selectedTime);
   }
 
   Set<String> _bookedSlotsForDate(DateTime date) {
@@ -249,6 +250,7 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
         final booked = _bookedSlotsForDate(pickedDate);
         if (booked.contains(_selectedTime)) {
           _selectedTime = _firstAvailableSlotForDate(pickedDate);
+          _selectedPeriod = DoctorProfileMapper.slotPeriodLabel(_selectedTime);
         }
       });
     }
@@ -616,6 +618,9 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
                   final booked = _bookedSlotsForDate(date);
                   if (booked.contains(_selectedTime)) {
                     _selectedTime = _firstAvailableSlotForDate(date);
+                    _selectedPeriod = DoctorProfileMapper.slotPeriodLabel(
+                      _selectedTime,
+                    );
                   }
                 }),
                 child: Container(
@@ -695,138 +700,8 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
 
         const SizedBox(height: AppSpacing.sm),
 
-        // 2. Time slot selection
-        Row(
-          children: [
-            const Icon(
-              Icons.access_time_rounded,
-              size: 15,
-              color: AppColors.primary,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              'Available Online Slots',
-              style: AppTypography.titleSmall.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.xs + 2),
-
-        // Balanced 3-column Grid for Time Slots (dynamically from doctor schedule)
-        Builder(
-          builder: (context) {
-            final bookedSlots = _bookedSlotsForDate(_selectedDateTime);
-            return GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: _availableTimes.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                childAspectRatio: 2.1,
-              ),
-              itemBuilder: (context, index) {
-                final time = _availableTimes[index];
-                final startTime =
-                    time.split(RegExp(r'\s*(?:–|—|-)\s*')).first.trim();
-                final isBooked =
-                    bookedSlots.contains(startTime) || bookedSlots.contains(time);
-                final isSelected = !isBooked &&
-                    (time == _selectedTime || startTime == _selectedTime);
-
-                return InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: isBooked
-                      ? null
-                      : () => setState(() => _selectedTime = time),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: isBooked
-                          ? AppColors.surfaceVariant.withValues(alpha: 0.7)
-                          : (isSelected
-                              ? AppColors.primary
-                              : Colors.white.withValues(alpha: 0.75)),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: isBooked
-                            ? AppColors.borderLight
-                            : (isSelected
-                                ? AppColors.primary
-                                : Colors.white.withValues(alpha: 0.95)),
-                        width: 1.2,
-                      ),
-                      boxShadow: isSelected
-                          ? [
-                              BoxShadow(
-                                color: AppColors.primary.withValues(alpha: 0.28),
-                                blurRadius: 8,
-                                offset: const Offset(0, 3),
-                              ),
-                            ]
-                          : [
-                              BoxShadow(
-                                color: AppColors.navy.withValues(alpha: 0.03),
-                                blurRadius: 6,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (isSelected) ...[
-                              const Icon(
-                                Icons.check_rounded,
-                                size: 13,
-                                color: Colors.white,
-                              ),
-                              const SizedBox(width: 3),
-                            ],
-                            Text(
-                              isBooked ? 'Booked' : startTime,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: isSelected
-                                    ? FontWeight.w800
-                                    : FontWeight.w700,
-                                color: isBooked
-                                    ? AppColors.textMuted
-                                    : (isSelected ? Colors.white : AppColors.navy),
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (!isBooked) ...[
-                          const SizedBox(height: 1),
-                          Text(
-                            'to ${DoctorProfileMapper.slotEndTime(startTime)}',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                              color: isSelected
-                                  ? Colors.white.withValues(alpha: 0.9)
-                                  : AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                );
-              },
-            );
-          },
-        ),
+        // 2. Time slot selection (grouped cleanly by time of day, 30-min windows)
+        _buildTimeSlotsSection(),
 
         const SizedBox(height: AppSpacing.md),
 
@@ -1453,6 +1328,483 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    );
+  }
+
+  IconData _periodIcon(String period) {
+    switch (period) {
+      case 'Morning':
+        return Icons.wb_twilight_rounded;
+      case 'Afternoon':
+        return Icons.wb_sunny_outlined;
+      default:
+        return Icons.nights_stay_outlined;
+    }
+  }
+
+  Widget _buildTimeSlotsSection() {
+    final allSlots = _availableTimes;
+    final bookedSlots = _bookedSlotsForDate(_selectedDateTime);
+
+    final activeSelectedTime = allSlots.contains(_selectedTime)
+        ? _selectedTime
+        : _firstAvailableSlotForDate(_selectedDateTime);
+
+    // Group 30-minute slots into Morning / Afternoon / Evening
+    final grouped = <String, List<String>>{};
+    for (final slot in allSlots) {
+      final period = DoctorProfileMapper.slotPeriodLabel(slot);
+      grouped.putIfAbsent(period, () => <String>[]).add(slot);
+    }
+    final periods = ['Morning', 'Afternoon', 'Evening']
+        .where(grouped.containsKey)
+        .toList();
+
+    final activePeriod =
+        (_selectedPeriod != null && grouped.containsKey(_selectedPeriod))
+            ? _selectedPeriod!
+            : (periods.isNotEmpty
+                ? DoctorProfileMapper.slotPeriodLabel(activeSelectedTime)
+                : 'Evening');
+    final visibleSlots = grouped[activePeriod] ?? allSlots;
+    final selectedSlotPeriod = DoctorProfileMapper.slotPeriodLabel(
+      activeSelectedTime,
+    );
+
+    int availableCountFor(List<String> slots) {
+      return slots.where((slot) {
+        final start = slot.split(RegExp(r'\s*(?:–|—|-)\s*')).first.trim();
+        return !bookedSlots.contains(start) && !bookedSlots.contains(slot);
+      }).length;
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Section header + 30-min duration badge
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.access_time_rounded,
+                  size: 15,
+                  color: AppColors.primary,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  'Available Online Slots',
+                  style: AppTypography.titleSmall.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: AppColors.secondaryContainer,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.timelapse_rounded,
+                    size: 12,
+                    color: AppColors.secondaryDark,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    '30 min slots',
+                    style: AppTypography.labelSmall.copyWith(
+                      color: AppColors.secondaryDark,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 10.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.xs + 2),
+
+        // Structured, calm slot picker tray
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF4F7FB),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.border, width: 1),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Period switcher (Morning / Afternoon / Evening) if schedule spans multiple periods
+              if (periods.length > 1) ...[
+                Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE6EDF6),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: periods.map((period) {
+                      final isTabActive = period == activePeriod;
+                      final periodAvail = availableCountFor(grouped[period]!);
+                      final holdsSelection = period == selectedSlotPeriod;
+
+                      return Expanded(
+                        child: GestureDetector(
+                          onTap: () => setState(() => _selectedPeriod = period),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isTabActive
+                                  ? Colors.white
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(9),
+                              boxShadow: isTabActive
+                                  ? [
+                                      BoxShadow(
+                                        color: AppColors.navy.withValues(
+                                          alpha: 0.07,
+                                        ),
+                                        blurRadius: 6,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ]
+                                  : null,
+                            ),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    _periodIcon(period),
+                                    size: 14,
+                                    color: isTabActive
+                                        ? AppColors.primary
+                                        : AppColors.textSecondary,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    period,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: isTabActive
+                                          ? FontWeight.w700
+                                          : FontWeight.w600,
+                                      color: isTabActive
+                                          ? AppColors.navy
+                                          : AppColors.textSecondary,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 5,
+                                      vertical: 1,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: isTabActive
+                                          ? AppColors.primaryContainer
+                                          : Colors.white.withValues(alpha: 0.6),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      '$periodAvail',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
+                                        color: isTabActive
+                                            ? AppColors.primary
+                                            : AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                  if (!isTabActive && holdsSelection) ...[
+                                    const SizedBox(width: 4),
+                                    Container(
+                                      width: 5,
+                                      height: 5,
+                                      decoration: const BoxDecoration(
+                                        color: AppColors.primary,
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ] else ...[
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            _periodIcon(activePeriod),
+                            size: 14,
+                            color: AppColors.primary,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            '$activePeriod Slots',
+                            style: AppTypography.labelMedium.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.navy,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Text(
+                        '${availableCountFor(visibleSlots)} available',
+                        style: AppTypography.labelSmall.copyWith(
+                          color: AppColors.textSecondary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+
+              // Crisp fixed-height responsive grid of 30-min range pills
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final crossAxisCount = constraints.maxWidth >= 440 ? 3 : 2;
+                  return GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: visibleSlots.length,
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: crossAxisCount,
+                      mainAxisSpacing: 8,
+                      crossAxisSpacing: 8,
+                      mainAxisExtent: 42,
+                    ),
+                    itemBuilder: (context, index) {
+                      final time = visibleSlots[index];
+                      final startTime =
+                          time.split(RegExp(r'\s*(?:–|—|-)\s*')).first.trim();
+                      final endTime = DoctorProfileMapper.slotEndTime(
+                        startTime,
+                      );
+                      final isBooked = bookedSlots.contains(startTime) ||
+                          bookedSlots.contains(time);
+                      final isSelected = !isBooked &&
+                          (time == activeSelectedTime ||
+                              startTime == activeSelectedTime);
+
+                      return Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(11),
+                          onTap: isBooked
+                              ? null
+                              : () => setState(() {
+                                    _selectedTime = time;
+                                    _selectedPeriod =
+                                        DoctorProfileMapper.slotPeriodLabel(
+                                      time,
+                                    );
+                                  }),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              gradient: isSelected
+                                  ? const LinearGradient(
+                                      colors: [
+                                        AppColors.primary,
+                                        AppColors.primaryDark,
+                                      ],
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                    )
+                                  : null,
+                              color: isBooked
+                                  ? AppColors.surfaceVariant
+                                  : (isSelected ? null : Colors.white),
+                              borderRadius: BorderRadius.circular(11),
+                              border: Border.all(
+                                color: isBooked
+                                    ? AppColors.borderLight
+                                    : (isSelected
+                                        ? AppColors.primary
+                                        : AppColors.border),
+                                width: isSelected ? 1.2 : 1,
+                              ),
+                              boxShadow: isSelected
+                                  ? [
+                                      BoxShadow(
+                                        color: AppColors.primary.withValues(
+                                          alpha: 0.25,
+                                        ),
+                                        blurRadius: 8,
+                                        offset: const Offset(0, 3),
+                                      ),
+                                    ]
+                                  : (isBooked
+                                      ? null
+                                      : [
+                                          BoxShadow(
+                                            color: AppColors.navy.withValues(
+                                              alpha: 0.03,
+                                            ),
+                                            blurRadius: 4,
+                                            offset: const Offset(0, 1),
+                                          ),
+                                        ]),
+                            ),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: isBooked
+                                  ? Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          startTime,
+                                          style: const TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppColors.textMuted,
+                                            decoration:
+                                                TextDecoration.lineThrough,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 5),
+                                        const Text(
+                                          'Booked',
+                                          style: TextStyle(
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppColors.textMuted,
+                                          ),
+                                        ),
+                                      ],
+                                    )
+                                  : Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        if (isSelected) ...[
+                                          const Icon(
+                                            Icons.check_circle_rounded,
+                                            size: 14,
+                                            color: Colors.white,
+                                          ),
+                                          const SizedBox(width: 5),
+                                        ],
+                                        Text(
+                                          startTime,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            letterSpacing: -0.2,
+                                            color: isSelected
+                                                ? Colors.white
+                                                : AppColors.navy,
+                                          ),
+                                        ),
+                                        Text(
+                                          ' – $endTime',
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: isSelected
+                                                ? FontWeight.w600
+                                                : FontWeight.w500,
+                                            letterSpacing: -0.2,
+                                            color: isSelected
+                                                ? Colors.white.withValues(
+                                                    alpha: 0.9,
+                                                  )
+                                                : AppColors.textSecondary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+
+              // Selected 30-min window summary strip
+              Divider(
+                height: 20,
+                thickness: 1,
+                color: AppColors.border.withValues(alpha: 0.7),
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.event_available_rounded,
+                        size: 14,
+                        color: AppColors.secondaryDark,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Selected window',
+                        style: AppTypography.labelSmall.copyWith(
+                          color: AppColors.textSecondary,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryContainer,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      DoctorProfileMapper.slotRangeLabel(activeSelectedTime),
+                      style: AppTypography.labelSmall.copyWith(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ],

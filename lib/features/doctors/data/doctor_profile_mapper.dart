@@ -283,6 +283,16 @@ class DoctorProfileMapper {
     return '$slotStartTime – $end';
   }
 
+  /// Classifies a slot start time into `'Morning'`, `'Afternoon'`, or `'Evening'`.
+  static String slotPeriodLabel(String slotStartTime) {
+    final start = slotStartTime.split(RegExp(r'\s*(?:–|—|-)\s*')).first.trim();
+    final minutes = _parseTimeToMinutes(start);
+    if (minutes == null) return 'Evening';
+    if (minutes < 12 * 60) return 'Morning';
+    if (minutes < 17 * 60) return 'Afternoon';
+    return 'Evening';
+  }
+
   static int? _parseTimeToMinutes(String raw) {
     final match = RegExp(
       r'^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)$',

@@ -271,4 +271,65 @@ void main() {
       expect(find.textContaining('Fri'), findsWidgets);
     },
   );
+
+  testWidgets(
+    'DoctorBookingSheet organizes 30-min slots cleanly by period tabs (Afternoon / Evening)',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      const longHoursDoctor = DoctorModel(
+        id: 'doc-long-1',
+        name: 'Dr. Pritom Dey',
+        bmdcRegNumber: 'BMDC Reg #1234423',
+        specialty: 'Medicine',
+        degrees: 'MBBS',
+        experienceYears: 8,
+        chamberArea: 'Dhanmondi',
+        chamberAddress: 'Labaid Hospital',
+        consultationFee: 1000,
+        followUpFee: 600,
+        nextAvailable: 'Fri at 01:00 PM',
+        availableDays: ['Fri'],
+        visitingHours: '01:00 PM – 09:00 PM',
+        visitingStartTime: '01:00 PM',
+        visitingEndTime: '09:00 PM',
+        isVerified: true,
+        initials: 'PD',
+        avatarBgColor: Color(0xFF2563EB),
+        aboutBio: 'BMDC-verified Medicine practitioner.',
+      );
+
+      await tester.pumpWidget(
+        buildTestableWidget(const DoctorProfileScreen(doctor: longHoursDoctor)),
+      );
+
+      // Open booking sheet
+      await tester.tap(find.text('Request Appointment'));
+      await tester.pumpAndSettle();
+
+      // Verify clean 30-min badge and period tabs
+      expect(find.text('30 min slots'), findsOneWidget);
+      expect(find.text('Afternoon'), findsOneWidget);
+      expect(find.text('Evening'), findsOneWidget);
+
+      // Afternoon 30-min intervals should be visible (01:00 PM and 01:30 PM)
+      expect(find.text('01:00 PM'), findsOneWidget);
+      expect(find.text('01:30 PM'), findsOneWidget);
+      expect(find.text('01:00 PM – 01:30 PM'), findsOneWidget);
+
+      // Select 01:30 PM slot and confirm selected window footer updates
+      await tester.tap(find.text('01:30 PM'));
+      await tester.pumpAndSettle();
+      expect(find.text('01:30 PM – 02:00 PM'), findsOneWidget);
+
+      // Switch to Evening tab and verify 05:00 PM and 05:30 PM slots appear
+      await tester.tap(find.text('Evening'));
+      await tester.pumpAndSettle();
+      expect(find.text('05:00 PM'), findsOneWidget);
+      expect(find.text('05:30 PM'), findsOneWidget);
+    },
+  );
 }
