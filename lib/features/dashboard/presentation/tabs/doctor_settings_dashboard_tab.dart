@@ -469,6 +469,11 @@ class _DoctorSettingsDashboardTabState
             }
 
             final formattedDays = formatVisitingDays(selectedDays);
+            final windowSummary = DoctorProfileMapper.analyzeVisitingWindow(
+              startTime: startController.text,
+              endTime: endController.text,
+            );
+            final canSave = formattedDays.isNotEmpty && windowSummary.isValid;
 
             return Padding(
               padding: EdgeInsets.only(
@@ -483,10 +488,11 @@ class _DoctorSettingsDashboardTabState
                 ),
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 child: SafeArea(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -691,7 +697,9 @@ class _DoctorSettingsDashboardTabState
                                 ),
                                 const SizedBox(height: 6),
                                 TextField(
+                                  key: const Key('visiting_start_time_field'),
                                   controller: startController,
+                                  onChanged: (_) => setSheetState(() {}),
                                   decoration: InputDecoration(
                                     hintText: '04:00 PM',
                                     prefixIcon: const Icon(
@@ -731,7 +739,9 @@ class _DoctorSettingsDashboardTabState
                                 ),
                                 const SizedBox(height: 6),
                                 TextField(
+                                  key: const Key('visiting_end_time_field'),
                                   controller: endController,
+                                  onChanged: (_) => setSheetState(() {}),
                                   decoration: InputDecoration(
                                     hintText: '09:00 PM',
                                     prefixIcon: const Icon(
@@ -760,45 +770,232 @@ class _DoctorSettingsDashboardTabState
                           ),
                         ],
                       ),
-                      const SizedBox(height: AppSpacing.lg),
+                      const SizedBox(height: 10),
+
+                      // Live 30-Minute Slot Coverage & Buffer Preview Banner
+                      if (!windowSummary.isValid)
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 9,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.errorContainer,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: AppColors.error.withValues(alpha: 0.3),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.error_outline_rounded,
+                                size: 16,
+                                color: AppColors.error,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  windowSummary.errorMessage ??
+                                      'Enter a valid visiting time range.',
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.onErrorContainer,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      else if (windowSummary.leftoverMinutes > 0)
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(11),
+                          decoration: BoxDecoration(
+                            color: AppColors.warningContainer,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: AppColors.warning.withValues(alpha: 0.35),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.info_outline_rounded,
+                                    size: 16,
+                                    color: AppColors.warning,
+                                  ),
+                                  const SizedBox(width: 7),
+                                  Expanded(
+                                    child: Text(
+                                      '${windowSummary.slotCount} full slots (30 min each) • Last slot ends at ${windowSummary.lastSlotEndTime}',
+                                      style: const TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.onWarningContainer,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Remaining ${windowSummary.leftoverMinutes} min won\'t fit a 30-min consultation and will stay as buffer time.',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: AppColors.onWarningContainer
+                                      .withValues(alpha: 0.85),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 6,
+                                children: [
+                                  if (windowSummary.lastSlotEndTime != null)
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(8),
+                                      onTap: () => setSheetState(() {
+                                        endController.text =
+                                            windowSummary.lastSlotEndTime!;
+                                      }),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 5,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white,
+                                          borderRadius: BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: AppColors.warning.withValues(
+                                              alpha: 0.45,
+                                            ),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          'End at ${windowSummary.lastSlotEndTime}',
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.onWarningContainer,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  if (windowSummary.nextAlignedEndTime != null)
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(8),
+                                      onTap: () => setSheetState(() {
+                                        endController.text =
+                                            windowSummary.nextAlignedEndTime!;
+                                      }),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 5,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.primary,
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        child: Text(
+                                          'Extend to ${windowSummary.nextAlignedEndTime}',
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        )
+                      else
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.secondaryContainer,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: AppColors.secondary.withValues(alpha: 0.28),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.check_circle_outline_rounded,
+                                size: 16,
+                                color: AppColors.secondaryDark,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  '${windowSummary.slotCount} bookable slots/day (30 min each)',
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.onSecondaryContainer,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      const SizedBox(height: AppSpacing.md),
                       SizedBox(
                         width: double.infinity,
                         height: 48,
                         child: FilledButton(
                           style: FilledButton.styleFrom(
                             backgroundColor: AppColors.primary,
+                            disabledBackgroundColor: AppColors.border,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
                           ),
-                          onPressed: () {
-                            final finalDays = formatVisitingDays(selectedDays);
-                            if (finalDays.isNotEmpty &&
-                                startController.text.isNotEmpty &&
-                                endController.text.isNotEmpty) {
-                              setState(() {
-                                _visitingDays = finalDays;
-                                _visitingStartTime = startController.text.trim();
-                                _visitingEndTime = endController.text.trim();
-                              });
-                              AppointmentsStateController()
-                                  .updateDoctorPracticeSettings(
-                                visitingDays: _visitingDays,
-                                visitingStartTime: _visitingStartTime,
-                                visitingEndTime: _visitingEndTime,
-                              );
-                              Navigator.pop(sheetCtx);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Visiting schedule updated successfully!',
-                                  ),
-                                  backgroundColor: Color(0xFF10B981),
-                                  behavior: SnackBarBehavior.floating,
-                                ),
-                              );
-                            }
-                          },
+                          onPressed: canSave
+                              ? () {
+                                  final finalDays = formatVisitingDays(
+                                    selectedDays,
+                                  );
+                                  setState(() {
+                                    _visitingDays = finalDays;
+                                    _visitingStartTime =
+                                        startController.text.trim();
+                                    _visitingEndTime =
+                                        endController.text.trim();
+                                  });
+                                  AppointmentsStateController()
+                                      .updateDoctorPracticeSettings(
+                                    visitingDays: _visitingDays,
+                                    visitingStartTime: _visitingStartTime,
+                                    visitingEndTime: _visitingEndTime,
+                                  );
+                                  Navigator.pop(sheetCtx);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Visiting schedule updated successfully!',
+                                      ),
+                                      backgroundColor: Color(0xFF10B981),
+                                      behavior: SnackBarBehavior.floating,
+                                    ),
+                                  );
+                                }
+                              : null,
                           child: const Text(
                             'Save Visiting Schedule',
                             style: TextStyle(fontWeight: FontWeight.w700),
@@ -807,6 +1004,7 @@ class _DoctorSettingsDashboardTabState
                       ),
                     ],
                   ),
+                ),
                 ),
               ),
             );

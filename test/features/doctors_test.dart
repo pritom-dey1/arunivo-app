@@ -214,6 +214,36 @@ void main() {
       // Verify slot window helpers
       expect(DoctorProfileMapper.slotEndTime('01:00 PM'), '01:30 PM');
       expect(DoctorProfileMapper.slotRangeLabel('01:00 PM'), '01:00 PM – 01:30 PM');
+
+      // Verify non-30-min-aligned end time (01:00 PM - 08:20 PM) only emits full 30-min slots
+      final partialWindowSlots = DoctorProfileMapper.generateTimeSlots(
+        visitingHours: '01:00 PM – 08:20 PM',
+        startTime: '01:00 PM',
+        endTime: '08:20 PM',
+      );
+      expect(partialWindowSlots.length, 14);
+      expect(partialWindowSlots.first, '01:00 PM');
+      expect(partialWindowSlots.last, '07:30 PM');
+      expect(partialWindowSlots.contains('08:00 PM'), isFalse);
+
+      // Verify VisitingWindowSummary accurately reports buffer minutes & alignment targets
+      final partialSummary = DoctorProfileMapper.analyzeVisitingWindow(
+        startTime: '01:00 PM',
+        endTime: '08:20 PM',
+      );
+      expect(partialSummary.isValid, isTrue);
+      expect(partialSummary.slotCount, 14);
+      expect(partialSummary.leftoverMinutes, 20);
+      expect(partialSummary.lastSlotEndTime, '08:00 PM');
+      expect(partialSummary.nextAlignedEndTime, '08:30 PM');
+
+      // Verify window shorter than 30 min is flagged invalid
+      final tooShortSummary = DoctorProfileMapper.analyzeVisitingWindow(
+        startTime: '01:00 PM',
+        endTime: '01:20 PM',
+      );
+      expect(tooShortSummary.isValid, isFalse);
+      expect(tooShortSummary.slotCount, 0);
     },
   );
 

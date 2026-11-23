@@ -439,6 +439,59 @@ void main() {
 
       expect(AppointmentsStateController().doctorProfile.visitingDays, 'Sat - Thu');
     });
+
+    testWidgets('10. Setting Tab: Visiting schedule editor warns about leftover minutes and offers 1-tap alignment', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const DoctorDashboardScreen(initialTab: 2),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Open visiting schedule editor
+      await tester.tap(find.text('Visiting Hours'));
+      await tester.pumpAndSettle();
+
+      // Enter 01:00 PM to 08:20 PM (14 full 30-min slots + 20 min leftover)
+      await tester.enterText(
+        find.byKey(const Key('visiting_start_time_field')),
+        '01:00 PM',
+      );
+      await tester.enterText(
+        find.byKey(const Key('visiting_end_time_field')),
+        '08:20 PM',
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining('14 full slots (30 min each) • Last slot ends at 08:00 PM'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Remaining 20 min'), findsOneWidget);
+      expect(find.text('End at 08:00 PM'), findsOneWidget);
+      expect(find.text('Extend to 08:30 PM'), findsOneWidget);
+
+      // Tap quick-align chip to extend to 08:30 PM -> becomes exact 15 slots
+      await tester.tap(find.text('Extend to 08:30 PM'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('15 bookable slots/day (30 min each)'), findsOneWidget);
+
+      // Save and verify persisted end time
+      await tester.tap(find.text('Save Visiting Schedule'));
+      await tester.pumpAndSettle();
+
+      expect(AppointmentsStateController().doctorProfile.visitingStartTime, '01:00 PM');
+      expect(AppointmentsStateController().doctorProfile.visitingEndTime, '08:30 PM');
+    });
   });
 }
 

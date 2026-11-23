@@ -3,6 +3,26 @@ import 'package:flutter/material.dart';
 import '../../appointments/data/appointments_state_controller.dart';
 import 'models/doctor_model.dart';
 
+/// Summary of how a doctor's visiting start/end window maps into fixed-length
+/// consultation slots (e.g., 30-minute intervals).
+class VisitingWindowSummary {
+  final bool isValid;
+  final int slotCount;
+  final int leftoverMinutes;
+  final String? lastSlotEndTime;
+  final String? nextAlignedEndTime;
+  final String? errorMessage;
+
+  const VisitingWindowSummary({
+    required this.isValid,
+    required this.slotCount,
+    required this.leftoverMinutes,
+    this.lastSlotEndTime,
+    this.nextAlignedEndTime,
+    this.errorMessage,
+  });
+}
+
 /// Maps persisted Supabase [DoctorPracticeProfile] records into patient-facing
 /// [DoctorModel]s and derives real visiting days and bookable time slots from
 /// the doctor's configured practice schedule.
@@ -251,7 +271,9 @@ class DoctorProfileMapper {
     const stepMinutes = 30;
     final slots = <String>[];
 
-    for (var m = startMinutes; m < endMinutes; m += stepMinutes) {
+    // Only emit complete 30-minute slots that finish on or before endMinutes
+    // so bookings never overrun the doctor's configured closing time.
+    for (var m = startMinutes; m + stepMinutes <= endMinutes; m += stepMinutes) {
       slots.add(_formatMinutesTo12Hour(m));
     }
 
@@ -259,6 +281,53 @@ class DoctorProfileMapper {
       slots.add(_formatMinutesTo12Hour(startMinutes));
     }
     return slots;
+  }
+
+  /// Analyzes a doctor's configured [startTime] and [endTime] against
+  /// [slotDurationMinutes] (default 30 min) to report exact bookable slot count,
+  /// any unbookable leftover buffer minutes, and clean alignment suggestions.
+  static VisitingWindowSummary analyzeVisitingWindow({
+    required String startTime,
+    required String endTime,
+    int slotDurationMinutes = 30,
+  }) {
+    final startMinutes = _parseTimeToMinutes(startTime);
+    final endMinutes = _parseTimeToMinutes(endTime);
+
+    if (startMinutes == null || endMinutes == null) {
+      return const VisitingWindowSummary(
+        isValid: false,
+        slotCount: 0,
+        leftoverMinutes: 0,
+        errorMessage: 'Enter valid times (e.g. 01:00 PM to 08:30 PM).',
+      );
+    }
+
+    final duration = endMinutes - startMinutes;
+    if (duration < slotDurationMinutes) {
+      return VisitingWindowSummary(
+        isValid: false,
+        slotCount: 0,
+        leftoverMinutes: 0,
+        errorMessage:
+            'End time must be at least $slotDurationMinutes min after start time.',
+      );
+    }
+
+    final slotCount = duration ~/ slotDurationMinutes;
+    final leftover = duration % slotDurationMinutes;
+    final lastSlotEndMinutes = startMinutes + (slotCount * slotDurationMinutes);
+    final nextAlignedMinutes = lastSlotEndMinutes + slotDurationMinutes;
+
+    return VisitingWindowSummary(
+      isValid: true,
+      slotCount: slotCount,
+      leftoverMinutes: leftover,
+      lastSlotEndTime: _formatMinutesTo12Hour(lastSlotEndMinutes),
+      nextAlignedEndTime: nextAlignedMinutes < 24 * 60
+          ? _formatMinutesTo12Hour(nextAlignedMinutes)
+          : null,
+    );
   }
 
   /// Calculates the end time of a 30-minute consultation window from [slotStartTime],
