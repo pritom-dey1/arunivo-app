@@ -286,7 +286,7 @@ void main() {
         await tester.pump();
 
         expect(
-          find.text('Appointment reminders disabled (Local demo setting)'),
+          find.text('Appointment reminders disabled'),
           findsOneWidget,
         );
       },

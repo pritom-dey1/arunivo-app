@@ -70,12 +70,18 @@ class _ProfileEditSheetState extends State<ProfileEditSheet> {
     super.initState();
     _fullNameController = TextEditingController(text: _controller.fullName);
     _nickNameController = TextEditingController(text: _controller.nickName);
-    _ageController = TextEditingController(text: '${_controller.age}');
+    _ageController = TextEditingController(
+      text: _controller.age > 0 ? '${_controller.age}' : '',
+    );
     _phoneController = TextEditingController(text: _controller.phone);
     _areaController = TextEditingController(text: _controller.area);
 
-    _selectedGender = _controller.gender;
-    _selectedBloodGroup = _controller.bloodGroup;
+    _selectedGender = _genders.contains(_controller.gender)
+        ? _controller.gender
+        : 'Male';
+    _selectedBloodGroup = _bloodGroups.contains(_controller.bloodGroup)
+        ? _controller.bloodGroup
+        : 'O+';
     _selectedDistrict = _districts.contains(_controller.district)
         ? _controller.district
         : 'Dhaka';
@@ -255,7 +261,7 @@ class _ProfileEditSheetState extends State<ProfileEditSheet> {
               TextFormField(
                 controller: _fullNameController,
                 decoration: InputDecoration(
-                  hintText: 'e.g. Reze Chowdhury',
+                  hintText: 'e.g. Full Name',
                   prefixIcon: const Icon(Icons.badge_outlined, size: 20),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -270,7 +276,7 @@ class _ProfileEditSheetState extends State<ProfileEditSheet> {
               TextFormField(
                 controller: _nickNameController,
                 decoration: InputDecoration(
-                  hintText: 'e.g. Reze',
+                  hintText: 'e.g. Display Name',
                   prefixIcon: const Icon(Icons.person_outline_rounded, size: 20),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),

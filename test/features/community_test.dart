@@ -286,7 +286,7 @@ void main() {
           find.text('Very helpful article on hydration and blood pressure.'),
           findsOneWidget,
         );
-        expect(find.text('Reader (Demo)'), findsOneWidget);
+        expect(find.text('Arunivo Member'), findsOneWidget);
       },
     );
 
@@ -309,7 +309,7 @@ void main() {
       expect(find.byType(CommunityShareSheet), findsOneWidget);
       expect(find.text('Share Health Article'), findsOneWidget);
       expect(find.text('Copy Title & Excerpt'), findsOneWidget);
-      expect(find.text('Copy Article Link (Demo)'), findsOneWidget);
+      expect(find.text('Copy Article Link'), findsOneWidget);
 
       // Tap Copy Title & Excerpt
       await tester.tap(find.text('Copy Title & Excerpt'));
@@ -349,7 +349,7 @@ void main() {
         );
 
         // Tap submit report
-        final submitReportBtn = find.text('Submit Demo Report');
+        final submitReportBtn = find.text('Submit Report');
         expect(submitReportBtn, findsOneWidget);
 
         await tester.tap(submitReportBtn);

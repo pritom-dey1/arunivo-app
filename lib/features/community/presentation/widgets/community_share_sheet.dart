@@ -43,13 +43,13 @@ class CommunityShareSheet extends StatelessWidget {
     );
   }
 
-  void _copyDemoLink(BuildContext context) {
-    final demoUrl = 'https://arunivo.com/community/articles/${article.id}';
-    Clipboard.setData(ClipboardData(text: demoUrl));
+  void _copyArticleLink(BuildContext context) {
+    final articleUrl = 'https://arunivo.com/community/articles/${article.id}';
+    Clipboard.setData(ClipboardData(text: articleUrl));
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Simulated article link copied (Demo).'),
+        content: Text('Article link copied to clipboard.'),
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.secondaryDark,
         duration: Duration(seconds: 2),
@@ -203,11 +203,11 @@ class CommunityShareSheet extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.sm),
 
-              // Action 2: Copy Simulated Link
+              // Action 2: Copy Article Link
               OutlinedButton.icon(
-                onPressed: () => _copyDemoLink(context),
+                onPressed: () => _copyArticleLink(context),
                 icon: const Icon(Icons.link_rounded, size: 20),
-                label: const Text('Copy Article Link (Demo)'),
+                label: const Text('Copy Article Link'),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
                   side: const BorderSide(color: AppColors.border),
@@ -220,10 +220,9 @@ class CommunityShareSheet extends StatelessWidget {
 
               const SizedBox(height: AppSpacing.md),
 
-              // Demo notice
               Center(
                 child: Text(
-                  'Arunivo prototype demonstration • No public web links deployed yet',
+                  'Share trusted health insights from Arunivo Community',
                   style: AppTypography.bodySmall.copyWith(
                     color: AppColors.textMuted,
                     fontSize: 11,

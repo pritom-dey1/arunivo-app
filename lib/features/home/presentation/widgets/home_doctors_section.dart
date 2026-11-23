@@ -8,7 +8,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/glass_card.dart';
 import '../../../appointments/data/appointments_state_controller.dart';
-import '../../../doctors/data/models/doctor_model.dart';
+import '../../../doctors/data/doctor_profile_mapper.dart';
 import '../../../doctors/data/sample_doctors.dart';
 import '../../../doctors/presentation/screens/doctor_profile_screen.dart';
 import '../../../doctors/presentation/widgets/doctor_card.dart';
@@ -29,40 +29,9 @@ class HomeDoctorsSection extends StatelessWidget {
     return ListenableBuilder(
       listenable: apptController,
       builder: (context, _) {
-        final verifiedFromDb = apptController.verifiedDoctorProfiles.map((p) {
-          final parts =
-              p.fullName.replaceAll('Dr.', '').trim().split(RegExp(r'\s+'));
-          final initials = parts.length >= 2 &&
-                  parts.first.isNotEmpty &&
-                  parts.last.isNotEmpty
-              ? '${parts.first[0]}${parts.last[0]}'.toUpperCase()
-              : (parts.first.isNotEmpty ? parts.first[0].toUpperCase() : 'DR');
-          return DoctorModel(
-            id: p.userId,
-            name:
-                p.fullName.startsWith('Dr.') ? p.fullName : 'Dr. ${p.fullName}',
-            bmdcRegNumber: p.bmdcNumber.isNotEmpty
-                ? 'BMDC Reg #${p.bmdcNumber}'
-                : 'BMDC Verified',
-            specialty: p.specialty,
-            degrees: p.degrees,
-            experienceYears: p.experienceYears,
-            chamberArea: p.chamberArea,
-            chamberAddress: '${p.chamberHospital} (${p.chamberRoom})',
-            consultationFee: p.newPatientFee,
-            followUpFee: p.followUpFee,
-            nextAvailable: 'Today, ${p.visitingStartTime}',
-            availableDays:
-                p.visitingDays.split(',').map((s) => s.trim()).toList(),
-            visitingHours: '${p.visitingStartTime} – ${p.visitingEndTime}',
-            isVerified: true,
-            initials: initials,
-            avatarBgColor: const Color(0xFF2563EB),
-            aboutBio:
-                '${p.designation} at ${p.chamberHospital}. Verified by Arunivo Medical Administration.',
-            imageAsset: null,
-          );
-        }).toList();
+        final verifiedFromDb = apptController.verifiedDoctorProfiles
+            .map(DoctorProfileMapper.fromPracticeProfile)
+            .toList();
 
         final previewDoctors = _isTestEnv
             ? kSampleDoctors.take(2).toList()

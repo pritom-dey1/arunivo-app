@@ -203,6 +203,10 @@ class _DoctorSettingsDashboardTabState
                             fileExtension: fileExt,
                           );
                           await authController.updateCurrentUserAvatar(publicUrl);
+                          AppointmentsStateController()
+                              .updateDoctorPracticeSettings(
+                            avatarUrl: publicUrl,
+                          );
                           UserProfileController().updateAvatarBytes(
                             bytes,
                             remoteUrl: publicUrl,
@@ -290,6 +294,10 @@ class _DoctorSettingsDashboardTabState
                             fileExtension: fileExt,
                           );
                           await authController.updateCurrentUserAvatar(publicUrl);
+                          AppointmentsStateController()
+                              .updateDoctorPracticeSettings(
+                            avatarUrl: publicUrl,
+                          );
                           UserProfileController().updateAvatarBytes(
                             bytes,
                             remoteUrl: publicUrl,
@@ -346,6 +354,10 @@ class _DoctorSettingsDashboardTabState
                         _doctorAvatarAsset = null;
                       });
                       UserProfileController().updateAvatar(null);
+                      AuthController.instance.updateCurrentUserAvatar('');
+                      AppointmentsStateController().updateDoctorPracticeSettings(
+                        clearAvatarUrl: true,
+                      );
                       messenger.showSnackBar(
                         const SnackBar(
                           content: Text('Profile photo removed.'),
@@ -917,7 +929,11 @@ class _DoctorSettingsDashboardTabState
         fit: BoxFit.cover,
       );
     }
-    final remoteUrl = AuthController.instance.currentUser?.avatarUrl;
+    final profileAvatar = AppointmentsStateController().doctorProfile.avatarUrl;
+    final authAvatar = AuthController.instance.currentUser?.avatarUrl;
+    final remoteUrl = (authAvatar != null && authAvatar.isNotEmpty)
+        ? authAvatar
+        : profileAvatar;
     if (remoteUrl != null && remoteUrl.isNotEmpty) {
       return Image.network(
         remoteUrl,

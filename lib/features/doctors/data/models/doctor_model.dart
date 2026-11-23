@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 
 /// Presentation model representing doctor summary and profile information.
-///
-/// NOTE: This model is used strictly for local UI prototyping and demonstration.
-/// It contains synthetic demo profiles and does NOT represent real patients or doctors.
 class DoctorModel {
   final String id;
   final String name;
@@ -18,11 +15,15 @@ class DoctorModel {
   final String nextAvailable;
   final List<String> availableDays;
   final String visitingHours;
+  final String? visitingStartTime;
+  final String? visitingEndTime;
+  final String consultationMode;
   final bool isVerified;
   final String initials;
   final Color avatarBgColor;
   final String aboutBio;
   final String? imageAsset;
+  final String? avatarUrl;
 
   const DoctorModel({
     required this.id,
@@ -38,10 +39,14 @@ class DoctorModel {
     required this.nextAvailable,
     required this.availableDays,
     required this.visitingHours,
+    this.visitingStartTime,
+    this.visitingEndTime,
+    this.consultationMode = 'Online Video Consultation',
     required this.isVerified,
     required this.initials,
     required this.avatarBgColor,
     required this.aboutBio,
     this.imageAsset,
+    this.avatarUrl,
   });
 }

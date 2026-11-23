@@ -11,6 +11,46 @@ import '../../../appointments/presentation/widgets/doctor_review_sheet.dart';
 import '../../../prescriptions/data/models/prescription_model.dart';
 import '../../../prescriptions/presentation/widgets/prescription_details_sheet.dart';
 
+Widget _buildDoctorCircleAvatar(
+  String avatarSource,
+  String doctorName, {
+  double radius = 24,
+  Color backgroundColor = AppColors.primaryContainer,
+}) {
+  final cleaned = doctorName
+      .replaceAll(RegExp(r'^Dr\.\s*', caseSensitive: false), '')
+      .trim();
+  final parts = cleaned.split(RegExp(r'\s+'));
+  final initials = parts.length >= 2 &&
+          parts.first.isNotEmpty &&
+          parts.last.isNotEmpty
+      ? '${parts.first[0]}${parts.last[0]}'.toUpperCase()
+      : (cleaned.isNotEmpty ? cleaned[0].toUpperCase() : 'DR');
+
+  ImageProvider? imageProvider;
+  if (avatarSource.startsWith('http')) {
+    imageProvider = NetworkImage(avatarSource);
+  } else if (avatarSource.startsWith('assets/')) {
+    imageProvider = AssetImage(avatarSource);
+  }
+
+  return CircleAvatar(
+    radius: radius,
+    backgroundColor: backgroundColor,
+    backgroundImage: imageProvider,
+    onBackgroundImageError: imageProvider != null ? (_, _) {} : null,
+    child: imageProvider == null
+        ? Text(
+            initials,
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              color: AppColors.primary,
+            ),
+          )
+        : null,
+  );
+}
+
 /// Tab 1: Appointments & Prescriptions Landing Screen for the Patient Dashboard.
 ///
 /// Features:
@@ -307,19 +347,10 @@ class _AppointmentsDashboardTabState extends State<AppointmentsDashboardTab> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              CircleAvatar(
+              _buildDoctorCircleAvatar(
+                appointment.doctorAvatar,
+                appointment.doctorName,
                 radius: 24,
-                backgroundColor: AppColors.primaryContainer,
-                backgroundImage: AssetImage(appointment.doctorAvatar),
-                onBackgroundImageError: (exception, stackTrace) {},
-                child: appointment.doctorAvatar.isEmpty
-                    ? Text(
-                        appointment.doctorName.isNotEmpty
-                            ? appointment.doctorName[0]
-                            : 'D',
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      )
-                    : null,
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
@@ -572,21 +603,13 @@ class _AppointmentsDashboardTabState extends State<AppointmentsDashboardTab> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              CircleAvatar(
+              _buildDoctorCircleAvatar(
+                appointment.doctorAvatar,
+                appointment.doctorName,
                 radius: 24,
                 backgroundColor: isCompleted
                     ? AppColors.secondaryContainer.withValues(alpha: 0.6)
                     : AppColors.surfaceVariant,
-                backgroundImage: AssetImage(appointment.doctorAvatar),
-                onBackgroundImageError: (exception, stackTrace) {},
-                child: appointment.doctorAvatar.isEmpty
-                    ? Text(
-                        appointment.doctorName.isNotEmpty
-                            ? appointment.doctorName[0]
-                            : 'D',
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      )
-                    : null,
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
@@ -1314,11 +1337,10 @@ class _AppointmentDetailsModalState extends State<_AppointmentDetailsModal> {
               // Doctor Summary
               Row(
                 children: [
-                  CircleAvatar(
+                  _buildDoctorCircleAvatar(
+                    appointment.doctorAvatar,
+                    appointment.doctorName,
                     radius: 26,
-                    backgroundColor: AppColors.primaryContainer,
-                    backgroundImage: AssetImage(appointment.doctorAvatar),
-                    onBackgroundImageError: (exception, stackTrace) {},
                   ),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
@@ -1520,7 +1542,7 @@ class _AppointmentDetailsModalState extends State<_AppointmentDetailsModal> {
 
               Center(
                 child: Text(
-                  'Local demo session • No external clinics are notified',
+                  'Arunivo verified consultation • Synced with your account',
                   style: AppTypography.labelSmall.copyWith(
                     color: AppColors.textMuted,
                     fontSize: 10,

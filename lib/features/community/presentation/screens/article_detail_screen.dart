@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../data/community_state_controller.dart';
 import '../../data/models/community_article_model.dart';
 import '../widgets/community_share_sheet.dart';
@@ -102,7 +103,7 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Comment added (Local demo).'),
+        content: Text('Comment posted.'),
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.primary,
         duration: Duration(seconds: 2),
@@ -704,34 +705,12 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'Reader Reflections (${article.comments.length})',
-                            style: AppTypography.headlineSmall.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.navy,
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.sm,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.surfaceVariant,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              'Demo comments',
-                              style: AppTypography.bodySmall.copyWith(
-                                fontSize: 11,
-                                color: AppColors.textMuted,
-                              ),
-                            ),
-                          ),
-                        ],
+                      Text(
+                        'Reader Reflections (${article.comments.length})',
+                        style: AppTypography.headlineSmall.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.navy,
+                        ),
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
@@ -806,11 +785,14 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(
-                                  'Posting as: Reader (Demo)',
-                                  style: AppTypography.bodySmall.copyWith(
-                                    color: AppColors.textMuted,
-                                    fontSize: 11.5,
+                                Flexible(
+                                  child: Text(
+                                    'Posting as: ${(AuthController.instance.currentUser?.fullName.trim().isNotEmpty == true) ? AuthController.instance.currentUser!.fullName.trim() : 'Arunivo Member'}',
+                                    style: AppTypography.bodySmall.copyWith(
+                                      color: AppColors.textMuted,
+                                      fontSize: 11.5,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
                                 ElevatedButton.icon(

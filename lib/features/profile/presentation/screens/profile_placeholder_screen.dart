@@ -58,7 +58,7 @@ class ProfilePlaceholderScreen extends StatelessWidget {
                               borderRadius: AppSpacing.roundedSm,
                             ),
                             child: Text(
-                              'Local Prototype Session',
+                              'Patient Account',
                               style: AppTypography.labelSmall.copyWith(
                                 color: AppColors.textSecondary,
                                 fontSize: 10,
@@ -118,7 +118,7 @@ class ProfilePlaceholderScreen extends StatelessWidget {
                   _MenuItem(
                     icon: Icons.info_outline_rounded,
                     title: 'About Arunivo',
-                    subtitle: 'Version 1.0.0 (Prototype) • Bangladesh',
+                    subtitle: 'Version 1.0.0 • Bangladesh',
                     onTap: () => _showNotice(
                       context,
                       'Arunivo connects patients, verified doctors, and voluntary blood donors. The platform is not an emergency response service or replacement for professional medical judgment.',

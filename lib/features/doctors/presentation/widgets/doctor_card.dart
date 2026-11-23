@@ -98,17 +98,7 @@ class DoctorCard extends StatelessWidget {
                         ],
                       ),
                       child: ClipOval(
-                        child: doctor.imageAsset != null
-                            ? Image.asset(
-                                doctor.imageAsset!,
-                                width: 56,
-                                height: 56,
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) {
-                                  return _buildInitialsAvatar();
-                                },
-                              )
-                            : _buildInitialsAvatar(),
+                        child: _buildAvatarImage(),
                       ),
                     ),
                     const SizedBox(width: AppSpacing.md),
@@ -166,7 +156,7 @@ class DoctorCard extends StatelessWidget {
                     const SizedBox(width: AppSpacing.xs),
                     Expanded(
                       child: Text(
-                        'Online Video Consultation',
+                        doctor.consultationMode,
                         style: AppTypography.bodySmall.copyWith(
                           color: AppColors.primary,
                           fontWeight: FontWeight.w600,
@@ -324,6 +314,28 @@ class DoctorCard extends StatelessWidget {
       ),
     ),
   );
+  }
+
+  Widget _buildAvatarImage() {
+    if (doctor.avatarUrl != null && doctor.avatarUrl!.startsWith('http')) {
+      return Image.network(
+        doctor.avatarUrl!,
+        width: 56,
+        height: 56,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => _buildInitialsAvatar(),
+      );
+    }
+    if (doctor.imageAsset != null && doctor.imageAsset!.isNotEmpty) {
+      return Image.asset(
+        doctor.imageAsset!,
+        width: 56,
+        height: 56,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => _buildInitialsAvatar(),
+      );
+    }
+    return _buildInitialsAvatar();
   }
 
   Widget _buildInitialsAvatar() {

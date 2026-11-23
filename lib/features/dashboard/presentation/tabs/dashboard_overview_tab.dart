@@ -107,6 +107,7 @@ class DashboardOverviewTab extends StatelessWidget {
                     totalAppointments: appointments.length,
                     totalPrescriptions:
                         appointmentsController.prescriptions.length,
+                    appointments: appointments,
                   ),
 
                   const SizedBox(height: AppSpacing.lg),
@@ -267,6 +268,45 @@ class DashboardOverviewTab extends StatelessWidget {
     );
   }
 
+  Widget _buildDoctorAvatar(
+    String avatarSource,
+    String doctorName, {
+    double radius = 20,
+  }) {
+    final cleaned = doctorName
+        .replaceAll(RegExp(r'^Dr\.\s*', caseSensitive: false), '')
+        .trim();
+    final parts = cleaned.split(RegExp(r'\s+'));
+    final initials = parts.length >= 2 &&
+            parts.first.isNotEmpty &&
+            parts.last.isNotEmpty
+        ? '${parts.first[0]}${parts.last[0]}'.toUpperCase()
+        : (cleaned.isNotEmpty ? cleaned[0].toUpperCase() : 'DR');
+
+    ImageProvider? imageProvider;
+    if (avatarSource.startsWith('http')) {
+      imageProvider = NetworkImage(avatarSource);
+    } else if (avatarSource.startsWith('assets/')) {
+      imageProvider = AssetImage(avatarSource);
+    }
+
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: AppColors.primaryContainer,
+      backgroundImage: imageProvider,
+      onBackgroundImageError: imageProvider != null ? (_, _) {} : null,
+      child: imageProvider == null
+          ? Text(
+              initials,
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                color: AppColors.primary,
+              ),
+            )
+          : null,
+    );
+  }
+
   Widget _buildUpcomingSpotlightCard(
     BuildContext context,
     AppointmentModel appointment,
@@ -281,19 +321,10 @@ class DashboardOverviewTab extends StatelessWidget {
         children: [
           Row(
             children: [
-              CircleAvatar(
+              _buildDoctorAvatar(
+                appointment.doctorAvatar,
+                appointment.doctorName,
                 radius: 20,
-                backgroundColor: AppColors.primaryContainer,
-                backgroundImage: AssetImage(appointment.doctorAvatar),
-                onBackgroundImageError: (exception, stackTrace) {},
-                child: appointment.doctorAvatar.isEmpty
-                    ? Text(
-                        appointment.doctorName.isNotEmpty
-                            ? appointment.doctorName[0]
-                            : 'D',
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      )
-                    : null,
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(

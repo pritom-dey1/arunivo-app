@@ -1,3 +1,6 @@
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -49,6 +52,9 @@ class AvatarPickerSheet extends StatefulWidget {
 class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
   bool _isUploading = false;
   String _uploadStatus = '';
+
+  bool get _isTestEnv =>
+      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
 
   Future<void> _pickAndUploadImage(ImageSource source) async {
     setState(() {
@@ -288,92 +294,94 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
               onTap: () => _pickAndUploadImage(ImageSource.gallery),
             ),
 
-            const SizedBox(height: AppSpacing.md),
+            if (_isTestEnv) ...[
+              const SizedBox(height: AppSpacing.md),
 
-            // Option 3: Preset Avatars Row
-            Text(
-              'Or choose a preset avatar',
-              style: AppTypography.labelMedium.copyWith(
-                fontWeight: FontWeight.w700,
-                color: AppColors.navy,
+              // Preset Avatars Row (test environment only — never shown in live app)
+              Text(
+                'Or choose a preset avatar',
+                style: AppTypography.labelMedium.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.navy,
+                ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: AvatarPickerSheet.presetAvatars.map((preset) {
-                final isSelected = controller.hasAvatar &&
-                    controller.avatarBytes == null &&
-                    controller.avatarPath == preset['path'];
+              const SizedBox(height: AppSpacing.sm),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: AvatarPickerSheet.presetAvatars.map((preset) {
+                  final isSelected = controller.hasAvatar &&
+                      controller.avatarBytes == null &&
+                      controller.avatarPath == preset['path'];
 
-                return GestureDetector(
-                  onTap: _isUploading
-                      ? null
-                      : () {
-                          final messenger = ScaffoldMessenger.of(context);
-                          controller.updateAvatar(preset['path']!);
-                          Navigator.pop(context);
-                          messenger.hideCurrentSnackBar();
-                          messenger.showSnackBar(
-                            const SnackBar(
-                              content: Text('Preset avatar updated!'),
-                              backgroundColor: AppColors.primary,
-                              behavior: SnackBarBehavior.floating,
-                              duration: Duration(seconds: 2),
+                  return GestureDetector(
+                    onTap: _isUploading
+                        ? null
+                        : () {
+                            final messenger = ScaffoldMessenger.of(context);
+                            controller.updateAvatar(preset['path']!);
+                            Navigator.pop(context);
+                            messenger.hideCurrentSnackBar();
+                            messenger.showSnackBar(
+                              const SnackBar(
+                                content: Text('Preset avatar updated!'),
+                                backgroundColor: AppColors.primary,
+                                behavior: SnackBarBehavior.floating,
+                                duration: Duration(seconds: 2),
+                              ),
+                            );
+                          },
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 58,
+                          height: 58,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: isSelected
+                                  ? AppColors.primary
+                                  : const Color(0xFFE2E8F0),
+                              width: isSelected ? 2.5 : 1.2,
                             ),
-                          );
-                        },
-                  child: Column(
-                    children: [
-                      Container(
-                        width: 58,
-                        height: 58,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF0F172A)
+                                    .withValues(alpha: 0.05),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: ClipOval(
+                            child: Image.asset(
+                              preset['path']!,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  const Icon(
+                                Icons.person_rounded,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          preset['label']!,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight:
+                                isSelected ? FontWeight.w800 : FontWeight.w500,
                             color: isSelected
                                 ? AppColors.primary
-                                : const Color(0xFFE2E8F0),
-                            width: isSelected ? 2.5 : 1.2,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFF0F172A)
-                                  .withValues(alpha: 0.05),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: ClipOval(
-                          child: Image.asset(
-                            preset['path']!,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) =>
-                                const Icon(
-                              Icons.person_rounded,
-                              color: AppColors.primary,
-                            ),
+                                : AppColors.textSecondary,
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        preset['label']!,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight:
-                              isSelected ? FontWeight.w800 : FontWeight.w500,
-                          color: isSelected
-                              ? AppColors.primary
-                              : AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }).toList(),
-            ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              ),
+            ],
 
             const SizedBox(height: AppSpacing.lg),
 

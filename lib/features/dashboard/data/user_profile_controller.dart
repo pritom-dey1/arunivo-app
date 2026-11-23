@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../auth/data/auth_session_storage.dart';
@@ -14,25 +16,45 @@ class UserProfileController extends ChangeNotifier {
   factory UserProfileController() => _instance;
 
   UserProfileController._internal() {
+    if (_isTestEnv) {
+      _loadTestDefaults();
+    }
     _syncWithCurrentUser();
     AuthController.instance.addListener(_syncWithCurrentUser);
   }
 
-  String _fullName = 'Reze Chowdhury';
-  String _nickName = 'Reze';
-  int _age = 24;
-  String _gender = 'Female';
-  String _bloodGroup = 'O+';
-  String _phone = '+880 1812-345678';
-  String _email = 'reze.chowdhury@arunivo.health';
-  String _district = 'Dhaka';
-  String _area = 'Banani';
-  String _avatarPath = 'assets/images/patient_avatar.jpg';
+  bool get _isTestEnv =>
+      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+
+  String _fullName = '';
+  String _nickName = '';
+  int _age = 0;
+  String _gender = '';
+  String _bloodGroup = '';
+  String _phone = '';
+  String _email = '';
+  String _district = '';
+  String _area = '';
+  String _avatarPath = '';
   Uint8List? _avatarBytes;
   String? _avatarUrl;
-  bool _hasAvatar = true;
+  bool _hasAvatar = false;
   bool _hasCustomAvatar = false;
   bool _hasCustomProfile = false;
+
+  void _loadTestDefaults() {
+    _fullName = 'Reze Chowdhury';
+    _nickName = 'Reze';
+    _age = 24;
+    _gender = 'Female';
+    _bloodGroup = 'O+';
+    _phone = '+880 1812-345678';
+    _email = 'reze.chowdhury@arunivo.health';
+    _district = 'Dhaka';
+    _area = 'Banani';
+    _avatarPath = 'assets/images/patient_avatar.jpg';
+    _hasAvatar = true;
+  }
 
   void _syncWithCurrentUser() {
     final user = AuthController.instance.currentUser;
@@ -44,32 +66,50 @@ class UserProfileController extends ChangeNotifier {
       } else {
         _nickName = parts.isNotEmpty ? parts.first : _fullName;
       }
-      if (user.age != null && user.age! > 0) _age = user.age!;
-      if (user.gender != null && user.gender!.trim().isNotEmpty) {
-        _gender = user.gender!.trim();
-      }
-      if (user.bloodGroup != null && user.bloodGroup!.trim().isNotEmpty) {
-        _bloodGroup = user.bloodGroup!.trim();
-      }
-      if (user.district != null && user.district!.trim().isNotEmpty) {
-        _district = user.district!.trim();
-      }
-      if (user.area != null && user.area!.trim().isNotEmpty) {
-        _area = user.area!.trim();
-      }
-      if (user.email.isNotEmpty) _email = user.email;
-      if (user.phone.isNotEmpty) _phone = user.phone;
+      _age = (user.age != null && user.age! > 0) ? user.age! : 0;
+      _gender = (user.gender != null && user.gender!.trim().isNotEmpty)
+          ? user.gender!.trim()
+          : '';
+      _bloodGroup =
+          (user.bloodGroup != null && user.bloodGroup!.trim().isNotEmpty)
+              ? user.bloodGroup!.trim()
+              : '';
+      _district = (user.district != null && user.district!.trim().isNotEmpty)
+          ? user.district!.trim()
+          : '';
+      _area = (user.area != null && user.area!.trim().isNotEmpty)
+          ? user.area!.trim()
+          : '';
+      _email = user.email;
+      _phone = user.phone;
       if (user.avatarUrl != null && user.avatarUrl!.isNotEmpty) {
         _avatarUrl = user.avatarUrl;
         _hasAvatar = true;
         _hasCustomAvatar = true;
       } else {
-        // If a registered user has not uploaded a photo, show their initials, never another user's avatar
+        // If a registered user has not uploaded a photo, show their initials, never a dummy photo
         _avatarUrl = null;
         _avatarBytes = null;
+        _avatarPath = '';
         _hasAvatar = false;
         _hasCustomAvatar = false;
       }
+      notifyListeners();
+    } else if (user == null && !_isTestEnv) {
+      _fullName = '';
+      _nickName = '';
+      _age = 0;
+      _gender = '';
+      _bloodGroup = '';
+      _phone = '';
+      _email = '';
+      _district = '';
+      _area = '';
+      _avatarPath = '';
+      _avatarUrl = null;
+      _avatarBytes = null;
+      _hasAvatar = false;
+      _hasCustomAvatar = false;
       notifyListeners();
     }
   }

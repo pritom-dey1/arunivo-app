@@ -81,7 +81,7 @@ class _PrescriptionsDashboardTabState extends State<PrescriptionsDashboardTab> {
 
                   const SizedBox(height: AppSpacing.md),
 
-                  // Demo Disclaimer Banner
+                  // Verified Digital Prescription Notice
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(AppSpacing.md),
@@ -98,7 +98,7 @@ class _PrescriptionsDashboardTabState extends State<PrescriptionsDashboardTab> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Icon(
-                          Icons.info_outline_rounded,
+                          Icons.verified_outlined,
                           size: 18,
                           color: AppColors.secondary,
                         ),
@@ -108,7 +108,7 @@ class _PrescriptionsDashboardTabState extends State<PrescriptionsDashboardTab> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Demo content — not a valid medical prescription.',
+                                'Verified Digital Prescriptions',
                                 style: AppTypography.labelSmall.copyWith(
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.secondary,
@@ -116,7 +116,7 @@ class _PrescriptionsDashboardTabState extends State<PrescriptionsDashboardTab> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Medications and clinical notes shown here are non-clinical placeholders for UI demonstration only.',
+                                'Prescriptions issued by BMDC-verified doctors after completed consultations appear here automatically.',
                                 style: AppTypography.bodySmall.copyWith(
                                   fontSize: 11,
                                   color: AppColors.textSecondary,

@@ -4,22 +4,19 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/glass_card.dart';
+import '../../../appointments/data/models/appointment_model.dart';
 
-/// Interactive Health Stats & Smooth Trend Graph Card.
-///
-/// Implements:
-/// - Key health adherence stats (Consultations, Prescriptions, Health Index, Vitals).
-/// - Custom Bezier smooth curved trend line with atmospheric gradient fill.
-/// - Glowing peak data indicators.
-/// - Responsive layout and subtle grid guides.
+/// Interactive Health Stats & Smooth Trend Graph Card driven by real user records.
 class HealthActivityGraphCard extends StatefulWidget {
   final int totalAppointments;
   final int totalPrescriptions;
+  final List<AppointmentModel> appointments;
 
   const HealthActivityGraphCard({
     super.key,
     required this.totalAppointments,
     required this.totalPrescriptions,
+    this.appointments = const [],
   });
 
   @override
@@ -28,34 +25,31 @@ class HealthActivityGraphCard extends StatefulWidget {
 }
 
 class _HealthActivityGraphCardState extends State<HealthActivityGraphCard> {
-  int _selectedFilter = 0; // 0: Weekly Activity, 1: Health Index
+  int _selectedFilter = 0; // 0: Weekly Activity, 1: Completion
 
-  // Normalized trend data points (Mon to Sun)
-  static const List<double> _weeklyActivityPoints = [
-    35.0,
-    55.0,
-    45.0,
-    85.0,
-    65.0,
-    90.0,
-    75.0,
-  ];
-
-  static const List<double> _healthIndexPoints = [
-    78.0,
-    82.0,
-    80.0,
-    88.0,
-    86.0,
-    92.0,
-    94.0,
-  ];
+  List<double> _buildWeekdayPoints({required bool completedOnly}) {
+    final counts = List<int>.filled(7, 0);
+    for (final apt in widget.appointments) {
+      if (completedOnly && apt.status != AppointmentStatus.completed) {
+        continue;
+      }
+      final idx = (apt.dateTime.weekday - 1).clamp(0, 6);
+      counts[idx] += 1;
+    }
+    final maxCount = counts.reduce((a, b) => a > b ? a : b);
+    if (maxCount == 0) {
+      return List<double>.filled(7, 0.0);
+    }
+    return counts.map((c) => (c / maxCount) * 85.0).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final points = _selectedFilter == 0
-        ? _weeklyActivityPoints
-        : _healthIndexPoints;
+    final completedCount = widget.appointments
+        .where((a) => a.status == AppointmentStatus.completed)
+        .length;
+    final hasAnyData = widget.appointments.isNotEmpty;
+    final points = _buildWeekdayPoints(completedOnly: _selectedFilter == 1);
 
     return GlassCard(
       accentColor: AppColors.secondary,
@@ -101,8 +95,8 @@ class _HealthActivityGraphCardState extends State<HealthActivityGraphCard> {
                     const SizedBox(height: 2),
                     Text(
                       _selectedFilter == 0
-                          ? 'Weekly consultation & care cadence'
-                          : 'Overall wellness regularity score',
+                          ? 'Consultation activity by day of week'
+                          : 'Completed visits by day of week',
                       style: AppTypography.bodySmall.copyWith(
                         color: AppColors.textSecondary,
                         fontSize: 11.5,
@@ -121,8 +115,8 @@ class _HealthActivityGraphCardState extends State<HealthActivityGraphCard> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _buildFilterChip('Activity', 0),
-                    _buildFilterChip('Index', 1),
+                    _buildFilterChip('Booked', 0),
+                    _buildFilterChip('Completed', 1),
                   ],
                 ),
               ),
@@ -131,7 +125,7 @@ class _HealthActivityGraphCardState extends State<HealthActivityGraphCard> {
 
           const SizedBox(height: AppSpacing.md),
 
-          // 2. Micro Stats Highlights
+          // 2. Micro Stats Highlights (100% real user metrics)
           Row(
             children: [
               _buildMicroStat(
@@ -141,14 +135,14 @@ class _HealthActivityGraphCardState extends State<HealthActivityGraphCard> {
               ),
               const SizedBox(width: 8),
               _buildMicroStat(
-                label: 'Care Regularity',
-                value: '94%',
+                label: 'Completed',
+                value: '$completedCount Visits',
                 accentColor: AppColors.secondary,
               ),
               const SizedBox(width: 8),
               _buildMicroStat(
-                label: 'Health Score',
-                value: '92 / 100',
+                label: 'Prescriptions',
+                value: '${widget.totalPrescriptions} Issued',
                 accentColor: const Color(0xFF6366F1),
               ),
             ],
@@ -156,38 +150,69 @@ class _HealthActivityGraphCardState extends State<HealthActivityGraphCard> {
 
           const SizedBox(height: AppSpacing.lg),
 
-          // 3. Smooth Bezier Graph
-          SizedBox(
-            height: 140,
-            width: double.infinity,
-            child: CustomPaint(
-              painter: _TrendGraphPainter(
-                points: points,
-                primaryColor: _selectedFilter == 0
-                    ? AppColors.primary
-                    : AppColors.secondary,
-                gradientColor: _selectedFilter == 0
-                    ? const Color(0xFF5389F5)
-                    : const Color(0xFF38C5B6),
+          // 3. Real Activity Graph or Clean Empty Baseline
+          if (!hasAnyData)
+            Container(
+              height: 110,
+              width: double.infinity,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.55),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: AppColors.borderSubtle.withValues(alpha: 0.7),
+                ),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.insights_rounded,
+                    size: 24,
+                    color: AppColors.textMuted.withValues(alpha: 0.75),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'No consultation activity recorded yet',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else ...[
+            SizedBox(
+              height: 140,
+              width: double.infinity,
+              child: CustomPaint(
+                painter: _TrendGraphPainter(
+                  points: points,
+                  primaryColor: _selectedFilter == 0
+                      ? AppColors.primary
+                      : AppColors.secondary,
+                  gradientColor: _selectedFilter == 0
+                      ? const Color(0xFF5389F5)
+                      : const Color(0xFF38C5B6),
+                ),
               ),
             ),
-          ),
-
-          const SizedBox(height: AppSpacing.xs),
-
-          // 4. Days of week labels (Mon -> Sun)
-          const Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _AxisLabel('Mon'),
-              _AxisLabel('Tue'),
-              _AxisLabel('Wed'),
-              _AxisLabel('Thu'),
-              _AxisLabel('Fri'),
-              _AxisLabel('Sat'),
-              _AxisLabel('Sun'),
-            ],
-          ),
+            const SizedBox(height: AppSpacing.xs),
+            // 4. Days of week labels (Mon -> Sun)
+            const Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                _AxisLabel('Mon'),
+                _AxisLabel('Tue'),
+                _AxisLabel('Wed'),
+                _AxisLabel('Thu'),
+                _AxisLabel('Fri'),
+                _AxisLabel('Sat'),
+                _AxisLabel('Sun'),
+              ],
+            ),
+          ],
         ],
       ),
     );

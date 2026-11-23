@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:arunivo_app/core/theme/app_theme.dart';
+import 'package:arunivo_app/features/appointments/data/appointments_state_controller.dart';
+import 'package:arunivo_app/features/doctors/data/doctor_profile_mapper.dart';
 import 'package:arunivo_app/features/doctors/data/sample_doctors.dart';
 import 'package:arunivo_app/features/doctors/presentation/screens/doctor_listing_screen.dart';
 import 'package:arunivo_app/features/doctors/presentation/screens/doctor_profile_screen.dart';
@@ -51,12 +53,13 @@ void main() {
         buildTestableWidget(DoctorProfileScreen(doctor: sampleDoctor)),
       );
 
-      // Verify doctor header details
+      // Verify doctor header details (no Demo text, no BMDC number, no dummy 2,500+)
       expect(find.text(sampleDoctor.name), findsOneWidget);
       expect(find.text(sampleDoctor.specialty), findsOneWidget);
       expect(find.text('BMDC Verified'), findsOneWidget);
       expect(find.textContaining('Demo'), findsNothing);
       expect(find.text(sampleDoctor.bmdcRegNumber), findsNothing);
+      expect(find.text('2,500+'), findsNothing);
       expect(find.text('Request Appointment'), findsOneWidget);
 
       // Tap Request Appointment CTA
@@ -91,12 +94,17 @@ void main() {
       expect(find.text('Select Date'), findsOneWidget);
       expect(find.text('Available Online Slots'), findsOneWidget);
 
-      // Select a time slot
-      await tester.tap(find.text('08:00 PM'));
+      // Scroll to and select a time slot generated from doctor's visiting hours
+      final slotFinder = find.text('08:00 PM');
+      await tester.ensureVisible(slotFinder);
+      await tester.pumpAndSettle();
+      await tester.tap(slotFinder);
       await tester.pumpAndSettle();
 
       // Type symptoms in the symptoms text field
       final symptomsField = find.byType(TextField);
+      await tester.ensureVisible(symptomsField);
+      await tester.pumpAndSettle();
       expect(symptomsField, findsOneWidget);
       await tester.enterText(
         symptomsField,
@@ -142,6 +150,52 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Appointment Confirmed! 🎉'), findsNothing);
+    },
+  );
+
+  test(
+    'DoctorProfileMapper maps live DoctorPracticeProfile settings into real schedule & slots',
+    () {
+      const profile = DoctorPracticeProfile(
+        userId: 'doc-live-1',
+        fullName: 'Dr. Pritom Dey',
+        bmdcNumber: '1234423',
+        specialty: 'Medicine',
+        degrees: 'MBBS',
+        experienceYears: 8,
+        chamberHospital: 'Labaid Specialized Hospital',
+        chamberArea: 'Dhanmondi, Dhaka',
+        chamberRoom: 'Room 402',
+        visitingDays: 'Mon - Fri',
+        visitingStartTime: '04:00 PM',
+        visitingEndTime: '07:00 PM',
+        newPatientFee: 1000,
+        followUpFee: 600,
+        consultationMode: 'Online Video Consultation',
+        verificationStatus: 'verified',
+        avatarUrl: 'https://example.com/doctor.jpg',
+      );
+
+      final mapped = DoctorProfileMapper.fromPracticeProfile(profile);
+      expect(mapped.avatarUrl, 'https://example.com/doctor.jpg');
+      expect(mapped.consultationFee, 1000);
+      expect(mapped.followUpFee, 600);
+      expect(mapped.availableDays, ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']);
+      expect(mapped.chamberAddress, 'Labaid Specialized Hospital (Room 402)');
+
+      final slots = DoctorProfileMapper.generateTimeSlots(
+        visitingHours: mapped.visitingHours,
+        startTime: mapped.visitingStartTime,
+        endTime: mapped.visitingEndTime,
+      );
+      expect(slots, [
+        '04:00 PM',
+        '04:30 PM',
+        '05:00 PM',
+        '05:30 PM',
+        '06:00 PM',
+        '06:30 PM',
+      ]);
     },
   );
 }

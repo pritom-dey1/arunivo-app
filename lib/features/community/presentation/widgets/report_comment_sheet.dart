@@ -63,7 +63,7 @@ class _ReportCommentSheetState extends State<ReportCommentSheet> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Thank you. Report recorded for demo moderation.'),
+        content: Text('Thank you. Your report has been submitted for moderation review.'),
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.primary,
         duration: Duration(seconds: 2),
@@ -268,7 +268,7 @@ class _ReportCommentSheetState extends State<ReportCommentSheet> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Demo moderation action. Production moderation and reporting pipelines will be managed in future administrative releases.',
+                          'Reports are reviewed by the Arunivo moderation team to keep health discussions safe and accurate.',
                           style: AppTypography.bodySmall.copyWith(
                             color: AppColors.onSecondaryContainer,
                             fontSize: 11,
@@ -304,7 +304,7 @@ class _ReportCommentSheetState extends State<ReportCommentSheet> {
                           ),
                         )
                       : const Text(
-                          'Submit Demo Report',
+                          'Submit Report',
                           style: TextStyle(fontWeight: FontWeight.w600),
                         ),
                 ),

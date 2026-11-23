@@ -95,6 +95,7 @@ class DoctorPracticeProfile {
     String? verificationStatus,
     List<String>? verificationDocs,
     String? avatarUrl,
+    bool clearAvatarUrl = false,
     DateTime? verificationSubmittedAt,
     String? rejectionReason,
     bool clearRejectionReason = false,
@@ -121,7 +122,7 @@ class DoctorPracticeProfile {
       followUpFee: followUpFee ?? this.followUpFee,
       verificationStatus: verificationStatus ?? this.verificationStatus,
       verificationDocs: verificationDocs ?? this.verificationDocs,
-      avatarUrl: avatarUrl ?? this.avatarUrl,
+      avatarUrl: clearAvatarUrl ? null : (avatarUrl ?? this.avatarUrl),
       verificationSubmittedAt:
           verificationSubmittedAt ?? this.verificationSubmittedAt,
       rejectionReason: clearRejectionReason
@@ -153,7 +154,7 @@ class DoctorPracticeProfile {
       'follow_up_fee': followUpFee,
       'verification_status': verificationStatus,
       'verification_docs': verificationDocs,
-      if (avatarUrl != null) 'avatar_url': avatarUrl,
+      'avatar_url': avatarUrl,
       if (verificationSubmittedAt != null)
         'verification_submitted_at': verificationSubmittedAt!.toIso8601String(),
       'rejection_reason': rejectionReason,
@@ -635,15 +636,35 @@ class AppointmentsStateController extends ChangeNotifier {
   }) {
     final now = DateTime.now();
     final userProfile = UserProfileController();
+    final currentUser = AuthController.instance.currentUser;
+    final resolvedPatientName = userProfile.fullName.trim().isNotEmpty
+        ? userProfile.fullName.trim()
+        : (currentUser?.fullName.trim().isNotEmpty == true
+            ? currentUser!.fullName.trim()
+            : 'Patient');
+    final locationLabel = [
+      if (userProfile.area.trim().isNotEmpty) userProfile.area.trim(),
+      if (userProfile.district.trim().isNotEmpty) userProfile.district.trim(),
+    ].join(', ');
+    final patientDetailParts = [
+      if (userProfile.age > 0) '${userProfile.age} yrs',
+      if (userProfile.gender.trim().isNotEmpty) userProfile.gender.trim(),
+      if (locationLabel.isNotEmpty) locationLabel,
+    ];
     final newApt = AppointmentModel(
       id: 'APT-${now.millisecondsSinceEpoch}',
       referenceNumber: 'ARN-APT-${now.year}-${100 + (now.millisecond % 899)}',
       patientUserId: _activeUserId,
-      patientName: userProfile.fullName,
-      patientDetails:
-          '${userProfile.age} yrs • ${userProfile.gender} • ${userProfile.area}, ${userProfile.district}',
-      patientBloodGroup: userProfile.bloodGroup,
-      patientPhone: userProfile.phone,
+      patientName: resolvedPatientName,
+      patientDetails: patientDetailParts.isNotEmpty
+          ? patientDetailParts.join(' • ')
+          : 'Arunivo Patient',
+      patientBloodGroup: userProfile.bloodGroup.trim().isNotEmpty
+          ? userProfile.bloodGroup.trim()
+          : 'Not specified',
+      patientPhone: userProfile.phone.trim().isNotEmpty
+          ? userProfile.phone.trim()
+          : (currentUser?.phone ?? ''),
       doctorUserId: doctorId,
       doctorName: doctorName,
       specialty: specialty,
@@ -856,6 +877,7 @@ class AppointmentsStateController extends ChangeNotifier {
     String? verificationStatus,
     List<String>? verificationDocs,
     String? avatarUrl,
+    bool clearAvatarUrl = false,
   }) {
     _doctorProfile = _doctorProfile.copyWith(
       userId: _activeUserId != 'default_user'
@@ -880,7 +902,23 @@ class AppointmentsStateController extends ChangeNotifier {
       verificationStatus: verificationStatus,
       verificationDocs: verificationDocs,
       avatarUrl: avatarUrl,
+      clearAvatarUrl: clearAvatarUrl,
     );
+
+    // Keep verified directory list immediately in sync in memory as well
+    final verifiedIdx = _verifiedDoctorProfiles.indexWhere(
+      (d) => d.userId == _doctorProfile.userId,
+    );
+    if (_doctorProfile.isVerified) {
+      if (verifiedIdx != -1) {
+        _verifiedDoctorProfiles[verifiedIdx] = _doctorProfile;
+      } else {
+        _verifiedDoctorProfiles.insert(0, _doctorProfile);
+      }
+    } else if (verifiedIdx != -1) {
+      _verifiedDoctorProfiles.removeAt(verifiedIdx);
+    }
+
     notifyListeners();
     unawaited(_persistDoctorProfile(_doctorProfile));
   }

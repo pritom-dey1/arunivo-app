@@ -274,21 +274,32 @@ class _SettingsDashboardTabState extends State<SettingsDashboardTab> {
                                     spacing: 6,
                                     runSpacing: 4,
                                     children: [
-                                      _buildProfileTag(
-                                        label: '${profile.age} Yrs',
-                                        icon: Icons.cake_outlined,
-                                        color: AppColors.primary,
-                                      ),
-                                      _buildProfileTag(
-                                        label: profile.bloodGroup,
-                                        icon: Icons.water_drop_outlined,
-                                        color: AppColors.bloodRed,
-                                      ),
-                                      _buildProfileTag(
-                                        label: profile.gender,
-                                        icon: Icons.person_outline_rounded,
-                                        color: AppColors.textSecondary,
-                                      ),
+                                      if (profile.age > 0)
+                                        _buildProfileTag(
+                                          label: '${profile.age} Yrs',
+                                          icon: Icons.cake_outlined,
+                                          color: AppColors.primary,
+                                        ),
+                                      if (profile.bloodGroup.isNotEmpty)
+                                        _buildProfileTag(
+                                          label: profile.bloodGroup,
+                                          icon: Icons.water_drop_outlined,
+                                          color: AppColors.bloodRed,
+                                        ),
+                                      if (profile.gender.isNotEmpty)
+                                        _buildProfileTag(
+                                          label: profile.gender,
+                                          icon: Icons.person_outline_rounded,
+                                          color: AppColors.textSecondary,
+                                        ),
+                                      if (profile.age <= 0 &&
+                                          profile.bloodGroup.isEmpty &&
+                                          profile.gender.isEmpty)
+                                        _buildProfileTag(
+                                          label: 'Complete profile',
+                                          icon: Icons.edit_outlined,
+                                          color: AppColors.primary,
+                                        ),
                                     ],
                                   ),
                                   const SizedBox(height: 6),
@@ -307,7 +318,20 @@ class _SettingsDashboardTabState extends State<SettingsDashboardTab> {
                                         const SizedBox(width: 4),
                                         Expanded(
                                           child: Text(
-                                            '${profile.area}, ${profile.district}',
+                                            [
+                                              if (profile.area.isNotEmpty)
+                                                profile.area,
+                                              if (profile.district.isNotEmpty)
+                                                profile.district,
+                                            ].isNotEmpty
+                                                ? [
+                                                    if (profile.area.isNotEmpty)
+                                                      profile.area,
+                                                    if (profile
+                                                        .district.isNotEmpty)
+                                                      profile.district,
+                                                  ].join(', ')
+                                                : 'Add your location',
                                             style: AppTypography.bodySmall
                                                 .copyWith(
                                               color: AppColors.textSecondary,
@@ -350,16 +374,24 @@ class _SettingsDashboardTabState extends State<SettingsDashboardTab> {
                         _buildSettingsTile(
                           icon: Icons.person_outline_rounded,
                           title: 'Personal Information',
-                          subtitle:
-                              '${profile.fullName} • ${profile.age} Yrs • ${profile.gender} (${profile.bloodGroup})',
+                          subtitle: [
+                            if (profile.fullName.isNotEmpty) profile.fullName,
+                            if (profile.age > 0) '${profile.age} Yrs',
+                            if (profile.gender.isNotEmpty) profile.gender,
+                            if (profile.bloodGroup.isNotEmpty)
+                              '(${profile.bloodGroup})',
+                          ].join(' • '),
                           onTap: () => ProfileEditSheet.show(context),
                         ),
                         const Divider(height: 1, color: AppColors.borderSubtle),
                         _buildSettingsTile(
                           icon: Icons.place_outlined,
                           title: 'Location & Address',
-                          subtitle:
-                              '${profile.area}, ${profile.district}, Bangladesh',
+                          subtitle: [
+                            if (profile.area.isNotEmpty) profile.area,
+                            if (profile.district.isNotEmpty) profile.district,
+                            'Bangladesh',
+                          ].join(', '),
                           onTap: () => LocationEditSheet.show(context),
                         ),
                         const Divider(height: 1, color: AppColors.borderSubtle),
@@ -390,7 +422,7 @@ class _SettingsDashboardTabState extends State<SettingsDashboardTab> {
                           onChanged: (val) {
                             setState(() => _appointmentReminders = val);
                             _showToggleSnackbar(
-                              'Appointment reminders ${val ? "enabled" : "disabled"} (Local demo setting)',
+                              'Appointment reminders ${val ? "enabled" : "disabled"}',
                             );
                           },
                           secondary: Container(
@@ -425,7 +457,7 @@ class _SettingsDashboardTabState extends State<SettingsDashboardTab> {
                           onChanged: (val) {
                             setState(() => _bloodUrgencyAlerts = val);
                             _showToggleSnackbar(
-                              'Blood urgency alerts ${val ? "enabled" : "disabled"} (Local demo setting)',
+                              'Blood urgency alerts ${val ? "enabled" : "disabled"}',
                             );
                           },
                           secondary: Container(
@@ -460,7 +492,7 @@ class _SettingsDashboardTabState extends State<SettingsDashboardTab> {
                           onChanged: (val) {
                             setState(() => _consultationUpdates = val);
                             _showToggleSnackbar(
-                              'Consultation alerts ${val ? "enabled" : "disabled"} (Local demo setting)',
+                              'Consultation alerts ${val ? "enabled" : "disabled"}',
                             );
                           },
                           secondary: Container(
@@ -495,7 +527,7 @@ class _SettingsDashboardTabState extends State<SettingsDashboardTab> {
                           onChanged: (val) {
                             setState(() => _promotionalUpdates = val);
                             _showToggleSnackbar(
-                              'Community digests ${val ? "enabled" : "disabled"} (Local demo setting)',
+                              'Community digests ${val ? "enabled" : "disabled"}',
                             );
                           },
                           secondary: Container(
@@ -565,7 +597,7 @@ class _SettingsDashboardTabState extends State<SettingsDashboardTab> {
                           icon: Icons.info_outline_rounded,
                           title: 'About Arunivo',
                           subtitle:
-                              'Version 1.0.0 (Prototype) • Nationwide Bangladesh',
+                              'Version 1.0.0 • Nationwide Bangladesh',
                           onTap: () => _showAboutNotice(context),
                         ),
                       ],
@@ -644,14 +676,14 @@ class _SettingsDashboardTabState extends State<SettingsDashboardTab> {
                             ),
                           ),
                           title: Text(
-                            'Delete Account (Unavailable in demo)',
+                            'Delete Account',
                             style: AppTypography.bodyMedium.copyWith(
                               color: AppColors.textMuted,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
                           subtitle: Text(
-                            'Destructive account deletion is disabled in demo mode',
+                            'Contact support to permanently remove your account',
                             style: AppTypography.bodySmall.copyWith(
                               color: AppColors.textMuted,
                               fontSize: 11,
@@ -666,7 +698,7 @@ class _SettingsDashboardTabState extends State<SettingsDashboardTab> {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
                                 content: Text(
-                                  'Account deletion is disabled in this guest UI prototype.',
+                                  'To request permanent account deletion, please contact support@arunivo.health.',
                                 ),
                                 behavior: SnackBarBehavior.floating,
                               ),
@@ -941,7 +973,7 @@ class _SettingsDashboardTabState extends State<SettingsDashboardTab> {
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
-                  '• All appointment bookings and prescription previews in this milestone are stored strictly in local memory and are not transmitted to third parties.\n• Voluntary donor phone numbers are not exposed to the public.\n• Arunivo never collects National ID cards or sensitive biological records in this application.',
+                  '• Your appointments, prescriptions, and profile details are securely synchronized with your Arunivo account.\n• Voluntary donor phone numbers are protected and only coordinated through verified request flows.\n• Arunivo never exposes sensitive personal credentials publicly.',
                   style: AppTypography.bodySmall.copyWith(
                     color: AppColors.textSecondary,
                     height: 1.4,
@@ -992,7 +1024,7 @@ class _SettingsDashboardTabState extends State<SettingsDashboardTab> {
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
-                  'Important Scope Notice:\n• Arunivo is not an emergency medical responder, hospital, ambulance dispatcher, or licensed pharmacy.\n• Medical suitability for blood donation is assessed by certified medical professionals at official transfusion facilities.\n• Prescriptions shown are prototype demonstrations and are not legally valid without doctor signature and official chamber verification.',
+                  'Important Scope Notice:\n• Arunivo is not an emergency medical responder, hospital, ambulance dispatcher, or licensed pharmacy.\n• Medical suitability for blood donation is assessed by certified medical professionals at official transfusion facilities.\n• Digital prescriptions are issued by BMDC-verified consulting physicians for clinical continuity.',
                   style: AppTypography.bodySmall.copyWith(
                     color: AppColors.textSecondary,
                     height: 1.4,
@@ -1034,7 +1066,7 @@ class _SettingsDashboardTabState extends State<SettingsDashboardTab> {
               Text('About Arunivo', style: AppTypography.titleLarge),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                'Version 1.0.0 (Prototype) • Nationwide Bangladesh',
+                'Version 1.0.0 • Nationwide Bangladesh',
                 style: AppTypography.bodySmall.copyWith(
                   color: AppColors.textSecondary,
                 ),

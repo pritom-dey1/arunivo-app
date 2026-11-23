@@ -5,6 +5,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../appointments/data/appointments_state_controller.dart';
+import '../../../appointments/data/models/appointment_model.dart';
+import '../../data/doctor_profile_mapper.dart';
 import '../../data/models/doctor_model.dart';
 
 enum BookingStep { form, payment, success }
@@ -76,14 +78,7 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
     'Dec',
   ];
 
-  final List<String> _availableTimes = const [
-    '10:00 AM',
-    '11:30 AM',
-    '03:00 PM',
-    '05:00 PM',
-    '06:30 PM',
-    '08:00 PM',
-  ];
+  late final List<String> _availableTimes;
 
   final List<String> _quickSymptoms = const [
     'Fever',
@@ -96,13 +91,42 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
-    _selectedDateTime = DateTime(now.year, now.month, now.day);
-    _quickDates = List.generate(
-      14,
-      (i) => DateTime(now.year, now.month, now.day).add(Duration(days: i)),
+    _quickDates = DoctorProfileMapper.upcomingAvailableDates(
+      widget.doctor.availableDays,
+      count: 14,
     );
-    _selectedTime = _availableTimes[4]; // 06:30 PM
+    _selectedDateTime = _quickDates.first;
+    _availableTimes = DoctorProfileMapper.generateTimeSlots(
+      visitingHours: widget.doctor.visitingHours,
+      startTime: widget.doctor.visitingStartTime,
+      endTime: widget.doctor.visitingEndTime,
+    );
+    _selectedTime = _firstAvailableSlotForDate(_selectedDateTime);
+  }
+
+  Set<String> _bookedSlotsForDate(DateTime date) {
+    return AppointmentsStateController()
+        .appointments
+        .where(
+          (a) =>
+              a.status != AppointmentStatus.cancelled &&
+              (a.doctorUserId == widget.doctor.id ||
+                  a.doctorName.toLowerCase() ==
+                      widget.doctor.name.toLowerCase()) &&
+              a.dateTime.year == date.year &&
+              a.dateTime.month == date.month &&
+              a.dateTime.day == date.day,
+        )
+        .map((a) => a.timeSlot.split('–').first.trim())
+        .toSet();
+  }
+
+  String _firstAvailableSlotForDate(DateTime date) {
+    final booked = _bookedSlotsForDate(date);
+    for (final slot in _availableTimes) {
+      if (!booked.contains(slot)) return slot;
+    }
+    return _availableTimes.first;
   }
 
   @override
@@ -202,14 +226,14 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
       doctorId: widget.doctor.id,
       doctorName: widget.doctor.name,
       specialty: widget.doctor.specialty,
-      doctorAvatar:
-          widget.doctor.imageAsset ?? 'assets/images/doctor_tanvir.jpg',
+      doctorAvatar: widget.doctor.avatarUrl ?? widget.doctor.imageAsset ?? '',
       dateTime: _selectedDateTime,
       timeSlot: _selectedTime,
       chamberOrHospital:
           '${widget.doctor.chamberAddress}, ${widget.doctor.chamberArea}',
       symptomsSummary: _symptomsController.text.trim(),
       consultationFee: widget.doctor.consultationFee.toDouble(),
+      consultationType: widget.doctor.consultationMode,
     );
 
     setState(() {
@@ -372,16 +396,7 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
                   ),
                 ),
                 child: ClipOval(
-                  child: widget.doctor.imageAsset != null
-                      ? Image.asset(
-                          widget.doctor.imageAsset!,
-                          width: 44,
-                          height: 44,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) =>
-                              _buildInitialsAvatar(44),
-                        )
-                      : _buildInitialsAvatar(44),
+                  child: _buildDoctorAvatar(44),
                 ),
               ),
               const SizedBox(width: AppSpacing.md),
@@ -547,7 +562,13 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
 
               return InkWell(
                 borderRadius: BorderRadius.circular(14),
-                onTap: () => setState(() => _selectedDateTime = date),
+                onTap: () => setState(() {
+                  _selectedDateTime = date;
+                  final booked = _bookedSlotsForDate(date);
+                  if (booked.contains(_selectedTime)) {
+                    _selectedTime = _firstAvailableSlotForDate(date);
+                  }
+                }),
                 child: Container(
                   width: 58,
                   padding: const EdgeInsets.symmetric(vertical: 4),
@@ -644,79 +665,93 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
         ),
         const SizedBox(height: AppSpacing.xs + 2),
 
-        // Balanced 3-column Grid for Time Slots
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: _availableTimes.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 2.6,
-          ),
-          itemBuilder: (context, index) {
-            final time = _availableTimes[index];
-            final isSelected = time == _selectedTime;
-
-            return InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: () => setState(() => _selectedTime = time),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? AppColors.primary
-                      : Colors.white.withValues(alpha: 0.75),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: isSelected
-                        ? AppColors.primary
-                        : Colors.white.withValues(alpha: 0.95),
-                    width: 1.2,
-                  ),
-                  boxShadow: isSelected
-                      ? [
-                          BoxShadow(
-                            color: AppColors.primary.withValues(alpha: 0.28),
-                            blurRadius: 8,
-                            offset: const Offset(0, 3),
-                          ),
-                        ]
-                      : [
-                          BoxShadow(
-                            color: AppColors.navy.withValues(alpha: 0.03),
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (isSelected) ...[
-                      const Icon(
-                        Icons.check_rounded,
-                        size: 15,
-                        color: Colors.white,
-                      ),
-                      const SizedBox(width: 4),
-                    ],
-                    Text(
-                      time,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: isSelected
-                            ? FontWeight.w700
-                            : FontWeight.w600,
-                        color: isSelected ? Colors.white : AppColors.navy,
-                      ),
-                    ),
-                  ],
-                ),
+        // Balanced 3-column Grid for Time Slots (dynamically from doctor schedule)
+        Builder(
+          builder: (context) {
+            final bookedSlots = _bookedSlotsForDate(_selectedDateTime);
+            return GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: _availableTimes.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                mainAxisSpacing: 10,
+                crossAxisSpacing: 10,
+                childAspectRatio: 2.6,
               ),
+              itemBuilder: (context, index) {
+                final time = _availableTimes[index];
+                final isBooked = bookedSlots.contains(time);
+                final isSelected = !isBooked && time == _selectedTime;
+
+                return InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: isBooked
+                      ? null
+                      : () => setState(() => _selectedTime = time),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: isBooked
+                          ? AppColors.surfaceVariant.withValues(alpha: 0.7)
+                          : (isSelected
+                              ? AppColors.primary
+                              : Colors.white.withValues(alpha: 0.75)),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isBooked
+                            ? AppColors.borderLight
+                            : (isSelected
+                                ? AppColors.primary
+                                : Colors.white.withValues(alpha: 0.95)),
+                        width: 1.2,
+                      ),
+                      boxShadow: isSelected
+                          ? [
+                              BoxShadow(
+                                color: AppColors.primary.withValues(alpha: 0.28),
+                                blurRadius: 8,
+                                offset: const Offset(0, 3),
+                              ),
+                            ]
+                          : [
+                              BoxShadow(
+                                color: AppColors.navy.withValues(alpha: 0.03),
+                                blurRadius: 6,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (isSelected) ...[
+                          const Icon(
+                            Icons.check_rounded,
+                            size: 15,
+                            color: Colors.white,
+                          ),
+                          const SizedBox(width: 4),
+                        ],
+                        Text(
+                          isBooked ? 'Booked' : time,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: isSelected
+                                ? FontWeight.w700
+                                : FontWeight.w600,
+                            color: isBooked
+                                ? AppColors.textMuted
+                                : (isSelected ? Colors.white : AppColors.navy),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
             );
           },
         ),
@@ -972,7 +1007,7 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
 
         const SizedBox(height: AppSpacing.sm),
 
-        // Demo Prototype Notice
+        // Booking Confirmation Notice
         Container(
           padding: const EdgeInsets.all(AppSpacing.sm),
           decoration: BoxDecoration(
@@ -992,7 +1027,7 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
               const SizedBox(width: AppSpacing.xs),
               Expanded(
                 child: Text(
-                  'Demo Gateway: No actual deduction will take place. Press Pay to confirm the appointment.',
+                  'Secure Booking: Review your schedule and confirm payment to reserve your consultation slot.',
                   style: AppTypography.bodySmall.copyWith(
                     color: AppColors.onSecondaryContainer,
                     fontSize: 11,
@@ -1350,6 +1385,32 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
         ),
       ],
     );
+  }
+
+  Widget _buildDoctorAvatar(double size) {
+    if (widget.doctor.avatarUrl != null &&
+        widget.doctor.avatarUrl!.startsWith('http')) {
+      return Image.network(
+        widget.doctor.avatarUrl!,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) =>
+            _buildInitialsAvatar(size),
+      );
+    }
+    if (widget.doctor.imageAsset != null &&
+        widget.doctor.imageAsset!.isNotEmpty) {
+      return Image.asset(
+        widget.doctor.imageAsset!,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) =>
+            _buildInitialsAvatar(size),
+      );
+    }
+    return _buildInitialsAvatar(size);
   }
 
   Widget _buildInitialsAvatar(double size) {

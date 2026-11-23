@@ -136,16 +136,16 @@ class PrescriptionModel {
       appointmentId: map['appointment_id'] as String? ?? '',
       doctorUserId: map['doctor_user_id'] as String?,
       patientUserId: map['patient_user_id'] as String?,
-      doctorName: map['doctor_name'] as String? ?? 'Dr. Tanvir Hasan',
+      doctorName: map['doctor_name'] as String? ?? 'Consulting Physician',
       doctorSpecialty: map['doctor_specialty'] as String? ?? 'General Medicine',
       doctorDesignation: map['doctor_designation'] as String? ??
-          'Senior Consultant & Specialist',
+          'Consultant Physician',
       doctorHospital:
-          map['doctor_hospital'] as String? ?? 'Dhaka Medical College Hospital',
-      doctorBmdc: map['doctor_bmdc'] as String? ?? 'BMDC Reg #A-58210',
+          map['doctor_hospital'] as String? ?? '',
+      doctorBmdc: map['doctor_bmdc'] as String? ?? '',
       patientName: map['patient_name'] as String? ?? 'Patient',
-      patientAge: map['patient_age'] as String? ?? '29 Yrs',
-      patientGender: map['patient_gender'] as String? ?? 'Male',
+      patientAge: map['patient_age'] as String? ?? '',
+      patientGender: map['patient_gender'] as String? ?? '',
       patientSymptoms: map['patient_symptoms'] as String? ?? '',
       patientVitals: map['patient_vitals'] as String?,
       appointmentDate:

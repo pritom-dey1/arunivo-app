@@ -159,12 +159,17 @@ class CommunityStateController extends ChangeNotifier {
     if (index == -1) return;
 
     final article = _articles[index];
+    final currentUser = AuthController.instance.currentUser;
+    final commentAuthor =
+        (currentUser != null && currentUser.fullName.trim().isNotEmpty)
+            ? currentUser.fullName.trim()
+            : 'Arunivo Member';
     final newComment = ArticleCommentModel(
       id: 'comment_${DateTime.now().millisecondsSinceEpoch}',
-      authorName: 'Reader (Demo)',
+      authorName: commentAuthor,
       timestamp: 'Just now',
       content: cleanText,
-      isDoctor: false,
+      isDoctor: currentUser?.isDoctor ?? false,
     );
 
     final updatedComments = List<ArticleCommentModel>.from(article.comments)

@@ -198,7 +198,7 @@ class PrescriptionPdfService {
     // Left Footer
     drawText('Digitally Certified & Timestamped', 48, footerY + 40, 'F2', 7.5, 0.05, 0.43, 0.99);
     drawText('Generated via Arunivo Verified Telehealth Bangladesh • Ref: ${prescription.referenceNumber}', 48, footerY + 28, 'F1', 7.0, 0.45, 0.50, 0.58);
-    drawText('Valid for all authorized pharmacies across Bangladesh • Non-clinical demo sandbox', 48, footerY + 16, 'F1', 6.5, 0.60, 0.64, 0.70);
+    drawText('Valid for authorized pharmacies across Bangladesh • Issued digitally via Arunivo', 48, footerY + 16, 'F1', 6.5, 0.60, 0.64, 0.70);
 
     // Right Doctor Signature Stamp
     drawRect(pageWidth - 210, footerY + 8, 160, 40, 0.98, 0.99, 1.0, true, true);
