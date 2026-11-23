@@ -5,9 +5,12 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../appointments/data/appointments_state_controller.dart';
+import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../blood_requests/data/blood_state_controller.dart';
 import '../../../blood_requests/presentation/screens/donation_tracking_screen.dart';
 import '../../../blood_requests/presentation/screens/request_details_screen.dart';
+import '../../../dashboard/presentation/screens/doctor_dashboard_screen.dart';
 import '../../../donors/presentation/widgets/donor_profile_sheet.dart';
 import '../../data/models/app_notification_model.dart';
 import '../../data/push_notification_controller.dart';
@@ -51,12 +54,16 @@ class NotificationCenterSheet extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: AppColors.bloodRed.withValues(alpha: 0.22),
+                  color: notification.type == 'new_appointment_booking'
+                      ? AppColors.primary.withValues(alpha: 0.28)
+                      : AppColors.bloodRed.withValues(alpha: 0.22),
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
-                child: const Icon(
-                  Icons.notifications_active_rounded,
+                child: Icon(
+                  notification.type == 'new_appointment_booking'
+                      ? Icons.calendar_month_rounded
+                      : Icons.notifications_active_rounded,
                   color: Colors.white,
                   size: 18,
                 ),
@@ -110,6 +117,16 @@ class NotificationCenterSheet extends StatelessWidget {
   ) {
     PushNotificationController().markAsRead(notification.id);
 
+    if (notification.type == 'new_appointment_booking') {
+      AppointmentsStateController().loadFromDatabase();
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => const DoctorDashboardScreen(initialTab: 1),
+        ),
+      );
+      return;
+    }
+
     final bloodCtrl = BloodStateController();
     final reqId = notification.requestId;
 
@@ -150,6 +167,8 @@ class NotificationCenterSheet extends StatelessWidget {
 
   IconData _iconForType(String type) {
     switch (type) {
+      case 'new_appointment_booking':
+        return Icons.calendar_month_rounded;
       case 'offer_submitted':
         return Icons.volunteer_activism_rounded;
       case 'offer_accepted':
@@ -167,6 +186,8 @@ class NotificationCenterSheet extends StatelessWidget {
 
   Color _colorForType(String type) {
     switch (type) {
+      case 'new_appointment_booking':
+        return AppColors.primary;
       case 'offer_submitted':
         return AppColors.primary;
       case 'offer_accepted':
@@ -245,7 +266,10 @@ class NotificationCenterSheet extends StatelessWidget {
                                 children: [
                                   Flexible(
                                     child: Text(
-                                      'Blood Notifications',
+                                      AuthController.instance.currentUser?.isDoctor ==
+                                              true
+                                          ? 'Practice Notifications'
+                                          : 'Blood Notifications',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: AppTypography.titleMedium.copyWith(

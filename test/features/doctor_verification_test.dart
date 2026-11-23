@@ -51,6 +51,7 @@ void main() {
       expect(find.text('BDS'), findsOneWidget);
       expect(find.text('BMDC Registration Number'), findsOneWidget);
       expect(find.text('Institution / Medical College'), findsOneWidget);
+      expect(find.text('Years of Clinical Experience'), findsOneWidget);
       expect(find.text('Claimed Specialty'), findsOneWidget);
       expect(find.text('Continue'), findsOneWidget);
     });

@@ -4,9 +4,11 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/firebase_push_config.dart';
+import '../../appointments/data/appointments_state_controller.dart';
 import '../../auth/presentation/controllers/auth_controller.dart';
 import '../../blood_requests/data/blood_state_controller.dart';
 import 'models/app_notification_model.dart';
@@ -29,6 +31,7 @@ class PushNotificationController extends ChangeNotifier {
   }
 
   final List<AppNotificationModel> _notifications = [];
+  final FlutterSecureStorage _storage = const FlutterSecureStorage();
   RealtimeChannel? _realtimeChannel;
   String? _lastAuthenticatedUserId;
   String? _currentDeviceToken;
@@ -36,11 +39,19 @@ class PushNotificationController extends ChangeNotifier {
   void Function(AppNotificationModel notification)? _onForegroundPushReceived;
   void Function(AppNotificationModel notification)? _onSystemTrayPushTapped;
 
+  // Persisted alert preferences (synced with doctor_profiles + local secure storage)
+  bool _newBookingAlertsEnabled = true;
+  bool _soundAndVibrationEnabled = true;
+  int _feedbackTriggerCount = 0;
+
   List<AppNotificationModel> get notifications =>
       List.unmodifiable(_notifications);
 
   int get unreadCount => _notifications.where((n) => !n.isRead).length;
   bool get hasUnread => unreadCount > 0;
+  bool get newBookingAlertsEnabled => _newBookingAlertsEnabled;
+  bool get soundAndVibrationEnabled => _soundAndVibrationEnabled;
+  int get feedbackTriggerCount => _feedbackTriggerCount;
 
   bool get _isTestEnv =>
       !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
@@ -115,6 +126,8 @@ class PushNotificationController extends ChangeNotifier {
       unawaited(removeDevicePushTokens(previousUserId));
       _unsubscribeRealtime();
       _notifications.clear();
+      _newBookingAlertsEnabled = true;
+      _soundAndVibrationEnabled = true;
       notifyListeners();
       return;
     }
@@ -124,11 +137,109 @@ class PushNotificationController extends ChangeNotifier {
     }
   }
 
+  /// Updates alert preferences locally (and persists to device storage).
+  Future<void> updatePreferences({
+    bool? newBookingAlertsEnabled,
+    bool? soundAndVibrationEnabled,
+  }) async {
+    var changed = false;
+    if (newBookingAlertsEnabled != null &&
+        _newBookingAlertsEnabled != newBookingAlertsEnabled) {
+      _newBookingAlertsEnabled = newBookingAlertsEnabled;
+      changed = true;
+    }
+    if (soundAndVibrationEnabled != null &&
+        _soundAndVibrationEnabled != soundAndVibrationEnabled) {
+      _soundAndVibrationEnabled = soundAndVibrationEnabled;
+      changed = true;
+    }
+
+    if (changed) {
+      notifyListeners();
+    }
+
+    if (!_isTestEnv) {
+      final userId = _activeUserId;
+      try {
+        if (newBookingAlertsEnabled != null) {
+          await _storage.write(
+            key: 'notif_pref_new_bookings_$userId',
+            value: newBookingAlertsEnabled ? 'true' : 'false',
+          );
+        }
+        if (soundAndVibrationEnabled != null) {
+          await _storage.write(
+            key: 'notif_pref_sound_vibration_$userId',
+            value: soundAndVibrationEnabled ? 'true' : 'false',
+          );
+        }
+      } catch (e) {
+        debugPrint(
+          'PushNotificationController: failed to persist preferences ($e)',
+        );
+      }
+    }
+  }
+
+  /// Restores notification preferences from device storage & doctor_profiles.
+  Future<void> loadPreferencesForCurrentUser() async {
+    final userId = _activeUserId;
+    if (_isTestEnv || userId == 'default_user') return;
+
+    try {
+      final storedBookings = await _storage.read(
+        key: 'notif_pref_new_bookings_$userId',
+      );
+      final storedSound = await _storage.read(
+        key: 'notif_pref_sound_vibration_$userId',
+      );
+      if (storedBookings != null) {
+        _newBookingAlertsEnabled = storedBookings != 'false';
+      }
+      if (storedSound != null) {
+        _soundAndVibrationEnabled = storedSound != 'false';
+      }
+
+      final client = _supabaseOrNull;
+      if (client != null && AuthController.instance.currentUser?.isDoctor == true) {
+        final row = await client
+            .from('doctor_profiles')
+            .select('notify_new_bookings, notify_sound_vibration')
+            .eq('user_id', userId)
+            .maybeSingle();
+        if (row != null) {
+          if (row['notify_new_bookings'] is bool) {
+            _newBookingAlertsEnabled = row['notify_new_bookings'] as bool;
+          }
+          if (row['notify_sound_vibration'] is bool) {
+            _soundAndVibrationEnabled = row['notify_sound_vibration'] as bool;
+          }
+        }
+      }
+      notifyListeners();
+    } catch (e) {
+      debugPrint(
+        'PushNotificationController: failed to load preferences ($e)',
+      );
+    }
+  }
+
+  /// Plays a brief tactile & sound feedback preview when Sound & Vibration is enabled.
+  void playAlertFeedbackPreview() {
+    if (!_soundAndVibrationEnabled) return;
+    _feedbackTriggerCount++;
+    if (!_isTestEnv) {
+      HapticFeedback.lightImpact();
+      unawaited(SystemSound.play(SystemSoundType.click));
+    }
+  }
+
   /// Loads notifications, registers device token, and attaches the Supabase Realtime listener.
   Future<void> initializeForCurrentUser() async {
     final userId = _activeUserId;
     if (userId == 'default_user') return;
 
+    await loadPreferencesForCurrentUser();
     await loadNotificationsFromDb();
     final fcmToken =
         _currentDeviceToken ?? await FirebasePushConfig.getFcmTokenOrNull();
@@ -253,13 +364,34 @@ class PushNotificationController extends ChangeNotifier {
   }
 
   void _handleIncomingPushNotification(AppNotificationModel notification) {
+    final isBookingAlert = notification.type == 'new_appointment_booking';
+
+    if (isBookingAlert) {
+      // Keep the doctor's appointment queue synced in real time regardless of alert mute
+      if (!_isTestEnv) {
+        unawaited(AppointmentsStateController().loadFromDatabase());
+      }
+      // Honor "New Patient Booking Alerts" toggle
+      if (!_newBookingAlertsEnabled) {
+        return;
+      }
+    }
+
     if (_notifications.any((n) => n.id == notification.id)) return;
 
     _notifications.insert(0, notification);
     notifyListeners();
 
-    if (!_isTestEnv) {
-      HapticFeedback.mediumImpact();
+    // Honor "Sound & Vibration" toggle
+    if (_soundAndVibrationEnabled) {
+      _feedbackTriggerCount++;
+      if (!_isTestEnv) {
+        HapticFeedback.mediumImpact();
+        unawaited(SystemSound.play(SystemSoundType.alert));
+      }
+    }
+
+    if (!_isTestEnv && !isBookingAlert) {
       // Issue #2 Guard: Automatically sync BloodStateController when a push arrives in foreground
       unawaited(BloodStateController().loadFromDatabase());
     }

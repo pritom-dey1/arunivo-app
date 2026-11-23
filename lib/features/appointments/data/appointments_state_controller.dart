@@ -1,12 +1,16 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/config/supabase_config.dart';
 import '../../auth/presentation/controllers/auth_controller.dart';
 import '../../dashboard/data/user_profile_controller.dart';
+import '../../notifications/data/push_notification_controller.dart';
 import '../../prescriptions/data/models/prescription_model.dart';
 import 'models/appointment_model.dart';
 
@@ -36,6 +40,8 @@ class DoctorPracticeProfile {
   final String? rejectionReason;
   final double rating;
   final int reviewsCount;
+  final bool notifyNewBookings;
+  final bool notifySoundVibration;
 
   const DoctorPracticeProfile({
     required this.userId,
@@ -62,6 +68,8 @@ class DoctorPracticeProfile {
     this.rejectionReason,
     this.rating = 0.0,
     this.reviewsCount = 0,
+    this.notifyNewBookings = true,
+    this.notifySoundVibration = true,
   });
 
   bool get needsMandatoryVerification =>
@@ -101,6 +109,8 @@ class DoctorPracticeProfile {
     bool clearRejectionReason = false,
     double? rating,
     int? reviewsCount,
+    bool? notifyNewBookings,
+    bool? notifySoundVibration,
   }) {
     return DoctorPracticeProfile(
       userId: userId ?? this.userId,
@@ -130,6 +140,8 @@ class DoctorPracticeProfile {
           : (rejectionReason ?? this.rejectionReason),
       rating: rating ?? this.rating,
       reviewsCount: reviewsCount ?? this.reviewsCount,
+      notifyNewBookings: notifyNewBookings ?? this.notifyNewBookings,
+      notifySoundVibration: notifySoundVibration ?? this.notifySoundVibration,
     );
   }
 
@@ -160,6 +172,8 @@ class DoctorPracticeProfile {
       'rejection_reason': rejectionReason,
       'rating': rating,
       'reviews_count': reviewsCount,
+      'notify_new_bookings': notifyNewBookings,
+      'notify_sound_vibration': notifySoundVibration,
       'updated_at': DateTime.now().toIso8601String(),
     };
   }
@@ -207,6 +221,8 @@ class DoctorPracticeProfile {
       rejectionReason: map['rejection_reason'] as String?,
       rating: (map['rating'] as num?)?.toDouble() ?? 0.0,
       reviewsCount: (map['reviews_count'] as num?)?.toInt() ?? 0,
+      notifyNewBookings: map['notify_new_bookings'] as bool? ?? true,
+      notifySoundVibration: map['notify_sound_vibration'] as bool? ?? true,
     );
   }
 }
@@ -226,12 +242,14 @@ class AppointmentsStateController extends ChangeNotifier {
     AuthController.instance.addListener(_onAuthChanged);
     if (!_isTestEnv) {
       unawaited(loadFromDatabase());
+      _subscribeAppointmentsRealtime();
     }
   }
 
   final List<AppointmentModel> _appointments = [];
   final List<PrescriptionModel> _prescriptions = [];
   final List<DoctorPracticeProfile> _verifiedDoctorProfiles = [];
+  RealtimeChannel? _appointmentsRealtimeChannel;
   DoctorPracticeProfile _doctorProfile = const DoctorPracticeProfile(
     userId: 'default_doctor',
     fullName: 'Doctor',
@@ -305,11 +323,55 @@ class AppointmentsStateController extends ChangeNotifier {
         verificationStatus: 'unverified',
       );
     } else if (user == null && !_isTestEnv) {
+      _unsubscribeAppointmentsRealtime();
       _appointments.clear();
       _prescriptions.clear();
     }
     if (!_isTestEnv) {
       unawaited(loadFromDatabase());
+      if (user != null) {
+        _subscribeAppointmentsRealtime();
+      }
+    }
+  }
+
+  void _subscribeAppointmentsRealtime() {
+    final client = _supabaseOrNull;
+    final userId = _activeUserId;
+    if (client == null || userId == 'default_user') return;
+
+    _unsubscribeAppointmentsRealtime();
+    final isDoctor = AuthController.instance.currentUser?.isDoctor == true;
+    final filterColumn = isDoctor ? 'doctor_user_id' : 'patient_user_id';
+
+    try {
+      _appointmentsRealtimeChannel = client
+          .channel('public:appointments:${filterColumn}_$userId')
+          .onPostgresChanges(
+            event: PostgresChangeEvent.all,
+            schema: 'public',
+            table: 'appointments',
+            filter: PostgresChangeFilter(
+              type: PostgresChangeFilterType.eq,
+              column: filterColumn,
+              value: userId,
+            ),
+            callback: (_) {
+              unawaited(loadFromDatabase());
+            },
+          )
+          .subscribe();
+    } catch (e) {
+      debugPrint('AppointmentsStateController: realtime subscribe error ($e)');
+    }
+  }
+
+  void _unsubscribeAppointmentsRealtime() {
+    if (_appointmentsRealtimeChannel != null) {
+      try {
+        _supabaseOrNull?.removeChannel(_appointmentsRealtimeChannel!);
+      } catch (_) {}
+      _appointmentsRealtimeChannel = null;
     }
   }
 
@@ -389,6 +451,12 @@ class AppointmentsStateController extends ChangeNotifier {
             .maybeSingle();
         if (docRow != null) {
           _doctorProfile = DoctorPracticeProfile.fromMap(docRow);
+          unawaited(
+            PushNotificationController().updatePreferences(
+              newBookingAlertsEnabled: _doctorProfile.notifyNewBookings,
+              soundAndVibrationEnabled: _doctorProfile.notifySoundVibration,
+            ),
+          );
         } else if (currentUser != null && currentUser.isDoctor) {
           // Seed initial unverified doctor row so mandatory verification modal triggers
           _doctorProfile = DoctorPracticeProfile(
@@ -622,7 +690,10 @@ class AppointmentsStateController extends ChangeNotifier {
   }
 
   /// Books a new appointment from the patient booking sheet and persists to `public.appointments`.
-  void bookAppointment({
+  /// Creates a confirmed appointment, persists it to `public.appointments`,
+  /// and triggers doctor notification dispatch. Returns the saved [AppointmentModel]
+  /// on success, or `null` if live database persistence fails.
+  Future<AppointmentModel?> bookAppointment({
     required String doctorId,
     required String doctorName,
     required String specialty,
@@ -633,7 +704,7 @@ class AppointmentsStateController extends ChangeNotifier {
     required String symptomsSummary,
     required double consultationFee,
     String consultationType = 'Online Video Consultation',
-  }) {
+  }) async {
     final now = DateTime.now();
     final userProfile = UserProfileController();
     final currentUser = AuthController.instance.currentUser;
@@ -682,7 +753,16 @@ class AppointmentsStateController extends ChangeNotifier {
 
     _appointments.insert(0, newApt);
     notifyListeners();
-    unawaited(_persistAppointment(newApt));
+
+    final persisted = await _persistAppointment(newApt);
+    if (!persisted) {
+      _appointments.removeWhere((a) => a.id == newApt.id);
+      notifyListeners();
+      return null;
+    }
+
+    unawaited(_triggerAppointmentNotification(newApt));
+    return newApt;
   }
 
   /// Doctor approves a pending appointment request (`pending` -> `confirmed`).
@@ -810,6 +890,7 @@ class AppointmentsStateController extends ChangeNotifier {
     required String chamberHospital,
     required String consultationMode,
     required List<String> verificationDocs,
+    int? experienceYears,
     String? avatarUrl,
   }) async {
     final normalizedName = fullName.trim().toLowerCase().startsWith('dr.')
@@ -826,6 +907,7 @@ class AppointmentsStateController extends ChangeNotifier {
       medicalInstitution: medicalInstitution.trim(),
       specialty:
           specialty.trim().isNotEmpty ? specialty.trim() : 'General Medicine',
+      experienceYears: experienceYears,
       chamberHospital: chamberHospital.trim().isNotEmpty
           ? chamberHospital.trim()
           : 'Online Consultation Chamber',
@@ -878,6 +960,8 @@ class AppointmentsStateController extends ChangeNotifier {
     List<String>? verificationDocs,
     String? avatarUrl,
     bool clearAvatarUrl = false,
+    bool? notifyNewBookings,
+    bool? notifySoundVibration,
   }) {
     _doctorProfile = _doctorProfile.copyWith(
       userId: _activeUserId != 'default_user'
@@ -903,7 +987,18 @@ class AppointmentsStateController extends ChangeNotifier {
       verificationDocs: verificationDocs,
       avatarUrl: avatarUrl,
       clearAvatarUrl: clearAvatarUrl,
+      notifyNewBookings: notifyNewBookings,
+      notifySoundVibration: notifySoundVibration,
     );
+
+    if (notifyNewBookings != null || notifySoundVibration != null) {
+      unawaited(
+        PushNotificationController().updatePreferences(
+          newBookingAlertsEnabled: notifyNewBookings,
+          soundAndVibrationEnabled: notifySoundVibration,
+        ),
+      );
+    }
 
     // Keep verified directory list immediately in sync in memory as well
     final verifiedIdx = _verifiedDoctorProfiles.indexWhere(
@@ -938,13 +1033,47 @@ class AppointmentsStateController extends ChangeNotifier {
   // =========================================================================
   // SUPABASE PERSISTENCE HELPERS
   // =========================================================================
-  Future<void> _persistAppointment(AppointmentModel appointment) async {
+  Future<void> _triggerAppointmentNotification(
+    AppointmentModel appointment,
+  ) async {
+    if (_isTestEnv) return;
+    try {
+      final uri = Uri.parse(
+        '${SupabaseConfig.url}/functions/v1/appointment-notification',
+      );
+      await http
+          .post(
+            uri,
+            headers: {
+              'Content-Type': 'application/json',
+              'apikey': SupabaseConfig.publishableKey,
+            },
+            body: jsonEncode({
+              'appointment_id': appointment.id,
+              'doctor_user_id': appointment.doctorUserId,
+              'patient_user_id': appointment.patientUserId,
+              'patient_name': appointment.patientName,
+              'appointment_date': appointment.dateTime.toIso8601String(),
+              'time_slot': appointment.timeSlot,
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
+    } catch (e) {
+      debugPrint(
+        'AppointmentsStateController: appointment notification dispatch error ($e)',
+      );
+    }
+  }
+
+  Future<bool> _persistAppointment(AppointmentModel appointment) async {
     final client = _supabaseOrNull;
-    if (client == null) return;
+    if (client == null) return true;
     try {
       await client.from('appointments').upsert(appointment.toMap());
+      return true;
     } catch (e) {
       debugPrint('AppointmentsStateController: failed to persist appointment ($e)');
+      return false;
     }
   }
 

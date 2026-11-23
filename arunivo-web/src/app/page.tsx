@@ -2473,6 +2473,20 @@ export default function ArunivoAdminDashboard() {
                         {selectedDoctorForReview.designation || "Consultant"}
                       </span>
                     </div>
+                    <div>
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">
+                        Clinical Experience
+                      </span>
+                      <span className="font-bold text-slate-900">
+                        {selectedDoctorForReview.experience_years > 0
+                          ? `${selectedDoctorForReview.experience_years} ${
+                              selectedDoctorForReview.experience_years === 1
+                                ? "Year"
+                                : "Years"
+                            }`
+                          : "Newly Registered (< 1 Year)"}
+                      </span>
+                    </div>
                     <div className="col-span-2">
                       <span className="text-slate-400 block text-[10px] uppercase font-semibold">
                         Registered Email

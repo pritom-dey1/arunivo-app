@@ -185,7 +185,9 @@ class DoctorCard extends StatelessWidget {
                           ),
                           const SizedBox(width: 3),
                           Text(
-                            '${doctor.experienceYears} yrs exp',
+                            doctor.experienceYears > 0
+                                ? '${doctor.experienceYears} ${doctor.experienceYears == 1 ? 'yr' : 'yrs'} exp'
+                                : '< 1 yr exp',
                             style: AppTypography.labelSmall.copyWith(
                               fontWeight: FontWeight.w600,
                               color: AppColors.textSecondary,

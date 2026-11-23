@@ -15,6 +15,7 @@ class VerificationReviewSummary extends StatelessWidget {
   final String qualification;
   final String bmdcNumber;
   final String institution;
+  final int experienceYears;
   final String? specialty;
 
   final String? bmdcCertDoc;
@@ -35,6 +36,7 @@ class VerificationReviewSummary extends StatelessWidget {
     required this.qualification,
     required this.bmdcNumber,
     required this.institution,
+    this.experienceYears = 0,
     required this.specialty,
     required this.bmdcCertDoc,
     required this.primaryDegreeDoc,
@@ -140,6 +142,12 @@ class VerificationReviewSummary extends StatelessWidget {
             ),
             const Divider(height: 16),
             _buildDetailRow('Institution', institution),
+            _buildDetailRow(
+              'Clinical Experience',
+              experienceYears > 0
+                  ? '$experienceYears ${experienceYears == 1 ? 'Year' : 'Years'}'
+                  : 'Newly Registered (< 1 Year)',
+            ),
             if (specialty != null && specialty!.isNotEmpty)
               _buildDetailRow('Claimed Specialty', specialty!),
           ],

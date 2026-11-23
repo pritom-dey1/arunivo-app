@@ -5,7 +5,8 @@ export type BloodNotificationType =
   | "offer_accepted"
   | "offer_progress_updated"
   | "receipt_confirmed"
-  | "urgent_request_created";
+  | "urgent_request_created"
+  | "new_appointment_booking";
 
 export interface BloodPushNotificationOptions {
   userId: string;
@@ -14,6 +15,9 @@ export interface BloodPushNotificationOptions {
   body: string;
   requestId?: string | null;
   offerId?: string | null;
+  notificationId?: string | null;
+  soundAndVibration?: boolean;
+  androidChannelId?: string;
 }
 
 export interface PushDispatchResult {
@@ -114,7 +118,18 @@ export async function dispatchBloodPushNotification(
   opts: BloodPushNotificationOptions,
 ): Promise<PushDispatchResult> {
   const publicDb = getPublicServiceClient();
-  const notificationId = `NOTIF-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
+  const notificationId =
+    opts.notificationId && opts.notificationId.trim().length > 0
+      ? opts.notificationId.trim()
+      : `NOTIF-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
+  const soundEnabled = opts.soundAndVibration !== false;
+  const androidChannelId =
+    opts.androidChannelId ??
+    (opts.type === "new_appointment_booking"
+      ? (soundEnabled
+          ? "arunivo_appointment_channel"
+          : "arunivo_appointment_silent_channel")
+      : "arunivo_blood_channel");
 
   let realtimePersisted = false;
   let fcmAttempted = 0;
@@ -131,20 +146,23 @@ export async function dispatchBloodPushNotification(
     };
   }
 
-  // 1. Insert into public.user_notifications -> triggers Supabase Realtime stream immediately
+  // 1. Idempotently persist into public.user_notifications (deduplicated with DB trigger)
   const { error: insertErr } = await publicDb
     .from("user_notifications")
-    .insert({
-      id: notificationId,
-      user_id: opts.userId,
-      type: opts.type,
-      title: opts.title,
-      body: opts.body,
-      request_id: opts.requestId ?? null,
-      offer_id: opts.offerId ?? null,
-      is_read: false,
-      created_at: new Date().toISOString(),
-    });
+    .upsert(
+      {
+        id: notificationId,
+        user_id: opts.userId,
+        type: opts.type,
+        title: opts.title,
+        body: opts.body,
+        request_id: opts.requestId ?? null,
+        offer_id: opts.offerId ?? null,
+        is_read: false,
+        created_at: new Date().toISOString(),
+      },
+      { onConflict: "id", ignoreDuplicates: true },
+    );
 
   if (insertErr) {
     console.error("Failed to insert user_notification:", insertErr.message);
@@ -236,10 +254,17 @@ export async function dispatchBloodPushNotification(
               offer_id: opts.offerId ?? "",
             },
             android: {
-              priority: "HIGH",
+              priority: soundEnabled ? "HIGH" : "NORMAL",
               notification: {
-                channel_id: "arunivo_blood_channel",
-                sound: "default",
+                channel_id: androidChannelId,
+                ...(soundEnabled ? { sound: "default" } : {}),
+              },
+            },
+            apns: {
+              payload: {
+                aps: {
+                  ...(soundEnabled ? { sound: "default" } : {}),
+                },
               },
             },
           },

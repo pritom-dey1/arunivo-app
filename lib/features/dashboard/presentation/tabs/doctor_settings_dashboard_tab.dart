@@ -10,6 +10,7 @@ import '../../../../shared/widgets/glass_card.dart';
 import '../../../appointments/data/appointments_state_controller.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../doctors/data/doctor_profile_mapper.dart';
+import '../../../notifications/data/push_notification_controller.dart';
 import '../../data/user_profile_controller.dart';
 import '../../services/avatar_upload_service.dart';
 
@@ -46,6 +47,7 @@ class _DoctorSettingsDashboardTabState
   String _chamberRoom = 'Not Set';
   int _newPatientFee = 500;
   int _followUpFee = 300;
+  int _experienceYears = 0;
 
   @override
   void initState() {
@@ -75,6 +77,9 @@ class _DoctorSettingsDashboardTabState
     _chamberRoom = docProfile.chamberRoom;
     _newPatientFee = docProfile.newPatientFee;
     _followUpFee = docProfile.followUpFee;
+    _experienceYears = docProfile.experienceYears;
+    _newAppointmentAlerts = docProfile.notifyNewBookings;
+    _soundAndVibration = docProfile.notifySoundVibration;
   }
 
   // Notification toggles
@@ -1164,6 +1169,121 @@ class _DoctorSettingsDashboardTabState
     );
   }
 
+  // --- CLINICAL EXPERIENCE EDITOR MODAL ---
+  void _showExperienceEditor() {
+    final expController = TextEditingController(
+      text: _experienceYears > 0 ? '$_experienceYears' : '',
+    );
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) {
+        return Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(sheetCtx).viewInsets.bottom,
+          ),
+          child: Container(
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(
+                top: Radius.circular(AppSpacing.radiusXl),
+              ),
+            ),
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: SafeArea(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Edit Clinical Experience',
+                        style: AppTypography.titleMedium.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.navy,
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(sheetCtx),
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    'Years of Active Medical Practice',
+                    style: AppTypography.labelMedium.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  TextField(
+                    key: const Key('settings_experience_years_field'),
+                    controller: expController,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      hintText: 'e.g. 5 (enter 0 if newly registered)',
+                      prefixIcon: const Icon(Icons.history_edu_rounded, size: 20),
+                      suffixText: 'Years',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: () {
+                        final parsed = int.tryParse(expController.text.trim());
+                        if (parsed != null && parsed >= 0 && parsed <= 60) {
+                          setState(() => _experienceYears = parsed);
+                          AppointmentsStateController()
+                              .updateDoctorPracticeSettings(
+                            experienceYears: parsed,
+                          );
+                          Navigator.pop(sheetCtx);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Clinical experience updated successfully!',
+                              ),
+                              backgroundColor: Color(0xFF10B981),
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
+                        }
+                      },
+                      child: const Text(
+                        'Save Experience',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   // --- CONSULTATION FEE EDITOR MODAL ---
   void _showConsultationFeeEditor() {
     final newFeeController = TextEditingController(text: _newPatientFee.toString());
@@ -1668,6 +1788,33 @@ class _DoctorSettingsDashboardTabState
                       trailing: const Icon(Icons.edit_outlined, size: 18, color: Color(0xFFD97706)),
                       onTap: _showConsultationFeeEditor,
                     ),
+                    const Divider(height: 1, indent: 56),
+                    ListTile(
+                      leading: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEDE9FE),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Icon(
+                          Icons.history_edu_rounded,
+                          color: Color(0xFF7C3AED),
+                          size: 20,
+                        ),
+                      ),
+                      title: const Text('Clinical Experience'),
+                      subtitle: Text(
+                        _experienceYears > 0
+                            ? '$_experienceYears ${_experienceYears == 1 ? 'Year' : 'Years'} of practice'
+                            : 'Newly Registered (< 1 Year)',
+                      ),
+                      trailing: const Icon(
+                        Icons.edit_outlined,
+                        size: 18,
+                        color: Color(0xFF7C3AED),
+                      ),
+                      onTap: _showExperienceEditor,
+                    ),
                   ],
                 ),
               ),
@@ -1689,17 +1836,68 @@ class _DoctorSettingsDashboardTabState
                 child: Column(
                   children: [
                     SwitchListTile(
+                      key: const Key('doctor_booking_alerts_switch'),
                       value: _newAppointmentAlerts,
-                      onChanged: (val) => setState(() => _newAppointmentAlerts = val),
+                      onChanged: (val) {
+                        setState(() => _newAppointmentAlerts = val);
+                        AppointmentsStateController()
+                            .updateDoctorPracticeSettings(
+                          notifyNewBookings: val,
+                        );
+                        ScaffoldMessenger.of(context)
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                val
+                                    ? 'New patient booking alerts enabled'
+                                    : 'New patient booking alerts muted',
+                              ),
+                              behavior: SnackBarBehavior.floating,
+                              duration: const Duration(seconds: 2),
+                            ),
+                          );
+                      },
                       title: const Text('New Patient Booking Alerts'),
-                      subtitle: const Text('Immediate notification when patient books'),
+                      subtitle: const Text(
+                        'Immediate notification when patient books',
+                      ),
                       activeThumbColor: AppColors.primary,
                     ),
                     const Divider(height: 1),
                     SwitchListTile(
+                      key: const Key('doctor_sound_vibration_switch'),
                       value: _soundAndVibration,
-                      onChanged: (val) => setState(() => _soundAndVibration = val),
+                      onChanged: (val) {
+                        setState(() => _soundAndVibration = val);
+                        AppointmentsStateController()
+                            .updateDoctorPracticeSettings(
+                          notifySoundVibration: val,
+                        );
+                        if (val) {
+                          PushNotificationController()
+                              .playAlertFeedbackPreview();
+                        }
+                        ScaffoldMessenger.of(context)
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                val
+                                    ? 'Alert sound & vibration enabled'
+                                    : 'Alerts set to silent mode',
+                              ),
+                              behavior: SnackBarBehavior.floating,
+                              duration: const Duration(seconds: 2),
+                            ),
+                          );
+                      },
                       title: const Text('Sound & Vibration'),
+                      subtitle: Text(
+                        _soundAndVibration
+                            ? 'Play sound and vibration on incoming alerts'
+                            : 'Silent mode — banners appear without sound or vibration',
+                      ),
                       activeThumbColor: AppColors.primary,
                     ),
                   ],

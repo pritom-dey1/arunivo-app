@@ -7,6 +7,8 @@ import 'package:arunivo_app/features/dashboard/presentation/widgets/patient_dash
 import 'package:arunivo_app/features/dashboard/presentation/widgets/dashboard_bottom_nav_bar.dart';
 import 'package:arunivo_app/features/dashboard/presentation/widgets/doctor_practice_analytics_card.dart';
 import 'package:arunivo_app/features/doctor_verification/presentation/widgets/doctor_verification_sheet.dart';
+import 'package:arunivo_app/features/notifications/data/models/app_notification_model.dart';
+import 'package:arunivo_app/features/notifications/data/push_notification_controller.dart';
 
 void main() {
   group('Doctor Dashboard Layout & 3-Tab Bottom Navigation Tests', () {
@@ -497,6 +499,163 @@ void main() {
 
       expect(AppointmentsStateController().doctorProfile.visitingStartTime, '01:00 PM');
       expect(AppointmentsStateController().doctorProfile.visitingEndTime, '08:30 PM');
+    });
+
+    testWidgets('11. Setting Tab: New Patient Booking Alerts & Sound/Vibration toggles persist and control live alerts', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      // Reset preferences to enabled before testing
+      AppointmentsStateController().updateDoctorPracticeSettings(
+        notifyNewBookings: true,
+        notifySoundVibration: true,
+      );
+
+      final receivedBanners = <AppNotificationModel>[];
+      final pushCtrl = PushNotificationController();
+      pushCtrl.setForegroundPushHandler(receivedBanners.add);
+      addTearDown(() => pushCtrl.setForegroundPushHandler(null));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const DoctorDashboardScreen(initialTab: 2),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1. Toggle "New Patient Booking Alerts" OFF
+      final bookingSwitch = find.byKey(const Key('doctor_booking_alerts_switch'));
+      await tester.ensureVisible(bookingSwitch);
+      await tester.tap(bookingSwitch);
+      await tester.pumpAndSettle();
+
+      expect(AppointmentsStateController().doctorProfile.notifyNewBookings, isFalse);
+      expect(pushCtrl.newBookingAlertsEnabled, isFalse);
+
+      // Incoming booking notification should be suppressed while OFF
+      pushCtrl.deliverLocalPushNotification(
+        AppNotificationModel(
+          id: 'NOTIF-APT-SUPPRESSED-1',
+          userId: 'doc-1',
+          type: 'new_appointment_booking',
+          title: 'New Patient Booking',
+          body: 'Suppressed test booking',
+          requestId: 'APT-1',
+          createdAt: DateTime.now(),
+        ),
+      );
+      expect(receivedBanners, isEmpty);
+
+      // 2. Toggle "New Patient Booking Alerts" back ON and "Sound & Vibration" OFF
+      await tester.tap(bookingSwitch);
+      await tester.pumpAndSettle();
+      expect(AppointmentsStateController().doctorProfile.notifyNewBookings, isTrue);
+      expect(pushCtrl.newBookingAlertsEnabled, isTrue);
+
+      final soundSwitch = find.byKey(const Key('doctor_sound_vibration_switch'));
+      await tester.ensureVisible(soundSwitch);
+      await tester.tap(soundSwitch);
+      await tester.pumpAndSettle();
+
+      expect(AppointmentsStateController().doctorProfile.notifySoundVibration, isFalse);
+      expect(pushCtrl.soundAndVibrationEnabled, isFalse);
+
+      // Deliver booking notification in silent mode: banner arrives, feedback does NOT trigger
+      final feedbackBeforeSilent = pushCtrl.feedbackTriggerCount;
+      pushCtrl.deliverLocalPushNotification(
+        AppNotificationModel(
+          id: 'NOTIF-APT-SILENT-2',
+          userId: 'doc-1',
+          type: 'new_appointment_booking',
+          title: 'New Patient Booking',
+          body: 'Silent mode booking',
+          requestId: 'APT-2',
+          createdAt: DateTime.now(),
+        ),
+      );
+      expect(receivedBanners.length, 1);
+      expect(pushCtrl.feedbackTriggerCount, feedbackBeforeSilent);
+
+      // 3. Re-enable Sound & Vibration -> feedback triggers on preview & next booking alert
+      await tester.tap(soundSwitch);
+      await tester.pumpAndSettle();
+      expect(pushCtrl.soundAndVibrationEnabled, isTrue);
+      final feedbackAfterToggle = pushCtrl.feedbackTriggerCount;
+      expect(feedbackAfterToggle, greaterThan(feedbackBeforeSilent));
+
+      pushCtrl.deliverLocalPushNotification(
+        AppNotificationModel(
+          id: 'NOTIF-APT-LOUD-3',
+          userId: 'doc-1',
+          type: 'new_appointment_booking',
+          title: 'New Patient Booking',
+          body: 'Sound & vibration booking',
+          requestId: 'APT-3',
+          createdAt: DateTime.now(),
+        ),
+      );
+      expect(receivedBanners.length, 2);
+      expect(pushCtrl.feedbackTriggerCount, greaterThan(feedbackAfterToggle));
+    });
+
+    testWidgets('12. Patient booking lands directly in Doctor Dashboard Upcoming queue and Clinical Experience editor saves', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      // 1. Simulate a patient booking an appointment
+      final booked = await AppointmentsStateController().bookAppointment(
+        doctorId: 'doc-live-test',
+        doctorName: 'Dr. Pritom Dey',
+        specialty: 'Medicine',
+        doctorAvatar: '',
+        dateTime: DateTime.now().add(const Duration(days: 1)),
+        timeSlot: '01:00 PM – 01:30 PM',
+        chamberOrHospital: 'Labaid Hospital, Dhanmondi',
+        symptomsSummary: 'Persistent headache for 2 days',
+        consultationFee: 1000,
+      );
+      expect(booked, isNotNull);
+
+      // 2. Open Doctor Dashboard -> Appointment tab (tab 1) and verify booked appointment is listed
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const DoctorDashboardScreen(initialTab: 1),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('01:00 PM – 01:30 PM'), findsWidgets);
+      expect(find.textContaining('Persistent headache for 2 days'), findsOneWidget);
+
+      // 3. Switch to Setting tab and update Clinical Experience
+      await tester.tap(find.text('Setting'));
+      await tester.pumpAndSettle();
+
+      final expTile = find.text('Clinical Experience');
+      await tester.ensureVisible(expTile);
+      await tester.tap(expTile);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Edit Clinical Experience'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const Key('settings_experience_years_field')),
+        '4',
+      );
+      await tester.tap(find.text('Save Experience'));
+      await tester.pumpAndSettle();
+
+      expect(AppointmentsStateController().doctorProfile.experienceYears, 4);
+      expect(find.text('4 Years of practice'), findsOneWidget);
     });
   });
 }

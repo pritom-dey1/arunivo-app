@@ -52,6 +52,7 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
   // Payment selection
   String _selectedPaymentMethod = 'bKash';
   bool _isProcessing = false;
+  String? _bookedReferenceNumber;
 
   late final List<DateTime> _quickDates;
 
@@ -269,25 +270,45 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
 
   Future<void> _processPayment() async {
     setState(() => _isProcessing = true);
-    await Future.delayed(const Duration(milliseconds: 900));
-    if (!mounted) return;
 
-    // Persist the newly booked appointment in AppointmentsStateController & Supabase
-    AppointmentsStateController().bookAppointment(
-      doctorId: widget.doctor.id,
-      doctorName: widget.doctor.name,
-      specialty: widget.doctor.specialty,
-      doctorAvatar: widget.doctor.avatarUrl ?? widget.doctor.imageAsset ?? '',
-      dateTime: _selectedDateTime,
-      timeSlot: DoctorProfileMapper.slotRangeLabel(_selectedTime),
-      chamberOrHospital:
-          '${widget.doctor.chamberAddress}, ${widget.doctor.chamberArea}',
-      symptomsSummary: _symptomsController.text.trim(),
-      consultationFee: widget.doctor.consultationFee.toDouble(),
-      consultationType: widget.doctor.consultationMode,
-    );
+    // Persist the newly booked appointment to Supabase (`public.appointments`)
+    // so it immediately lands in the Doctor Dashboard and dispatches doctor alerts.
+    final results = await Future.wait([
+      AppointmentsStateController().bookAppointment(
+        doctorId: widget.doctor.id,
+        doctorName: widget.doctor.name,
+        specialty: widget.doctor.specialty,
+        doctorAvatar: widget.doctor.avatarUrl ?? widget.doctor.imageAsset ?? '',
+        dateTime: _selectedDateTime,
+        timeSlot: DoctorProfileMapper.slotRangeLabel(_selectedTime),
+        chamberOrHospital:
+            '${widget.doctor.chamberAddress}, ${widget.doctor.chamberArea}',
+        symptomsSummary: _symptomsController.text.trim(),
+        consultationFee: widget.doctor.consultationFee.toDouble(),
+        consultationType: widget.doctor.consultationMode,
+      ),
+      Future<void>.delayed(const Duration(milliseconds: 500)),
+    ]);
+
+    if (!mounted) return;
+    final booked = results.first as AppointmentModel?;
+
+    if (booked == null) {
+      setState(() => _isProcessing = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Could not save appointment to server. Please check your connection and try again.',
+          ),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
 
     setState(() {
+      _bookedReferenceNumber = booked.referenceNumber;
       _isProcessing = false;
       _currentStep = BookingStep.success;
     });
@@ -974,7 +995,7 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
               const SizedBox(width: AppSpacing.xs),
               Expanded(
                 child: Text(
-                  'Secure Booking: Review your schedule and confirm payment to reserve your consultation slot.',
+                  'Direct Booking Confirmation: Tap Pay below to immediately confirm your slot and send it directly to the doctor\'s dashboard. Online payment gateway checkout will be connected soon.',
                   style: AppTypography.bodySmall.copyWith(
                     color: AppColors.onSecondaryContainer,
                     fontSize: 11,
@@ -1023,7 +1044,7 @@ class _DoctorBookingSheetState extends State<DoctorBookingSheet> {
         ),
         const SizedBox(height: 2),
         Text(
-          'Booking Reference: #ARV-${DateTime.now().millisecondsSinceEpoch % 100000}',
+          'Booking Reference: #${_bookedReferenceNumber ?? 'ARV-${DateTime.now().millisecondsSinceEpoch % 100000}'}',
           style: AppTypography.labelSmall.copyWith(color: AppColors.textMuted),
         ),
         const SizedBox(height: AppSpacing.md),

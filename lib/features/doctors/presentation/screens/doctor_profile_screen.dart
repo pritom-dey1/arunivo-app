@@ -535,8 +535,8 @@ class DoctorProfileScreen extends StatelessWidget {
                         child: _StatCard(
                           label: 'Experience',
                           value: activeDoctor.experienceYears > 0
-                              ? '${activeDoctor.experienceYears}+ Yrs'
-                              : 'Verified',
+                              ? '${activeDoctor.experienceYears} ${activeDoctor.experienceYears == 1 ? 'Yr' : 'Yrs'}'
+                              : '< 1 Yr',
                           icon: Icons.history_edu_rounded,
                           color: AppColors.primary,
                         ),

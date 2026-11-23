@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -52,9 +53,28 @@ class _DoctorAppointmentsDashboardTabState
       _upcomingAppointments.clear();
       _pendingRequests.clear();
       _patientHistory.clear();
+      unawaited(AppointmentsStateController().loadFromDatabase());
     }
     AppointmentsStateController().addListener(_syncFromController);
     _syncFromController();
+  }
+
+  String _formatAppointmentSchedule(DateTime date, String timeSlot) {
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    final now = DateTime.now();
+    final isToday =
+        date.year == now.year && date.month == now.month && date.day == now.day;
+    final tomorrow = now.add(const Duration(days: 1));
+    final isTomorrow = date.year == tomorrow.year &&
+        date.month == tomorrow.month &&
+        date.day == tomorrow.day;
+    final datePart = isToday
+        ? 'Today'
+        : (isTomorrow ? 'Tomorrow' : '${date.day} ${months[date.month - 1]}');
+    return '$datePart • $timeSlot';
   }
 
   @override
@@ -75,13 +95,17 @@ class _DoctorAppointmentsDashboardTabState
           (apt.id == 'APT-101' || apt.id == 'APT-102' || apt.id == 'APT-103')) {
         continue;
       }
+      final formattedSchedule = _formatAppointmentSchedule(
+        apt.dateTime,
+        apt.timeSlot,
+      );
       final mapItem = {
         'id': apt.id,
         'patientName': apt.patientName,
         'patientDetails': apt.patientDetails,
-        'timeSlot': apt.timeSlot,
-        'requestedTime': apt.timeSlot,
-        'consultationDate': apt.timeSlot,
+        'timeSlot': formattedSchedule,
+        'requestedTime': formattedSchedule,
+        'consultationDate': formattedSchedule,
         'visitType': apt.consultationType,
         'status': apt.status == AppointmentStatus.completed
             ? 'Completed • Rx Issued'

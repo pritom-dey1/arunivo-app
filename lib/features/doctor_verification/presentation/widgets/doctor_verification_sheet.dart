@@ -62,6 +62,7 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
   final _bmdcController = TextEditingController(text: 'A-87291');
   final _institutionController =
       TextEditingController(text: 'Dhaka Medical College');
+  final _experienceYearsController = TextEditingController(text: '5');
   final _specialtyController = TextEditingController(text: 'Cardiology');
 
   String? _selectedPhotoPath = 'assets/images/doctor_tanvir.jpg';
@@ -76,6 +77,7 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
   String? _qualificationError;
   String? _bmdcError;
   String? _institutionError;
+  String? _experienceError;
 
   // --- STEP 2: Documents ---
   String? _bmdcCertDoc = 'bmdc_registration_certificate_official.pdf';
@@ -122,6 +124,9 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
       _legalNameController.text = realName;
       _bmdcController.text = docProfile.bmdcNumber;
       _institutionController.text = docProfile.medicalInstitution;
+      _experienceYearsController.text = docProfile.experienceYears > 0
+          ? '${docProfile.experienceYears}'
+          : '';
       _specialtyController.text =
           docProfile.specialty == 'General Medicine' ? '' : docProfile.specialty;
       _workplaceController.text =
@@ -148,6 +153,7 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
     _legalNameController.addListener(_markChanged);
     _bmdcController.addListener(_markChanged);
     _institutionController.addListener(_markChanged);
+    _experienceYearsController.addListener(_markChanged);
     _specialtyController.addListener(_markChanged);
     _workplaceController.addListener(_markChanged);
   }
@@ -163,6 +169,7 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
     _legalNameController.dispose();
     _bmdcController.dispose();
     _institutionController.dispose();
+    _experienceYearsController.dispose();
     _specialtyController.dispose();
     _workplaceController.dispose();
     super.dispose();
@@ -210,6 +217,16 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
         isValid = false;
       } else {
         _institutionError = null;
+      }
+
+      final rawExp = _experienceYearsController.text.trim();
+      final parsedExp = int.tryParse(rawExp);
+      if (rawExp.isEmpty || parsedExp == null || parsedExp < 0 || parsedExp > 60) {
+        _experienceError =
+            'Enter valid clinical experience in years (0 to 60).';
+        isValid = false;
+      } else {
+        _experienceError = null;
       }
     });
     return isValid;
@@ -389,6 +406,8 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
       );
 
       // 3. Persist full verification record to public.doctor_profiles ('pending')
+      final parsedExperienceYears =
+          int.tryParse(_experienceYearsController.text.trim()) ?? 0;
       final saved = await AppointmentsStateController().submitDoctorVerification(
         fullName: _legalNameController.text.trim(),
         bmdcNumber: _bmdcController.text.trim(),
@@ -397,6 +416,7 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
         specialty: _specialtyController.text.trim().isNotEmpty
             ? _specialtyController.text.trim()
             : 'General Medicine',
+        experienceYears: parsedExperienceYears,
         chamberHospital: _workplaceController.text.trim().isNotEmpty
             ? _workplaceController.text.trim()
             : 'Online Consultation Chamber',
@@ -1014,6 +1034,20 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
         const SizedBox(height: AppSpacing.md),
 
         _buildTextField(
+          fieldKey: const Key('verification_experience_years_field'),
+          controller: _experienceYearsController,
+          label: 'Years of Clinical Experience',
+          isRequired: true,
+          placeholder: 'e.g. 5 (enter 0 if newly registered)',
+          helperText: 'Total years of active medical practice shown on your public profile.',
+          icon: Icons.history_edu_rounded,
+          keyboardType: TextInputType.number,
+          errorText: _experienceError,
+        ),
+
+        const SizedBox(height: AppSpacing.md),
+
+        _buildTextField(
           controller: _specialtyController,
           label: 'Claimed Specialty',
           isRequired: false,
@@ -1208,6 +1242,8 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
           qualification: _selectedQualification ?? 'MBBS',
           bmdcNumber: _bmdcController.text.trim(),
           institution: _institutionController.text.trim(),
+          experienceYears:
+              int.tryParse(_experienceYearsController.text.trim()) ?? 0,
           specialty: _specialtyController.text.trim(),
           bmdcCertDoc: _bmdcCertDoc,
           primaryDegreeDoc: _primaryDegreeDoc,
@@ -1301,6 +1337,7 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
   }
 
   Widget _buildTextField({
+    Key? fieldKey,
     required TextEditingController controller,
     required String label,
     required bool isRequired,
@@ -1335,6 +1372,7 @@ class _DoctorVerificationSheetState extends State<DoctorVerificationSheet> {
         ),
         const SizedBox(height: 6),
         TextField(
+          key: fieldKey,
           controller: controller,
           keyboardType: keyboardType,
           maxLines: maxLines,
